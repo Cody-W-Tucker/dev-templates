@@ -1,7 +1,13 @@
 {
   description = "A Nix-flake-based Astro development environment";
 
-  inputs.nixpkgs.url = "https://flakehub.com/f/NixOS/nixpkgs/0.1";
+  inputs = {
+    nixpkgs.url = "https://flakehub.com/f/NixOS/nixpkgs/0.1";
+    playbook = {
+      url = "github:Cody-W-Tucker/dev-templates";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+  };
 
   outputs =
     { self, ... }@inputs:
@@ -17,6 +23,7 @@
         inputs.nixpkgs.lib.genAttrs supportedSystems (
           system:
           f {
+            inherit system;
             pkgs = import inputs.nixpkgs {
               inherit system;
               overlays = [ inputs.self.overlays.default ];
@@ -32,8 +39,26 @@
         yarn = (prev.yarn.override { inherit nodejs; });
       };
 
+      packages = forEachSupportedSystem (
+        { system, ... }:
+        {
+          turn-check = inputs.playbook.packages.${system}.playbook-turn-check;
+        }
+      );
+
+      checks = forEachSupportedSystem (
+        { pkgs, system }:
+        {
+          playbook = pkgs.runCommandLocal "playbook-lint" { } ''
+            cd ${self}
+            ${inputs.playbook.packages.${system}.playbook-lint}/bin/playbook-lint
+            touch $out
+          '';
+        }
+      );
+
       devShells = forEachSupportedSystem (
-        { pkgs }:
+        { pkgs, system }:
         let
           mkScript =
             name: file:
@@ -56,6 +81,8 @@
               yarn
               git
               astro-init
+              inputs.playbook.packages.${system}.playbook-lint
+              inputs.playbook.packages.${system}.playbook-lsp
             ];
 
             shellHook = ''

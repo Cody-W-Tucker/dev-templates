@@ -1,0 +1,16 @@
+id: no-comments-tsx
+valid:
+  - |
+    export const A = () => <div>hi</div>;
+  - |
+    #!/usr/bin/env node
+    export const A = () => <div>hi</div>;
+  - |
+    // eslint-disable-next-line
+    export const B = 1;
+invalid:
+  - |
+    export const A = () => <div>{/* note */}</div>;
+  - |
+    // note
+    export const B = 1;
