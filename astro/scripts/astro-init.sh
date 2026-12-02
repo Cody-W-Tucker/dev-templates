@@ -32,6 +32,10 @@ npm install -D @tailwindcss/typography
 
 node <<'EOF'
 const fs = require("fs");
+const configPath = fs.existsSync("astro.config.mjs") ? "astro.config.mjs" : "astro.config.ts";
+const config = fs.readFileSync(configPath, "utf8");
+fs.writeFileSync(configPath, config.replace(/^[ \t]*\/\/ https:\/\/astro\.build\/config\/?[ \t]*\r?\n/gm, ""));
+
 const globalCssPath = "src/styles/global.css";
 
 if (fs.existsSync(globalCssPath)) {
