@@ -46,7 +46,7 @@
         # ==== BEAM packages ====
 
         # all BEAM packages will be compile with your preferred erlang version
-        pkgs-beam = final.beam.packagesWith erlang;
+        pkgs-beam = final.beam27Packages;
 
         # ==== Elixir ====
 
@@ -77,7 +77,7 @@
                 git
 
                 # probably needed for your Phoenix assets
-                nodejs_20
+                nodejs_22
               ]
               ++
                 # Linux only
