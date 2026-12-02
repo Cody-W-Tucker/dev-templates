@@ -42,7 +42,7 @@ if (fs.existsSync(globalCssPath)) {
 }
 EOF
 
-npm install -D eslint @typescript-eslint/parser @typescript-eslint/eslint-plugin eslint-plugin-astro prettier prettier-plugin-astro husky lint-staged
+npm install -D @astrojs/check typescript eslint @eslint/js typescript-eslint eslint-plugin-astro prettier prettier-plugin-astro husky lint-staged
 
 cat > eslint.config.mjs << 'EOF'
 import js from '@eslint/js';
@@ -85,6 +85,7 @@ const fs = require("fs");
 const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
 pkg.scripts = pkg.scripts || {};
 pkg.scripts.lint = "eslint .";
+pkg.scripts.typecheck = "astro check";
 pkg.scripts["lint:fix"] = "eslint . --fix";
 pkg.scripts.format = "prettier --write .";
 pkg.scripts["format:check"] = "prettier --check .";

@@ -7,7 +7,8 @@ This project started from the playbook `astro` template.
 - `playbook-lint` runs the playbook starter checks, such as no comments in TypeScript, JavaScript, Nix and shell files.
   It runs when a Claude Code turn ends and in `nix flake check`; when it reports something, follow its message instead of working around it.
 - `ast-grep-ignore` is refused; change the code so the check passes.
-- The project's own checks are `npm run lint`, `npx astro check` and `npm run build`.
+- From a clean worktree, run `sh scripts/with-check-tools.sh setup` to install from `package-lock.json`. This does not need an approved `.envrc`. No Mistakes runs setup before Test and reuses those dependencies for lint and format.
+- Run `sh scripts/with-check-tools.sh npm run lint`, `sh scripts/with-check-tools.sh npm run typecheck`, and `sh scripts/with-check-tools.sh npm run build` from the project root. A `Setup failed` message means the toolchain or dependencies failed before the check ran.
 
 ## Decisions
 

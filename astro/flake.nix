@@ -74,6 +74,10 @@
           astro-init = mkScript "astro-init" (scriptDir + "/astro-init.sh");
         in
         {
+          check = pkgs.mkShellNoCC {
+            packages = [ pkgs.nodejs ];
+          };
+
           default = pkgs.mkShellNoCC {
             packages = with pkgs; [
               nodejs
