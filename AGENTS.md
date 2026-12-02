@@ -52,10 +52,13 @@ Replace `${SYSTEM}` with your system (e.g., `x86_64-linux`).
 
 ### Checking All Templates
 
+From the repository root, including in clean worktrees with no approved `.envrc`:
+
 ```bash
-nix develop
-check
+nix develop . --command check
 ```
+
+The playbook rule, lint, and formatting builds above also run without direnv or a dev shell.
 
 ## Code Style Guidelines
 

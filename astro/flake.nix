@@ -74,6 +74,10 @@
           astro-init = mkScript "astro-init" (scriptDir + "/astro-init.sh");
         in
         {
+          check = pkgs.mkShellNoCC {
+            packages = [ pkgs.nodejs ];
+          };
+
           default = pkgs.mkShellNoCC {
             packages = with pkgs; [
               nodejs
@@ -94,7 +98,7 @@
 
               if [ -f astro.config.mjs ] || [ -f astro.config.ts ]; then
                 echo "Astro: npm run dev | build | preview"
-                echo "Lint: npm run lint | format"
+                echo "Lint: npm run lint | typecheck | format"
               else
                 echo "Run: astro-init"
               fi
