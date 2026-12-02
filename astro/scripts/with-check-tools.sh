@@ -9,7 +9,7 @@ fi
 setup=false
 if [ "$1" = setup ]; then
   setup=true
-  set -- npm ci --include=dev
+  set -- env HUSKY=0 npm ci --include=dev
 fi
 
 started=$(mktemp)

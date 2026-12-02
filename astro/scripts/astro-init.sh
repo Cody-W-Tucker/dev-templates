@@ -6,6 +6,8 @@ if [ -f "astro.config.mjs" ] || [ -f "astro.config.ts" ]; then
   exit 1
 fi
 
+create_astro=(npm create --yes astro@latest . -- --template minimal --install --typescript strict --skip-houston --no-git --yes)
+
 if [ -n "$(ls -A . 2>/dev/null)" ]; then
   echo "Working around Astro's empty directory requirement..."
 
@@ -13,7 +15,7 @@ if [ -n "$(ls -A . 2>/dev/null)" ]; then
   rm -rf "$TEMP_DIR"
   mkdir -p "$TEMP_DIR"
 
-  (cd "$TEMP_DIR" && npm create astro@latest . -- --template minimal --install --typescript strict --skip-houston 2>/dev/null)
+  (cd "$TEMP_DIR" && "${create_astro[@]}")
 
   shopt -s dotglob
   mv "$TEMP_DIR"/* .
@@ -21,7 +23,7 @@ if [ -n "$(ls -A . 2>/dev/null)" ]; then
 
   rmdir "$TEMP_DIR"
 else
-  npm create astro@latest . -- --template minimal --install --typescript strict --skip-houston 2>/dev/null
+  "${create_astro[@]}"
 fi
 
 npm exec -- astro add tailwind --yes
@@ -53,7 +55,6 @@ export default [
   js.configs.recommended,
   ...tseslint.configs.recommended,
   ...astro.configs.recommended,
-  { files: ['**/*.astro'], languageOptions: { parser: astro.parser } },
   { rules: {
     '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
     '@typescript-eslint/no-explicit-any': 'error',
