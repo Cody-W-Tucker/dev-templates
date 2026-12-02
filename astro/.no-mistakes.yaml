@@ -1,0 +1,8 @@
+commands:
+  lint: nix flake check && npm run lint && npx astro check
+  format: npm run format
+
+test:
+  instructions: |
+    Build the site with `npm run build`, serve it, and use every changed page in a real browser at 1440 and 390 pixel widths, with keyboard focus and reduced motion.
+    Report what was driven live and what was only read.

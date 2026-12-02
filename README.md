@@ -18,6 +18,12 @@ nix flake init --template "https://flakehub.com/f/Cody-W-Tucker/dev-templates/*#
 nix flake new --template "https://flakehub.com/f/Cody-W-Tucker/dev-templates/*#rust" ${NEW_PROJECT_DIRECTORY}
 ```
 
+## The playbook
+
+These templates are becoming the starter template of the playbook described in [`STRATEGY.md`](./STRATEGY.md): deterministic checks that correct an agent in the moment instead of a growing list of instructions.
+A template that has adopted it ships the starter checks in `nix flake check`, an end-of-turn hook for Claude Code, an `AGENTS.md` and a `.no-mistakes.yaml`.
+So far that is [`astro`](./astro/).
+
 ## How to use the templates
 
 Once your preferred template has been initialized, you can use the provided shell in two ways:

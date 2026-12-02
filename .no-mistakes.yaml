@@ -1,0 +1,3 @@
+commands:
+  lint: nix build --no-link .#checks.x86_64-linux.rules .#checks.x86_64-linux.lint .#checks.x86_64-linux.formatting
+  format: nix fmt flake.nix astro/flake.nix

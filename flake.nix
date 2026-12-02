@@ -30,8 +30,7 @@
               getSystem = "SYSTEM=$(nix eval --impure --raw --expr 'builtins.currentSystem')";
               forEachDir = exec: ''
                 for dir in */; do
-                  # Skip result symlinks from previous builds
-                  if [ "''${dir}" = "result/" ] || [ "''${dir}" = "result" ]; then
+                  if [ ! -f "''${dir}flake.nix" ]; then
                     continue
                   fi
                   (
@@ -82,9 +81,84 @@
 
       formatter = forEachSupportedSystem ({ pkgs, ... }: pkgs.nixfmt);
 
+      checks = forEachSupportedSystem (
+        { pkgs, system }:
+        {
+          rules = pkgs.runCommandLocal "playbook-rules" { nativeBuildInputs = [ pkgs.ast-grep ]; } ''
+            cd ${./checks}
+            ast-grep test --skip-snapshot-tests
+            touch $out
+          '';
+
+          lint = pkgs.runCommandLocal "playbook-lint" { } ''
+            cd ${self}
+            ${self.packages.${system}.playbook-lint}/bin/playbook-lint flake.nix checks astro
+            touch $out
+          '';
+
+          formatting = pkgs.runCommandLocal "playbook-formatting" { nativeBuildInputs = [ pkgs.nixfmt ]; } ''
+            cd ${self}
+            nixfmt --check flake.nix astro/flake.nix
+            touch $out
+          '';
+        }
+      );
+
       packages = forEachSupportedSystem (
         { pkgs, ... }:
+        let
+          astGrepConfig = pkgs.writeText "playbook-sgconfig.yml" ''
+            ruleDirs:
+              - ${./checks/rules}
+          '';
+        in
         rec {
+          playbook-lint = pkgs.writeShellApplication {
+            name = "playbook-lint";
+            runtimeInputs = [
+              pkgs.ast-grep
+              pkgs.gnugrep
+            ];
+            text = ''
+              if [ "$#" -eq 0 ]; then
+                set -- .
+              fi
+              status=0
+              ast-grep scan --config ${astGrepConfig} "$@" || status=$?
+              if grep -rnIE --exclude-dir=node_modules --exclude-dir=.git --exclude-dir=.direnv --exclude-dir=dist '(#|//|/[*])[[:space:]]*ast-grep-ignore' "$@"; then
+                echo "ast-grep-ignore switches a playbook check off. Change the code so the check passes instead." >&2
+                status=1
+              fi
+              exit "$status"
+            '';
+          };
+
+          playbook-lsp = pkgs.writeShellApplication {
+            name = "playbook-lsp";
+            runtimeInputs = [ pkgs.ast-grep ];
+            text = ''
+              exec ast-grep lsp --config ${astGrepConfig}
+            '';
+          };
+
+          playbook-turn-check = pkgs.writeShellApplication {
+            name = "playbook-turn-check";
+            runtimeInputs = [
+              pkgs.jq
+              playbook-lint
+            ];
+            text = ''
+              input=$(cat || true)
+              if [ "$(jq -r '.stop_hook_active // false' <<<"$input" 2>/dev/null)" = "true" ]; then
+                exit 0
+              fi
+              if ! report=$(playbook-lint 2>&1); then
+                printf '%s\n' "$report" >&2
+                exit 2
+              fi
+            '';
+          };
+
           default = dvt;
           dvt = pkgs.writeShellApplication {
             name = "dvt";

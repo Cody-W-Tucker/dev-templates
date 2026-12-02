@@ -1,32 +1,25 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Check if already an Astro project
 if [ -f "astro.config.mjs" ] || [ -f "astro.config.ts" ]; then
   echo "Astro project already exists here."
   exit 1
 fi
 
-# If directory has files, work around Astro's empty directory requirement
 if [ -n "$(ls -A . 2>/dev/null)" ]; then
   echo "Working around Astro's empty directory requirement..."
   
-  # Create temp directory inside current directory
   TEMP_DIR=".astro-init-tmp"
   mkdir -p "$TEMP_DIR"
   
-  # Run astro create in temp directory
   (cd "$TEMP_DIR" && npm create astro@latest . -- --template minimal --install --typescript strict --skip-houston 2>/dev/null)
   
-  # Move everything from temp to current directory
   shopt -s dotglob
   mv "$TEMP_DIR"/* .
   shopt -u dotglob
   
-  # Clean up temp directory
   rmdir "$TEMP_DIR"
 else
-  # Directory is empty, run normally
   npm create astro@latest . -- --template minimal --install --typescript strict --skip-houston 2>/dev/null
 fi
 
@@ -112,17 +105,14 @@ exec nix develop --command npm exec lint-staged
 EOF
 chmod +x .husky/pre-commit
 
-# Add astro-specific direnv config to .envrc (append if exists, create if not)
-if ! grep -q "Auto-install dependencies when entering" .envrc 2>/dev/null; then
+if ! grep -q "Astro ready:" .envrc 2>/dev/null; then
   cat >> .envrc << 'EOF'
 
-# Auto-install dependencies when entering the directory
 if [ -f package.json ] && [ ! -d node_modules ]; then
   echo "Installing dependencies..."
   npm install
 fi
 
-# Show available commands
 if [ -f astro.config.mjs ] || [ -f astro.config.ts ]; then
   echo "Astro ready: dev | build | preview | lint | format"
 fi

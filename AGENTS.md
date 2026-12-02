@@ -2,6 +2,16 @@
 
 This document provides guidance for AI agents working on the Nix flake templates repository.
 
+## Playbook
+
+`STRATEGY.md` holds the vision: this repository is growing from dev shells into the playbook, a starter template of deterministic checks and verification pipelines plus the skills that run the loop.
+If you are unsure whether a change fits, read it.
+
+- `checks/rules/` holds the starter checks as ast-grep rules, with their tests in `checks/tests/`.
+- The root flake packages them as `playbook-lint` (scan), `playbook-lsp` (language server) and `playbook-turn-check` (end-of-turn hook).
+- A template adopts the playbook by taking this repo as its `playbook` input, adding `playbook-lint` to its `checks`, and shipping an `AGENTS.md`, `.no-mistakes.yaml` and `.claude/settings.json`; `astro/` is the first.
+- `nix build --no-link .#checks.x86_64-linux.rules .#checks.x86_64-linux.lint .#checks.x86_64-linux.formatting` checks the rules and every adopted path.
+
 ## Repository Overview
 
 This repository contains ready-made Nix flake templates for development environments. Each template lives in its own directory (e.g., `rust/`, `python/`, `go/`) with a `flake.nix` file defining the dev shell.
@@ -120,9 +130,8 @@ All template `flake.nix` files should follow this structure:
 
 ### Comment Style
 
-- Use `/* */` for block comments explaining configuration sections
-- Use `#` for line comments within `mkShell` or package lists
-- Comments should explain "why", not "what"
+Code carries no comments; `playbook-lint` reports any it finds in Nix, shell, TypeScript and JavaScript files.
+A reason the repo must keep goes in `STRATEGY.md` or the commit message.
 
 ### Error Handling
 
