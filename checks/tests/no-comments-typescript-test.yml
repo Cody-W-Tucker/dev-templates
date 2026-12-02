@@ -11,6 +11,9 @@ valid:
     // @ts-expect-error untyped
     const b: number = '1';
   - |
+    #!/usr/bin/env node
+    const a = 1;
+  - |
     const url = "https://example.com/#a";
 invalid:
   - |

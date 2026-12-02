@@ -3,6 +3,9 @@ valid:
   - |
     export const A = () => <div>hi</div>;
   - |
+    #!/usr/bin/env node
+    export const A = () => <div>hi</div>;
+  - |
     // eslint-disable-next-line
     export const B = 1;
 invalid:
