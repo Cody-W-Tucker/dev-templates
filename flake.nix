@@ -65,7 +65,11 @@
                   '')
                   (script "check" [ nixfmt ] (forEachDir ''
                     echo "checking ''${dir}"
-                    nix flake check --all-systems --no-build
+                    if grep -q "playbook" flake.nix; then
+                      nix flake check --all-systems --no-build --no-write-lock-file --override-input playbook "path:$(cd .. && pwd)"
+                    else
+                      nix flake check --all-systems --no-build
+                    fi
                   ''))
                   (script "format" [ nixfmt ] ''
                     git ls-files '*.nix' | xargs nix fmt
