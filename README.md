@@ -79,7 +79,7 @@ A dev template that's fully customizable.
 - [Erlang]/OTP 27 (BEAM)
 - Standard Elixir tools ([mix], [IEx], [rebar3], and others)
 - [git] (for fetching Mix dependencies)
-- [Node.js][node] 20 (for Phoenix assets)
+- [Node.js][node] 22 (for Phoenix assets)
 - [Gigalixir] (Linux only)
 - [inotify-tools] (Linux only)
 - [libnotify] (Linux only)

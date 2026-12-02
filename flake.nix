@@ -68,7 +68,7 @@
                     if grep -q "playbook" flake.nix; then
                       nix flake check --all-systems --no-build --no-write-lock-file --override-input playbook "path:$(cd .. && pwd)"
                     else
-                      nix flake check --all-systems --no-build
+                      nix flake check --all-systems --no-build --no-write-lock-file
                     fi
                   ''))
                   (script "format" [ nixfmt ] ''
