@@ -10,6 +10,7 @@ if [ -n "$(ls -A . 2>/dev/null)" ]; then
   echo "Working around Astro's empty directory requirement..."
   
   TEMP_DIR=".astro-init-tmp"
+  rm -rf "$TEMP_DIR"
   mkdir -p "$TEMP_DIR"
   
   (cd "$TEMP_DIR" && npm create astro@latest . -- --template minimal --install --typescript strict --skip-houston 2>/dev/null)
