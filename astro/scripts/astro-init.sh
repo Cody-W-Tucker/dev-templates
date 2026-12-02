@@ -120,4 +120,4 @@ fi
 EOF
 fi
 
-echo "Astro project ready with Tailwind CSS and agency standards"
+echo "Astro project ready with Tailwind CSS and the playbook checks"
