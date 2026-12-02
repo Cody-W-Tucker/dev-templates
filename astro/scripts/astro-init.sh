@@ -121,7 +121,7 @@ if [ -f package.json ] && [ ! -d node_modules ]; then
 fi
 
 if [ -f astro.config.mjs ] || [ -f astro.config.ts ]; then
-  echo "Astro ready: dev | build | preview | lint | format"
+  echo "Astro ready: dev | build | preview | lint | typecheck | format"
 fi
 EOF
 fi

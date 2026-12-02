@@ -98,7 +98,7 @@
 
               if [ -f astro.config.mjs ] || [ -f astro.config.ts ]; then
                 echo "Astro: npm run dev | build | preview"
-                echo "Lint: npm run lint | format"
+                echo "Lint: npm run lint | typecheck | format"
               else
                 echo "Run: astro-init"
               fi
