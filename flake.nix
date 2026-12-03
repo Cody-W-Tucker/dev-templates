@@ -176,6 +176,39 @@
             '';
           };
 
+          playbook-doctor = pkgs.writeShellApplication {
+            name = "playbook-doctor";
+            runtimeInputs = [
+              pkgs.coreutils
+              pkgs.gawk
+              pkgs.git
+              pkgs.gnugrep
+              pkgs.gnused
+              pkgs.jq
+            ];
+            text = ''
+              PLAYBOOK_RULES=${./checks/rules}
+            ''
+            + builtins.readFile ./scripts/languages.sh
+            + builtins.readFile ./scripts/playbook-doctor.sh;
+          };
+
+          playbook-fit = pkgs.writeShellApplication {
+            name = "playbook-fit";
+            runtimeInputs = [
+              pkgs.coreutils
+              pkgs.gawk
+              pkgs.git
+              pkgs.gnused
+            ];
+            text = ''
+              PLAYBOOK_RULES=${./checks/rules}
+              PLAYBOOK_TESTS=${./checks/tests}
+            ''
+            + builtins.readFile ./scripts/languages.sh
+            + builtins.readFile ./scripts/playbook-fit.sh;
+          };
+
           default = dvt;
           dvt = pkgs.writeShellApplication {
             name = "dvt";
