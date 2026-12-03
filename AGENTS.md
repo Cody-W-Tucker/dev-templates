@@ -9,6 +9,7 @@ If you are unsure whether a change fits, read it.
 
 - `checks/rules/` holds the starter checks as ast-grep rules, with their tests in `checks/tests/`.
 - The root flake packages them as `playbook-lint` (scan), `playbook-lsp` (language server) and `playbook-turn-check` (end-of-turn hook).
+- `playbook-lint` and `playbook-lsp` also load a project's own `checks/rules` beside the playbook's (`scripts/sgconfig.sh`), and `playbook-lint --fix` applies each rule's `fix`.
 - A template adopts the playbook by taking this repo as its `playbook` input, adding `playbook-lint` to its `checks`, and shipping an `AGENTS.md`, `.no-mistakes.yaml` and `.claude/settings.json`; `astro/` is the first.
 - `nix build --no-link .#checks.x86_64-linux.rules .#checks.x86_64-linux.lint .#checks.x86_64-linux.formatting` checks the rules and every adopted path.
 

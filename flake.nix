@@ -96,7 +96,7 @@
 
           lint = pkgs.runCommandLocal "playbook-lint" { } ''
             cd ${self}
-            ${self.packages.${system}.playbook-lint}/bin/playbook-lint flake.nix checks astro
+            ${self.packages.${system}.playbook-lint}/bin/playbook-lint flake.nix checks scripts astro
             touch $out
           '';
 
@@ -115,20 +115,33 @@
             ruleDirs:
               - ${./checks/rules}
           '';
+          sgPrelude = ''
+            PLAYBOOK_RULES=${./checks/rules}
+            PLAYBOOK_SGCONFIG=${astGrepConfig}
+          ''
+          + builtins.readFile ./scripts/sgconfig.sh;
+          sgInputs = [
+            pkgs.ast-grep
+            pkgs.coreutils
+            pkgs.diffutils
+            pkgs.git
+          ];
         in
         rec {
           playbook-lint = pkgs.writeShellApplication {
             name = "playbook-lint";
-            runtimeInputs = [
-              pkgs.ast-grep
-              pkgs.gnugrep
-            ];
-            text = ''
+            runtimeInputs = sgInputs ++ [ pkgs.gnugrep ];
+            text = sgPrelude + ''
+              fix=()
+              if [ "''${1:-}" = --fix ]; then
+                fix=(--update-all)
+                shift
+              fi
               if [ "$#" -eq 0 ]; then
                 set -- .
               fi
               status=0
-              ast-grep scan --config ${astGrepConfig} "$@" || status=$?
+              ast-grep scan --config "$(playbook_sgconfig)" "''${fix[@]}" "$@" || status=$?
               if grep -rnIE --exclude-dir=node_modules --exclude-dir=.git --exclude-dir=.direnv --exclude-dir=dist '(#|//|/[*])[[:space:]]*ast-grep-ignore' "$@"; then
                 echo "ast-grep-ignore switches a playbook check off. Change the code so the check passes instead." >&2
                 status=1
@@ -139,9 +152,9 @@
 
           playbook-lsp = pkgs.writeShellApplication {
             name = "playbook-lsp";
-            runtimeInputs = [ pkgs.ast-grep ];
-            text = ''
-              exec ast-grep lsp --config ${astGrepConfig}
+            runtimeInputs = sgInputs;
+            text = sgPrelude + ''
+              exec ast-grep lsp --config "$(playbook_sgconfig)"
             '';
           };
 
