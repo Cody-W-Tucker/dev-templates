@@ -130,10 +130,11 @@
                   ./checks
                   ./scripts
                   ./astro
+                  ./nixos-vps
                 ]) (lib.fileset.fileFilter (file: file.hasExt "md") ./.))
               ]
             }
-            ${self.packages.${system}.playbook-lint}/bin/playbook-lint flake.nix checks scripts astro
+            ${self.packages.${system}.playbook-lint}/bin/playbook-lint flake.nix checks scripts astro nixos-vps
             touch $out
           '';
 
@@ -181,9 +182,10 @@
               source [
                 ./flake.nix
                 ./astro/flake.nix
+                (lib.fileset.fileFilter (file: file.hasExt "nix") ./nixos-vps)
               ]
             }
-            nixfmt --check flake.nix astro/flake.nix
+            nixfmt --check flake.nix astro/flake.nix $(find nixos-vps -name '*.nix')
             touch $out
           '';
         }
@@ -411,6 +413,11 @@
           nextjs = {
             path = ./nextjs;
             description = "Next.js development environment";
+          };
+
+          nixos-vps = {
+            path = ./nixos-vps;
+            description = "NixOS VPS configuration with deploy and secrets";
           };
 
           node = {

@@ -22,7 +22,7 @@ nix flake new --template "https://flakehub.com/f/Cody-W-Tucker/dev-templates/*#r
 
 These templates are becoming the starter template of the playbook described in [`STRATEGY.md`](./STRATEGY.md): deterministic checks that correct an agent in the moment instead of a growing list of instructions.
 A template that has adopted it ships the starter checks in `nix flake check`, an end-of-turn hook for Claude Code, an `AGENTS.md` and a `.no-mistakes.yaml`.
-So far that is [`astro`](./astro/).
+So far that is [`astro`](./astro/) and [`nixos-vps`](./nixos-vps/).
 
 ## How to use the templates
 
@@ -43,6 +43,7 @@ Once your preferred template has been initialized, you can use the provided shel
 | [Jupyter]               | [`jupyter`](./jupyter/)       |
 | [Nix]                   | [`nix`](./nix/)               |
 | [Next.js]               | [`nextjs`](./nextjs/)         |
+| [NixOS] VPS             | [`nixos-vps`](./nixos-vps/)   |
 | [Node.js][node]         | [`node`](./node/)             |
 | [Protobuf]              | [`protobuf`](./protobuf/)     |
 | [Python]                | [`python`](./python/)         |
@@ -113,6 +114,17 @@ A dev template that's fully customizable.
 - [git]
 - `nextjs-init` bootstraps Next.js with TypeScript, Tailwind CSS, ESLint, Prettier, Husky, and lint-staged
 - Agent guidance via `AGENTS.md`, `CLAUDE.md`, and `next-best-practices` from [vercel-labs/next-skills]
+
+### [`nixos-vps`](./nixos-vps/)
+
+NixOS servers on a provider's NixOS image, deployed over SSH from this machine.
+
+- `vps-add-host <name> root@<ip>` reads the server's hardware configuration and SSH host key, and creates its host directory and [sops] secrets file
+- `vps-deploy <name> <user>@<address> [build-host]` builds and switches the server with `nixos-rebuild`
+- `vps-tunnel <name>` creates the server's [Cloudflare Tunnel][cloudflared], stores its credentials and routes DNS for every hostname in `vps.cloudflared.ingress`
+- `vps-tailscale <name> <user>@<address>` logs the server into [Tailscale] once, with no auth key to store
+- `vps.*` options for an SSH-key-only admin account, closing every public port behind Tailscale, and [nginx] with Let's Encrypt
+- A guide in [`nixos-vps/README.md`](./nixos-vps/README.md) for deploying, services, secrets and trusted builds
 
 ### [`node`](./node/)
 
@@ -201,6 +213,11 @@ A dev template that's fully customizable.
 [nixfmt]: https://github.com/serokell/nixfmt
 [astro]: https://astro.build
 [nix-direnv]: https://github.com/nix-community/nix-direnv
+[nixos]: https://nixos.org
+[cloudflared]: https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/
+[nginx]: https://nginx.org
+[sops]: https://github.com/getsops/sops
+[tailscale]: https://tailscale.com
 [nixpkgs-ruby]: https://github.com/bobvanderlinden/nixpkgs-ruby
 [next.js]: https://nextjs.org
 [node]: https://nodejs.org
