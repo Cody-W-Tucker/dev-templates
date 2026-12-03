@@ -220,11 +220,6 @@
             description = "Go (Golang) development environment";
           };
 
-          jupyter = {
-            path = ./jupyter;
-            description = "Jupyter development environment";
-          };
-
           nix = {
             path = ./nix;
             description = "Nix development environment";
@@ -240,24 +235,9 @@
             description = "Node.js development environment";
           };
 
-          protobuf = {
-            path = ./protobuf;
-            description = "Protobuf development environment";
-          };
-
           python = {
             path = ./python;
             description = "Python development environment";
-          };
-
-          ruby = {
-            path = ./ruby;
-            description = "Ruby development environment";
-          };
-
-          rust = {
-            path = ./rust;
-            description = "Rust development environment";
           };
 
           shell = {
@@ -268,11 +248,6 @@
           swi-prolog = {
             path = ./swi-prolog;
             description = "Swi-prolog development environment";
-          };
-
-          zig = {
-            path = ./zig;
-            description = "Zig development environment";
           };
         };
       };
