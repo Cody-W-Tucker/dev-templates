@@ -2,7 +2,7 @@
 
 ## Vision
 
-<!-- vision: author-approved 2026-12-02 -->
+<!-- vision: author-approved 2026-12-03 -->
 
 `playbook` exists so that a lesson that costs real work in one project turns into real value in all the others.
 It serves anyone who works with agents, alone or as a company, and the agents themselves.
@@ -17,7 +17,7 @@ The playbook reverses that load.
 A lesson that matters becomes something deterministic: a check, a style rule, a linter, a language server diagnostic.
 The agent works freely and hears from the lesson only when its work does not fit, as a correction in the moment: not that way, this way.
 Developers and their agents just do the work, with the easiest experience the project can give them.
-A person or team whose job is the flywheel decides when to run the skills, and steers every project from one place.
+A person or team whose job is the flywheel decides when to run the skills, and steers every project from one place: the playbook, which takes in the lessons each project sends back.
 One person may hold both roles, but an agent never does in one session, because an agent reviewing what it just did only restates it.
 
 ### The starter template
@@ -25,6 +25,7 @@ One person may hold both roles, but an agent never does in one session, because 
 Every project opts into a starter template of checks and verification pipelines that fit how agents are best used today.
 It ships each check with what puts it in front of the agent: a language server, a linter, a harness plugin, and a short skill on using them.
 It stays small, because everything an agent carries costs attention in every session, so it holds only what applies nearly everywhere.
+The playbook carries the way of working; a template carries only what is valuable for its one kind of project, as fitted skills and checks that add to the playbook's and never replace them.
 It changes as models change, in the smallest steps: each change or retirement branches from the current check and is compared against it before it is locked in, and again whenever a later change touches it.
 
 ### Evaluate
@@ -33,18 +34,22 @@ Evaluate looks past the corrections a person makes to the intent they could not 
 Word counts, banned phrases and rewritten copy are symptoms; the lesson underneath may be a company-wide way of speaking.
 The signals are in the work: an agent corrected for the same thing twice, a reasoning trace that says "I have to remember to...", an instruction that keeps being broken.
 Evaluate runs every few weeks, not every night, so friction has time to pile up; a person often fixes a thing silently four to eight times before saying anything.
-It also asks the person what they have noticed, and what they say is planned for, not acted on at once.
+It works on the project it is run from and reads only that project's work.
+It runs on its own, finding the traces, memory and history kept for the project instead of waiting to be told where to look or what was noticed.
+Each lesson it finds ships at once as prose in the project's agent instruction files and skills, so the next session already carries it; the next evaluation proves it, rewrites it or retires it.
 Every trace carries the project and the playbook version, so a lesson's effect on cost, speed and corrections shows after it ships.
 A lesson stays until the work shows it no longer matters, even when its payoff is too slow to measure.
 
 ### Extract
 
-Extract turns that intent into a system-level mechanism, not a one-off check on surface data.
+Extract works in the project where a lesson was learned: it takes every rule in the project's prose that a program could decide, turns it into a check that reports or rewrites the mistake, and deletes the prose.
+Only what needs judgment stays prose, such as a way of speaking, loaded only where it applies.
+A mechanism is system-level, not a one-off check on surface data.
 The mechanism is written without tool names, so it applies to work that looks nothing like where it was learned and makes broad refactors across a whole system possible.
 The playbook keeps each lesson's origin and when it stops applying, so whoever adopts it can judge whether it fits.
 In the project, the mechanism stands on its own: every piece is tested against the rest, and what cannot stand without its explanation in a comment or prompt is cut.
 A check's message says why the usual pattern is wrong here, so the agent fixes the cause instead of working around the check.
-When a lesson can only be prose, such as a way of speaking, a deterministic check decides when it applies and loads only the part that matters, so the agent never has to remember to reach for it.
+At the end of a run, Extract shows what it applied and which of it would help every project; with the person's approval, those go back to the playbook as feature requests, and people decide what every project gets.
 
 ### Adopt
 
@@ -65,7 +70,8 @@ The agent that does the work never approves it, and public copy, spending and se
 
 ### Scope
 
-The playbook works on projects kept in Git, with whatever tracing, memory and verification tools they already have.
+The playbook works on projects kept in Git on NixOS systems.
+It ships what the loop needs to reach the agent and read the work, the harness plugins, MCP servers and end-of-turn hooks, and the tracing, memory and session-search tools, as home-manager modules a system configuration installs once for every project.
 It is open and free to use; the value lies in steering a system with it, not in its code.
 It is portable: it carries mechanisms, origins told without private details, and versions any project can install.
 It holds itself to its own lessons: its skills and template pass its own checks.

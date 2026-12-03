@@ -2,6 +2,11 @@ name: Run checks and Determinate CI
 
 on:
   pull_request:
+    paths:
+      - "**"
+      - "!**.md"
+      - "!LICENSE"
+      - "skills/**"
   workflow_dispatch:
   push:
     branches:
@@ -32,10 +37,14 @@ jobs:
         run: nix develop --command check
 
   determinate-ci:
-    needs: check
     uses: DeterminateSystems/ci/.github/workflows/workflow.yml@main
     permissions:
       id-token: write
       contents: read
     with:
       visibility: public
+      runner-map: |
+        {
+          "x86_64-linux": "ubuntu-latest",
+          "aarch64-linux": "ubuntu-24.04-arm"
+        }

@@ -1,0 +1,30 @@
+# Wire
+
+A check only changes the work when it reaches the agent while it works.
+Wiring connects each playbook tool to a place the agent already passes through, and every piece runs the version locked in the project's `playbook` input.
+
+## Run the doctor
+
+```sh
+nix run --inputs-from . playbook#playbook-doctor
+```
+
+It checks each piece and prints one line per piece: `ok`, `fix` with why the piece matters, or `gap` for something the playbook cannot wire yet.
+Fix each `fix` line, then run it again, until it exits 0.
+Report every `gap` line as it stands; do not write a workaround for one.
+
+## Making the edits
+
+The doctor says what is missing; this is how to add it to a flake you have not seen before.
+
+- Add the input as `playbook`, with `inputs.nixpkgs.follows = "nixpkgs"`, then run `nix flake lock`.
+- Reach the tools as `inputs.playbook.packages.${system}.<name>` inside the project's existing per-system helper; do not add a second one.
+- The flake check is a `runCommandLocal` that changes into `${self}` and runs `playbook-lint`, then touches `$out`.
+- `playbook-lint` and `playbook-lsp` go in the default dev shell's `packages`; `playbook-skills` runs first in its `shellHook`.
+- The end-of-turn package is `turn-check = inputs.playbook.packages.${system}.playbook-turn-check;`, and the Claude Code `Stop` hook runs `nix run .#turn-check`.
+- The pipeline's lint command runs `nix flake check` and any project lint from a clean worktree, through `nix develop` with no approved `.envrc`.
+
+## The editor
+
+The doctor cannot see an editor.
+Where the project carries editor settings, point the language server configuration at `playbook-lsp` for the languages the rules cover.

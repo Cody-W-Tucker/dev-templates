@@ -16,7 +16,6 @@
       supportedSystems = [
         "x86_64-linux"
         "aarch64-linux"
-        "aarch64-darwin"
       ];
       forEachSupportedSystem =
         f:
@@ -43,6 +42,7 @@
         { system, ... }:
         {
           turn-check = inputs.playbook.packages.${system}.playbook-turn-check;
+          skills = inputs.playbook.packages.${system}.playbook-skills;
         }
       );
 
@@ -90,6 +90,8 @@
             ];
 
             shellHook = ''
+              ${inputs.playbook.packages.${system}.playbook-skills}/bin/playbook-skills
+
               if [ -f package.json ] && [ ! -d node_modules ]; then
                 echo "Installing dependencies..."
                 npm install

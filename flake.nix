@@ -9,7 +9,6 @@
       supportedSystems = [
         "x86_64-linux"
         "aarch64-linux"
-        "aarch64-darwin"
       ];
       forEachSupportedSystem =
         f:
@@ -20,6 +19,33 @@
             pkgs = import inputs.nixpkgs { inherit system; };
           }
         );
+      modelInvocableSkills = [
+        "playbook-report-issue"
+        "playbook-request-feature"
+      ];
+      lib = inputs.nixpkgs.lib;
+      source =
+        files:
+        lib.fileset.toSource {
+          root = ./.;
+          fileset = lib.fileset.unions files;
+        };
+      skillSources = lib.mapAttrs (
+        name: _:
+        let
+          dir = ./skills + "/${name}";
+        in
+        "${
+          source ([ dir ] ++ lib.optional (builtins.pathExists (dir + "/rules")) ./checks/rules)
+        }/skills/${name}"
+      ) (lib.filterAttrs (_: type: type == "directory") (builtins.readDir ./skills));
+      skillDirs = lib.concatStringsSep " " (lib.attrValues skillSources);
+      lessonsDir = "${
+        source [
+          (lib.fileset.difference ./. (lib.fileset.fileFilter (file: file.hasExt "md") ./.))
+          ./skills
+        ]
+      }/lessons";
     in
     {
       devShells = forEachSupportedSystem (
@@ -85,6 +111,8 @@
 
       formatter = forEachSupportedSystem ({ pkgs, ... }: pkgs.nixfmt);
 
+      skills = skillSources;
+
       checks = forEachSupportedSystem (
         { pkgs, system }:
         {
@@ -95,13 +123,66 @@
           '';
 
           lint = pkgs.runCommandLocal "playbook-lint" { } ''
-            cd ${self}
-            ${self.packages.${system}.playbook-lint}/bin/playbook-lint flake.nix checks astro
+            cd ${
+              source [
+                (lib.fileset.difference (lib.fileset.unions [
+                  ./flake.nix
+                  ./checks
+                  ./scripts
+                  ./astro
+                ]) (lib.fileset.fileFilter (file: file.hasExt "md") ./.))
+              ]
+            }
+            ${self.packages.${system}.playbook-lint}/bin/playbook-lint flake.nix checks scripts astro
+            touch $out
+          '';
+
+          skills = pkgs.runCommandLocal "playbook-skills" { } ''
+            for dir in ${skillDirs}; do
+              name=$(basename "$dir")
+              file="$dir/SKILL.md"
+              if [ ! -f "$file" ]; then
+                echo "skills/$name has no SKILL.md, so no harness can load it." >&2
+                exit 1
+              fi
+              if [ "$(head -n 1 "$file")" != "---" ] || ! grep -qx "name: $name" "$file"; then
+                echo "skills/$name/SKILL.md must open with frontmatter whose name is $name, or harnesses load it under the wrong name." >&2
+                exit 1
+              fi
+              if ! grep -q '^description: .' "$file"; then
+                echo "skills/$name/SKILL.md needs a description; it is all a harness shows before the skill is invoked." >&2
+                exit 1
+              fi
+              case " ${toString modelInvocableSkills} " in
+                *" $name "*)
+                  if ! grep -qx 'disable-model-invocation: false' "$file"; then
+                    echo "skills/$name/SKILL.md must set disable-model-invocation: false, because the agent doing the work is the one that notices when to offer it." >&2
+                    exit 1
+                  fi
+                  ;;
+                *)
+                  if ! grep -qx 'disable-model-invocation: true' "$file"; then
+                    echo "skills/$name/SKILL.md must set disable-model-invocation: true. A loop skill runs only when a person invokes it, so the agent doing the work never runs the flywheel in its own session." >&2
+                    exit 1
+                  fi
+                  ;;
+              esac
+            done
+            touch $out
+          '';
+
+          lessons = pkgs.runCommandLocal "playbook-lessons" { } ''
+            ${self.packages.${system}.playbook-lessons}/bin/playbook-lessons check --dir ${lessonsDir}
             touch $out
           '';
 
           formatting = pkgs.runCommandLocal "playbook-formatting" { nativeBuildInputs = [ pkgs.nixfmt ]; } ''
-            cd ${self}
+            cd ${
+              source [
+                ./flake.nix
+                ./astro/flake.nix
+              ]
+            }
             nixfmt --check flake.nix astro/flake.nix
             touch $out
           '';
@@ -115,20 +196,33 @@
             ruleDirs:
               - ${./checks/rules}
           '';
+          sgPrelude = ''
+            PLAYBOOK_RULES=${./checks/rules}
+            PLAYBOOK_SGCONFIG=${astGrepConfig}
+          ''
+          + builtins.readFile ./scripts/sgconfig.sh;
+          sgInputs = [
+            pkgs.ast-grep
+            pkgs.coreutils
+            pkgs.diffutils
+            pkgs.git
+          ];
         in
         rec {
           playbook-lint = pkgs.writeShellApplication {
             name = "playbook-lint";
-            runtimeInputs = [
-              pkgs.ast-grep
-              pkgs.gnugrep
-            ];
-            text = ''
+            runtimeInputs = sgInputs ++ [ pkgs.gnugrep ];
+            text = sgPrelude + ''
+              fix=()
+              if [ "''${1:-}" = --fix ]; then
+                fix=(--update-all)
+                shift
+              fi
               if [ "$#" -eq 0 ]; then
                 set -- .
               fi
               status=0
-              ast-grep scan --config ${astGrepConfig} "$@" || status=$?
+              ast-grep scan --config "$(playbook_sgconfig)" "''${fix[@]}" "$@" || status=$?
               if grep -rnIE --exclude-dir=node_modules --exclude-dir=.git --exclude-dir=.direnv --exclude-dir=dist '(#|//|/[*])[[:space:]]*ast-grep-ignore' "$@"; then
                 echo "ast-grep-ignore switches a playbook check off. Change the code so the check passes instead." >&2
                 status=1
@@ -139,9 +233,9 @@
 
           playbook-lsp = pkgs.writeShellApplication {
             name = "playbook-lsp";
-            runtimeInputs = [ pkgs.ast-grep ];
-            text = ''
-              exec ast-grep lsp --config ${astGrepConfig}
+            runtimeInputs = sgInputs;
+            text = sgPrelude + ''
+              exec ast-grep lsp --config "$(playbook_sgconfig)"
             '';
           };
 
@@ -160,6 +254,95 @@
                 printf '%s\n' "$report" >&2
                 exit 2
               fi
+            '';
+          };
+
+          playbook-doctor = pkgs.writeShellApplication {
+            name = "playbook-doctor";
+            runtimeInputs = [
+              pkgs.coreutils
+              pkgs.gawk
+              pkgs.git
+              pkgs.gnugrep
+              pkgs.gnused
+              pkgs.jq
+            ];
+            text = ''
+              PLAYBOOK_RULES=${./checks/rules}
+            ''
+            + builtins.readFile ./scripts/languages.sh
+            + builtins.readFile ./scripts/playbook-doctor.sh;
+          };
+
+          playbook-comments = pkgs.writeShellApplication {
+            name = "playbook-comments";
+            runtimeInputs = sgInputs ++ [
+              pkgs.jq
+              pkgs.util-linux
+            ];
+            text = sgPrelude + builtins.readFile ./scripts/playbook-comments.sh;
+          };
+
+          playbook-lessons = pkgs.writeShellApplication {
+            name = "playbook-lessons";
+            runtimeInputs = [
+              pkgs.coreutils
+              pkgs.jq
+              pkgs.util-linux
+            ];
+            text = ''
+              PLAYBOOK_LESSONS=${lessonsDir}
+            ''
+            + builtins.readFile ./scripts/playbook-lessons.sh;
+          };
+
+          playbook-fit = pkgs.writeShellApplication {
+            name = "playbook-fit";
+            runtimeInputs = [
+              pkgs.coreutils
+              pkgs.gawk
+              pkgs.git
+              pkgs.gnused
+            ];
+            text = ''
+              PLAYBOOK_RULES=${./checks/rules}
+              PLAYBOOK_TESTS=${./checks/tests}
+            ''
+            + builtins.readFile ./scripts/languages.sh
+            + builtins.readFile ./scripts/playbook-fit.sh;
+          };
+
+          playbook-skills = pkgs.writeShellApplication {
+            name = "playbook-skills";
+            runtimeInputs = [
+              pkgs.coreutils
+              pkgs.findutils
+              pkgs.git
+              pkgs.gnugrep
+            ];
+            text = ''
+              if ! root=$(git rev-parse --show-toplevel 2>/dev/null); then
+                echo "playbook-skills: not in a Git repository, so the loop skills were not linked." >&2
+                exit 0
+              fi
+              exclude=$(git -C "$root" rev-parse --path-format=absolute --git-path info/exclude)
+              mkdir -p "$(dirname "$exclude")"
+              touch "$exclude"
+              for target in .agents/skills .claude/skills; do
+                mkdir -p "$root/$target"
+                find "$root/$target" -maxdepth 1 -type l -name 'playbook-*' -delete
+                for skill in ${skillDirs}; do
+                  name=$(basename "$skill")
+                  if [ -e "$root/$target/$name" ]; then
+                    echo "playbook-skills: $target/$name is not a playbook link. Remove it so the skill matches the locked playbook version." >&2
+                    exit 1
+                  fi
+                  ln -s "''${skill%/}" "$root/$target/$name"
+                done
+                if ! grep -qxF "/$target/playbook-*" "$exclude"; then
+                  printf '/%s/playbook-*\n' "$target" >>"$exclude"
+                fi
+              done
             '';
           };
 
