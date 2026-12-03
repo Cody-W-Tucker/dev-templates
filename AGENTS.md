@@ -11,8 +11,10 @@ If you are unsure whether a change fits, read it.
 - The root flake packages them as `playbook-lint` (scan), `playbook-lsp` (language server) and `playbook-turn-check` (end-of-turn hook).
 - `playbook-lint` and `playbook-lsp` also load a project's own `checks/rules` beside the playbook's (`scripts/sgconfig.sh`), and `playbook-lint --fix` applies each rule's `fix`.
 - `playbook-doctor` reports which playbook pieces a project has wired in, and `playbook-fit` which lessons cover its languages; both read `scripts/languages.sh`.
+- `lessons/` holds one JSON record per lesson, with its origin and status; `playbook-lessons` lists and checks them, here and in a project's own `lessons`.
+- `playbook-comments` inventories every comment into a ledger, with the project's own rules loaded the same way, and verifies each comment has an outcome.
 - A template adopts the playbook by taking this repo as its `playbook` input, adding `playbook-lint` to its `checks`, and shipping an `AGENTS.md`, `.no-mistakes.yaml` and `.claude/settings.json`; `astro/` is the first.
-- `nix build --no-link .#checks.x86_64-linux.rules .#checks.x86_64-linux.lint .#checks.x86_64-linux.formatting` checks the rules and every adopted path.
+- `nix build --no-link .#checks.x86_64-linux.rules .#checks.x86_64-linux.lessons .#checks.x86_64-linux.lint .#checks.x86_64-linux.formatting` checks the rules, the lessons and every adopted path.
 
 ## Repository Overview
 

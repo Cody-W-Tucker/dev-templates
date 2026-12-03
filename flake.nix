@@ -100,6 +100,11 @@
             touch $out
           '';
 
+          lessons = pkgs.runCommandLocal "playbook-lessons" { } ''
+            ${self.packages.${system}.playbook-lessons}/bin/playbook-lessons check --dir ${self}/lessons
+            touch $out
+          '';
+
           formatting = pkgs.runCommandLocal "playbook-formatting" { nativeBuildInputs = [ pkgs.nixfmt ]; } ''
             cd ${self}
             nixfmt --check flake.nix astro/flake.nix
@@ -191,6 +196,28 @@
             ''
             + builtins.readFile ./scripts/languages.sh
             + builtins.readFile ./scripts/playbook-doctor.sh;
+          };
+
+          playbook-comments = pkgs.writeShellApplication {
+            name = "playbook-comments";
+            runtimeInputs = sgInputs ++ [
+              pkgs.jq
+              pkgs.util-linux
+            ];
+            text = sgPrelude + builtins.readFile ./scripts/playbook-comments.sh;
+          };
+
+          playbook-lessons = pkgs.writeShellApplication {
+            name = "playbook-lessons";
+            runtimeInputs = [
+              pkgs.coreutils
+              pkgs.jq
+              pkgs.util-linux
+            ];
+            text = ''
+              PLAYBOOK_LESSONS=${self}/lessons
+            ''
+            + builtins.readFile ./scripts/playbook-lessons.sh;
           };
 
           playbook-fit = pkgs.writeShellApplication {
