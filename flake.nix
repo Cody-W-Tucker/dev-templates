@@ -9,7 +9,6 @@
       supportedSystems = [
         "x86_64-linux"
         "aarch64-linux"
-        "aarch64-darwin"
       ];
       forEachSupportedSystem =
         f:
@@ -24,6 +23,29 @@
         "playbook-report-issue"
         "playbook-request-feature"
       ];
+      lib = inputs.nixpkgs.lib;
+      source =
+        files:
+        lib.fileset.toSource {
+          root = ./.;
+          fileset = lib.fileset.unions files;
+        };
+      skillSources = lib.mapAttrs (
+        name: _:
+        let
+          dir = ./skills + "/${name}";
+        in
+        "${
+          source ([ dir ] ++ lib.optional (builtins.pathExists (dir + "/rules")) ./checks/rules)
+        }/skills/${name}"
+      ) (lib.filterAttrs (_: type: type == "directory") (builtins.readDir ./skills));
+      skillDirs = lib.concatStringsSep " " (lib.attrValues skillSources);
+      lessonsDir = "${
+        source [
+          (lib.fileset.difference ./. (lib.fileset.fileFilter (file: file.hasExt "md") ./.))
+          ./skills
+        ]
+      }/lessons";
     in
     {
       devShells = forEachSupportedSystem (
@@ -89,9 +111,7 @@
 
       formatter = forEachSupportedSystem ({ pkgs, ... }: pkgs.nixfmt);
 
-      skills = builtins.mapAttrs (name: _: "${self}/skills/${name}") (
-        inputs.nixpkgs.lib.filterAttrs (_: type: type == "directory") (builtins.readDir ./skills)
-      );
+      skills = skillSources;
 
       checks = forEachSupportedSystem (
         { pkgs, system }:
@@ -103,13 +123,22 @@
           '';
 
           lint = pkgs.runCommandLocal "playbook-lint" { } ''
-            cd ${self}
+            cd ${
+              source [
+                (lib.fileset.difference (lib.fileset.unions [
+                  ./flake.nix
+                  ./checks
+                  ./scripts
+                  ./astro
+                ]) (lib.fileset.fileFilter (file: file.hasExt "md") ./.))
+              ]
+            }
             ${self.packages.${system}.playbook-lint}/bin/playbook-lint flake.nix checks scripts astro
             touch $out
           '';
 
           skills = pkgs.runCommandLocal "playbook-skills" { } ''
-            for dir in ${self}/skills/*/; do
+            for dir in ${skillDirs}; do
               name=$(basename "$dir")
               file="$dir/SKILL.md"
               if [ ! -f "$file" ]; then
@@ -143,12 +172,17 @@
           '';
 
           lessons = pkgs.runCommandLocal "playbook-lessons" { } ''
-            ${self.packages.${system}.playbook-lessons}/bin/playbook-lessons check --dir ${self}/lessons
+            ${self.packages.${system}.playbook-lessons}/bin/playbook-lessons check --dir ${lessonsDir}
             touch $out
           '';
 
           formatting = pkgs.runCommandLocal "playbook-formatting" { nativeBuildInputs = [ pkgs.nixfmt ]; } ''
-            cd ${self}
+            cd ${
+              source [
+                ./flake.nix
+                ./astro/flake.nix
+              ]
+            }
             nixfmt --check flake.nix astro/flake.nix
             touch $out
           '';
@@ -257,7 +291,7 @@
               pkgs.util-linux
             ];
             text = ''
-              PLAYBOOK_LESSONS=${self}/lessons
+              PLAYBOOK_LESSONS=${lessonsDir}
             ''
             + builtins.readFile ./scripts/playbook-lessons.sh;
           };
@@ -297,7 +331,7 @@
               for target in .agents/skills .claude/skills; do
                 mkdir -p "$root/$target"
                 find "$root/$target" -maxdepth 1 -type l -name 'playbook-*' -delete
-                for skill in ${self}/skills/*/; do
+                for skill in ${skillDirs}; do
                   name=$(basename "$skill")
                   if [ -e "$root/$target/$name" ]; then
                     echo "playbook-skills: $target/$name is not a playbook link. Remove it so the skill matches the locked playbook version." >&2
