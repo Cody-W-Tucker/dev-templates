@@ -20,6 +20,10 @@
             pkgs = import inputs.nixpkgs { inherit system; };
           }
         );
+      modelInvocableSkills = [
+        "playbook-report-issue"
+        "playbook-request-feature"
+      ];
     in
     {
       devShells = forEachSupportedSystem (
@@ -85,6 +89,10 @@
 
       formatter = forEachSupportedSystem ({ pkgs, ... }: pkgs.nixfmt);
 
+      skills = builtins.mapAttrs (name: _: "${self}/skills/${name}") (
+        inputs.nixpkgs.lib.filterAttrs (_: type: type == "directory") (builtins.readDir ./skills)
+      );
+
       checks = forEachSupportedSystem (
         { pkgs, system }:
         {
@@ -97,6 +105,40 @@
           lint = pkgs.runCommandLocal "playbook-lint" { } ''
             cd ${self}
             ${self.packages.${system}.playbook-lint}/bin/playbook-lint flake.nix checks scripts astro
+            touch $out
+          '';
+
+          skills = pkgs.runCommandLocal "playbook-skills" { } ''
+            for dir in ${self}/skills/*/; do
+              name=$(basename "$dir")
+              file="$dir/SKILL.md"
+              if [ ! -f "$file" ]; then
+                echo "skills/$name has no SKILL.md, so no harness can load it." >&2
+                exit 1
+              fi
+              if [ "$(head -n 1 "$file")" != "---" ] || ! grep -qx "name: $name" "$file"; then
+                echo "skills/$name/SKILL.md must open with frontmatter whose name is $name, or harnesses load it under the wrong name." >&2
+                exit 1
+              fi
+              if ! grep -q '^description: .' "$file"; then
+                echo "skills/$name/SKILL.md needs a description; it is all a harness shows before the skill is invoked." >&2
+                exit 1
+              fi
+              case " ${toString modelInvocableSkills} " in
+                *" $name "*)
+                  if ! grep -qx 'disable-model-invocation: false' "$file"; then
+                    echo "skills/$name/SKILL.md must set disable-model-invocation: false, because the agent doing the work is the one that notices when to offer it." >&2
+                    exit 1
+                  fi
+                  ;;
+                *)
+                  if ! grep -qx 'disable-model-invocation: true' "$file"; then
+                    echo "skills/$name/SKILL.md must set disable-model-invocation: true. A loop skill runs only when a person invokes it, so the agent doing the work never runs the flywheel in its own session." >&2
+                    exit 1
+                  fi
+                  ;;
+              esac
+            done
             touch $out
           '';
 
@@ -234,6 +276,40 @@
             ''
             + builtins.readFile ./scripts/languages.sh
             + builtins.readFile ./scripts/playbook-fit.sh;
+          };
+
+          playbook-skills = pkgs.writeShellApplication {
+            name = "playbook-skills";
+            runtimeInputs = [
+              pkgs.coreutils
+              pkgs.findutils
+              pkgs.git
+              pkgs.gnugrep
+            ];
+            text = ''
+              if ! root=$(git rev-parse --show-toplevel 2>/dev/null); then
+                echo "playbook-skills: not in a Git repository, so the loop skills were not linked." >&2
+                exit 0
+              fi
+              exclude=$(git -C "$root" rev-parse --path-format=absolute --git-path info/exclude)
+              mkdir -p "$(dirname "$exclude")"
+              touch "$exclude"
+              for target in .agents/skills .claude/skills; do
+                mkdir -p "$root/$target"
+                find "$root/$target" -maxdepth 1 -type l -name 'playbook-*' -delete
+                for skill in ${self}/skills/*/; do
+                  name=$(basename "$skill")
+                  if [ -e "$root/$target/$name" ]; then
+                    echo "playbook-skills: $target/$name is not a playbook link. Remove it so the skill matches the locked playbook version." >&2
+                    exit 1
+                  fi
+                  ln -s "''${skill%/}" "$root/$target/$name"
+                done
+                if ! grep -qxF "/$target/playbook-*" "$exclude"; then
+                  printf '/%s/playbook-*\n' "$target" >>"$exclude"
+                fi
+              done
+            '';
           };
 
           default = dvt;

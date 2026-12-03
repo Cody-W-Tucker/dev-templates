@@ -13,8 +13,13 @@ If you are unsure whether a change fits, read it.
 - `playbook-doctor` reports which playbook pieces a project has wired in, and `playbook-fit` which lessons cover its languages; both read `scripts/languages.sh`.
 - `lessons/` holds one JSON record per lesson, with its origin and status; `playbook-lessons` lists and checks them, here and in a project's own `lessons`.
 - `playbook-comments` inventories every comment into a ledger, with the project's own rules loaded the same way, and verifies each comment has an outcome.
-- A template adopts the playbook by taking this repo as its `playbook` input, adding `playbook-lint` to its `checks`, and shipping an `AGENTS.md`, `.no-mistakes.yaml` and `.claude/settings.json`; `astro/` is the first.
-- `nix build --no-link .#checks.x86_64-linux.rules .#checks.x86_64-linux.lessons .#checks.x86_64-linux.lint .#checks.x86_64-linux.formatting` checks the rules, the lessons and every adopted path.
+- A change every project must act on ships a dated note in `updates/`, which `playbook-update` applies.
+- `skills/` holds the loop skills: `playbook-evaluate`, `playbook-extract`, `playbook-bootstrap` and `playbook-verify`.
+  `playbook-bootstrap` wires, fits and clears comments by the guides in its `references`, and `playbook-update` moves a project to a newer version; `playbook-bootstrap/rules` links to `checks/rules` so the lessons travel with it.
+  `playbook-report-issue` (bugs) and `playbook-request-feature` (lessons worth spreading) are the skills the working agent may load itself, listed in `modelInvocableSkills`: each offers to file an issue on the playbook and sends only after the person agrees.
+  The flake exports them as `skills.<name>` for a harness configuration, and `playbook-skills` links the locked version into a project's `.agents/skills` and `.claude/skills`.
+- A template adopts the playbook by taking this repo as its `playbook` input, adding `playbook-lint` to its `checks`, running `playbook-skills` from its dev shell, and shipping an `AGENTS.md`, `.no-mistakes.yaml` and `.claude/settings.json`; `astro/` is the first.
+- `nix build --no-link .#checks.x86_64-linux.rules .#checks.x86_64-linux.skills .#checks.x86_64-linux.lessons .#checks.x86_64-linux.lint .#checks.x86_64-linux.formatting` checks the rules, the skills, the lessons and every adopted path.
 
 ## Repository Overview
 

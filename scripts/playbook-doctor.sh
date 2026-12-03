@@ -44,13 +44,14 @@ else
 fi
 
 shell_inputs=$(input_drvs ".#devShells.$system.default")
-for tool in playbook-lint playbook-lsp; do
+for tool in playbook-lint playbook-lsp playbook-skills; do
   if grep -q -- "-$tool\.drv$" <<<"$shell_inputs"; then
     pass "dev shell: $tool"
   else
     case "$tool" in
       playbook-lint) why="Put playbook-lint on the default dev shell's path, so the agent can run the checks itself before its turn ends." ;;
       playbook-lsp) why="Put playbook-lsp on the default dev shell's path, so the editor shows findings while code is written." ;;
+      playbook-skills) why="Run playbook-skills from the default dev shell's hook, so the skills in the project match the locked playbook version." ;;
     esac
     fail "dev shell: $tool" "$why"
   fi
