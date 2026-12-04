@@ -72,11 +72,11 @@ local_test() {
 
 copy_in() {
   local id=$1 target=$2 test_target=$3 source_test
+  source_test=$(upstream_test "$id")
   mkdir -p "$(dirname "$target")"
   cp "${upstream[$id]}" "$target"
   chmod u+w "$target"
-  rule_stamp "$target" "$(rule_hash "${upstream[$id]}")"
-  source_test=$(upstream_test "$id")
+  rule_stamp "$target" "$(rule_hash "${upstream[$id]}")" "$(file_hash "$source_test")"
   if [ -f "$source_test" ]; then
     mkdir -p "$(dirname "$test_target")"
     cp "$source_test" "$test_target"
@@ -85,7 +85,7 @@ copy_in() {
 }
 
 state_of() {
-  local id=$1 file recorded changed=no
+  local id=$1 file recorded recorded_tests changed=no local_changed=no
   file=${here[$id]:-}
   if [ -z "$file" ]; then
     echo missing
@@ -99,9 +99,20 @@ state_of() {
   if [ "$recorded" != "$(rule_hash "${upstream[$id]}")" ]; then
     changed=yes
   fi
+  recorded_tests=$(rule_meta "$file" playbook-tests)
+  if [ -n "$recorded_tests" ]; then
+    [ "$recorded_tests" = "$(file_hash "$(upstream_test "$id")")" ] || changed=yes
+    [ "$recorded_tests" = "$(file_hash "$(local_test "$id")")" ] || local_changed=yes
+  elif [ "$(file_hash "$(local_test "$id")")" != "$(file_hash "$(upstream_test "$id")")" ]; then
+    changed=yes
+    local_changed=yes
+  fi
+  if [ "$(rule_hash "$file")" != "$recorded" ]; then
+    local_changed=yes
+  fi
   if [ -n "$(rule_meta "$file" disabled)" ]; then
     if [ "$changed" = yes ]; then echo disabled-behind; else echo disabled; fi
-  elif [ "$(rule_hash "$file")" != "$recorded" ]; then
+  elif [ "$local_changed" = yes ]; then
     if [ "$changed" = yes ]; then echo diverged; else echo modified; fi
   elif [ "$changed" = yes ]; then
     echo behind
@@ -141,13 +152,16 @@ status() {
 }
 
 show_diff() {
-  local id=$1 test_here
+  local id=$1 test_here upstream_side local_side
   need_upstream "$id"
   need_here "$id"
   diff -u --label "playbook/${upstream[$id]#"$PLAYBOOK_RULES"/}" --label "${here[$id]}" "${upstream[$id]}" "${here[$id]}" || true
   test_here=$(local_test "$id")
-  if [ -f "$(upstream_test "$id")" ] || [ -f "$test_here" ]; then
-    diff -u --label "playbook tests" --label "$test_here" "$(upstream_test "$id")" "$test_here" 2>/dev/null || true
+  upstream_side=$(upstream_test "$id")
+  [ -f "$upstream_side" ] || upstream_side=/dev/null
+  [ -f "$test_here" ] || test_here=/dev/null
+  if [ "$upstream_side" != /dev/null ] || [ "$test_here" != /dev/null ]; then
+    diff -u --label "playbook tests" --label "$test_here" "$upstream_side" "$test_here" || true
   fi
 }
 
@@ -195,7 +209,7 @@ keep() {
     exit 1
   fi
   hash=$(rule_hash "${upstream[$id]}")
-  rule_stamp "$file" "$hash"
+  rule_stamp "$file" "$hash" "$(file_hash "$(upstream_test "$id")")"
   echo "recorded $file as reconciled with the playbook's $id ($hash)"
 }
 
@@ -212,7 +226,7 @@ export_to() {
 }
 
 update() {
-  local since=$1 id file state languages advice previous offers=0
+  local since=$1 id file state languages advice previous previous_test now_test offers=0
   declare -A before
   if [ ! -d "$since/rules" ]; then
     echo "playbook-rules: $since has no rules; run playbook-rules export $since before moving the lock." >&2
@@ -225,7 +239,9 @@ update() {
 
   for id in $(printf '%s\n' "${!upstream[@]}" | sort); do
     previous=${before[$id]:-/dev/null}
-    if [ "$(rule_hash "$previous")" = "$(rule_hash "${upstream[$id]}")" ]; then
+    previous_test=$(rule_test_path "$since/rules" "$since/tests" "$previous")
+    [ -n "${before[$id]:-}" ] || previous_test=/dev/null
+    if [ "$(rule_hash "$previous")" = "$(rule_hash "${upstream[$id]}")" ] && [ "$(file_hash "$previous_test")" = "$(file_hash "$(upstream_test "$id")")" ]; then
       continue
     fi
     state=$(state_of "$id")
@@ -241,6 +257,12 @@ update() {
     esac
     printf '\n== %s: %s\n' "$id" "$advice"
     diff -u --label before --label now "$previous" "${upstream[$id]}" || true
+    now_test=$(upstream_test "$id")
+    [ -f "$previous_test" ] || previous_test=/dev/null
+    [ -f "$now_test" ] || now_test=/dev/null
+    if [ "$previous_test" != /dev/null ] || [ "$now_test" != /dev/null ]; then
+      diff -u --label before-tests --label now-tests "$previous_test" "$now_test" || true
+    fi
     [[ "$state" = diverged ]] && show_diff "$id"
     offers=$((offers + 1))
   done
@@ -248,7 +270,7 @@ update() {
   for id in $(printf '%s\n' "${!before[@]}" | sort); do
     [ -z "${upstream[$id]:-}" ] || continue
     [ -n "${here[$id]:-}" ] || continue
-    if [ "$(rule_hash "${here[$id]}")" = "$(rule_meta "${here[$id]}" playbook)" ]; then
+    if [ "$(rule_hash "${here[$id]}")" = "$(rule_meta "${here[$id]}" playbook)" ] && { [ -z "$(rule_meta "${here[$id]}" playbook-tests)" ] || [ "$(file_hash "$(local_test "$id")")" = "$(rule_meta "${here[$id]}" playbook-tests)" ]; }; then
       printf '\n== %s: the playbook retired it and this copy is unchanged. Offer to delete %s and its tests.\n' "$id" "${here[$id]}"
     else
       printf '\n== %s: the playbook retired it, and this project changed its copy. Offer to keep it as its own rule by removing metadata.playbook, or delete it.\n' "$id"

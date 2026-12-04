@@ -39,6 +39,10 @@ rule_hash() {
   rule_body "$1" | sha256sum | cut -c1-16
 }
 
+file_hash() {
+  if [ -f "$1" ]; then sha256sum "$1" | cut -c1-16; else echo absent; fi
+}
+
 lesson_of_rule() {
   local lesson id language
   lesson=$(rule_meta "$1" lesson)
@@ -65,14 +69,14 @@ rule_test_of() {
 }
 
 rule_stamp() {
-  local file=$1 hash=$2
-  awk -v hash="$hash" '
-    /^metadata:/ {inside = 1; print; print "  playbook: " hash; next}
+  local file=$1 hash=$2 test_hash=${3:-absent}
+  awk -v hash="$hash" -v test_hash="$test_hash" '
+    /^metadata:/ {inside = 1; print; print "  playbook: " hash; print "  playbook-tests: " test_hash; next}
     inside && /^[^[:space:]]/ {inside = 0}
-    inside && $1 == "playbook:" {next}
+    inside && ($1 == "playbook:" || $1 == "playbook-tests:") {next}
     {print}' "$file" >"$file.tmp"
   if ! grep -q '^metadata:' "$file"; then
-    printf 'metadata:\n  playbook: %s\n' "$hash" >>"$file.tmp"
+    printf 'metadata:\n  playbook: %s\n  playbook-tests: %s\n' "$hash" "$test_hash" >>"$file.tmp"
   fi
   mv "$file.tmp" "$file"
 }
