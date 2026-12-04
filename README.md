@@ -2,20 +2,19 @@
 
 [![built with nix](https://builtwithnix.org/badge.svg)](https://builtwithnix.org)
 
-To initialize (where `${ENV}` is listed in the table below):
-
 ```shell
+# init: add the template's files to the current project
 nix flake init --template "https://flakehub.com/f/Cody-W-Tucker/dev-templates/*#${ENV}"
+
+# new: create my-new-project/ with the template's files
+nix flake new --template "https://flakehub.com/f/Cody-W-Tucker/dev-templates/*#${ENV}" my-new-project
 ```
 
-Here's an example (for the [`go`](./src/go/) template):
+`${ENV}` is a template from the table below. The flake's default package, `project`, wraps both:
 
 ```shell
-# Initialize in the current project
-nix flake init --template "https://flakehub.com/f/Cody-W-Tucker/dev-templates/*#go"
-
-# Create a new project
-nix flake new --template "https://flakehub.com/f/Cody-W-Tucker/dev-templates/*#go" ${NEW_PROJECT_DIRECTORY}
+nix run "https://flakehub.com/f/Cody-W-Tucker/dev-templates/*" -- init go
+nix run "https://flakehub.com/f/Cody-W-Tucker/dev-templates/*" -- new go my-new-project
 ```
 
 ## The playbook

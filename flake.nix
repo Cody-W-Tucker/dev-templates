@@ -350,27 +350,16 @@
             '';
           };
 
-          default = dvt;
-          dvt = pkgs.writeShellApplication {
-            name = "dvt";
-            bashOptions = [
-              "errexit"
-              "pipefail"
-            ];
+          default = project;
+          project = pkgs.writeShellApplication {
+            name = "project";
+            runtimeInputs = [ pkgs.nix ];
             text = ''
-              if [ -z "''${1}" ]; then
-                echo "no template specified"
-                exit 1
-              fi
-
-              TEMPLATE=$1
-
-              nix \
-                --experimental-features 'nix-command flakes' \
-                flake init \
-                --template \
-                "https://flakehub.com/f/Cody-W-Tucker/dev-templates/0.1#''${TEMPLATE}"
-            '';
+              PROJECT_TEMPLATES="${
+                lib.concatStringsSep ", " (lib.attrNames (removeAttrs self.templates [ "default" ]))
+              }"
+            ''
+            + builtins.readFile ./scripts/project.sh;
           };
         }
       );
