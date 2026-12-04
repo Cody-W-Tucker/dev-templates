@@ -10,6 +10,7 @@ let
     name = "check-rules";
     runtimeInputs = with pkgs; [
       ast-grep
+      coreutils
       findutils
       gawk
       git

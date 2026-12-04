@@ -154,7 +154,7 @@ status() {
 }
 
 show_diff() {
-  local id=$1 test_here upstream_side local_side
+  local id=$1 test_here upstream_side
   need_upstream "$id"
   need_here "$id"
   diff -u --label "playbook/${upstream[$id]#"$PLAYBOOK_RULES"/}" --label "${here[$id]}" "${upstream[$id]}" "${here[$id]}" || true
