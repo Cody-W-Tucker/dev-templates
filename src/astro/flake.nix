@@ -91,6 +91,9 @@
 
             shellHook = ''
               ${inputs.playbook.packages.${system}.playbook-skills}/bin/playbook-skills
+              ${
+                inputs.playbook.packages.${system}.playbook-rules
+              }/bin/playbook-rules init bash javascript nix tsx typescript
 
               if [ -f package.json ] && [ ! -d node_modules ]; then
                 echo "Installing dependencies..."

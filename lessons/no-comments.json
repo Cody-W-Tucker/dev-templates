@@ -10,10 +10,10 @@
   "signals": 8,
   "reviewed": "2026-12-02",
   "mechanism": [
-    "checks/rules/no-comments-bash.yml",
-    "checks/rules/no-comments-javascript.yml",
-    "checks/rules/no-comments-nix.yml",
-    "checks/rules/no-comments-tsx.yml",
-    "checks/rules/no-comments-typescript.yml"
+    "checks/rules/bash/no-comments-bash.yml",
+    "checks/rules/javascript/no-comments-javascript.yml",
+    "checks/rules/nix/no-comments-nix.yml",
+    "checks/rules/tsx/no-comments-tsx.yml",
+    "checks/rules/typescript/no-comments-typescript.yml"
   ]
 }

@@ -25,7 +25,10 @@ One person may hold both roles, but an agent never does in one session, because 
 Every project opts into a starter template of checks and verification pipelines that fit how agents are best used today.
 It ships each check with what puts it in front of the agent: a language server, a linter, a harness plugin, and a short skill on using them.
 It stays small, because everything an agent carries costs attention in every session, so it holds only what applies nearly everywhere.
-The playbook carries the way of working; a template carries only what is valuable for its one kind of project, as fitted skills and checks that add to the playbook's and never replace them.
+The playbook is the floor, not the ceiling: it supplies a small baseline for routine work and the tools to turn a project's own lessons into checks.
+The playbook keeps the canonical starter rules and their tests by language, and each template seeds only the versions that fit its kind of work.
+Once seeded, the rules and tests belong to the project, which can change them, disable a rule with a reason, or remove it.
+An upstream update offers what changed without replacing a project's choices.
 It changes as models change, in the smallest steps: each change or retirement branches from the current check and is compared against it before it is locked in, and again whenever a later change touches it.
 
 ### Evaluate
@@ -49,11 +52,13 @@ The mechanism is written without tool names, so it applies to work that looks no
 The playbook keeps each lesson's origin and when it stops applying, so whoever adopts it can judge whether it fits.
 In the project, the mechanism stands on its own: every piece is tested against the rest, and what cannot stand without its explanation in a comment or prompt is cut.
 A check's message says why the usual pattern is wrong here, so the agent fixes the cause instead of working around the check.
-At the end of a run, Extract shows what it applied and which of it would help every project; with the person's approval, those go back to the playbook as feature requests, and people decide what every project gets.
+At the end of a run, Extract shows what it applied and which new or changed checks could help other projects.
+With the person's approval, those go back to the playbook as feature requests with the lesson, the check, and the tests that show what it catches.
+The playbook incorporates what transfers into its starter baseline and leaves project-specific choices with the project.
 
 ### Adopt
 
-Adopt installs a version of each lesson whose mechanism is present in a project, fitted to that project only.
+Adopt gives the project its own copies of the starter rules and tests that fit its work.
 A project adopts the approach whole, when its owners take it on; one-off work in someone else's project follows that project's rules.
 Moving an existing project over includes reviewing every comment and instruction already in it, keeping what becomes a mechanism and dropping the rest.
 A lesson with no version for a kind of work is a gap the next project of that kind fills and sends back, from code to copy and back again.

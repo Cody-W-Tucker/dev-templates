@@ -23,6 +23,8 @@ The doctor says what is missing; this is how to add it to a flake you have not s
 - `playbook-lint` and `playbook-lsp` go in the default dev shell's `packages`; `playbook-skills` runs first in its `shellHook`.
 - The end-of-turn package is `turn-check = inputs.playbook.packages.${system}.playbook-turn-check;`, and the Claude Code `Stop` hook runs `nix run .#turn-check`.
 - The pipeline's lint command runs `nix flake check` and any project lint from a clean worktree, through `nix develop` with no approved `.envrc`.
+- A template's `shellHook` runs `playbook-rules init <languages>` after `playbook-skills`. It seeds rules and tests once, stopping on later runs when `checks/sgconfig.yml` exists.
+- In an existing project, use `nix run --inputs-from . playbook#playbook-rules -- add` to copy the rules it wants. Commit `checks/sgconfig.yml` even if it later deletes every rule.
 
 ## The editor
 

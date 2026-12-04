@@ -23,18 +23,3 @@ project_languages() {
     language_for_extension "$ext"
   done | sort -u
 }
-
-rule_language() {
-  awk '/^language:/ {print tolower($2); exit}' "$1"
-}
-
-rule_id() {
-  awk '/^id:/ {print $2; exit}' "$1"
-}
-
-lesson_of_rule() {
-  local id language
-  id=$(rule_id "$1")
-  language=$(rule_language "$1")
-  echo "${id%-"$language"}"
-}
