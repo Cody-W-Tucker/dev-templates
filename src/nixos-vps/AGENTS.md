@@ -13,8 +13,11 @@ This project started from the playbook `nixos-vps` template: NixOS servers on a 
 
 ## Checks
 
-- `playbook-lint` runs the playbook starter checks, such as no comments in Nix and shell files.
+- `playbook-lint` runs this project's rules, seeded from the playbook starter checks, such as no comments in Nix and shell files.
   It runs when a Claude Code turn ends and in `nix flake check`; when it reports something, follow its message instead of working around it.
+- `checks/rules` holds this project's rules, with their tests in `checks/tests`; `playbook-lint` also runs the tests.
+  The ones carrying `metadata.playbook` were copied from the locked playbook when the dev shell first opened, and this project owns them: change one, delete it with its tests, or switch it off with `severity: off` and a `metadata.disabled` reason.
+  `nix run --inputs-from . playbook#playbook-rules -- status` shows how each compares with the locked playbook.
 - `ast-grep-ignore` is refused; change the code so the check passes.
 - `nix flake check` also builds every host, so a module's assertions refuse a server that would lock its admin out.
 

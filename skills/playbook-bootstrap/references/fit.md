@@ -5,7 +5,8 @@ Fitting installs the version that matches this project, and builds one where non
 Fit the mechanism, not the intent: the lesson stays the same, the rule changes shape.
 
 The lessons this playbook version carries are the rules in the `rules` directory of this skill.
-Each rule says what it catches, its message says why, and its `metadata` says where it came from and when it stops applying.
+Each rule says what it catches, its message says why, and its `metadata` names its lesson and the playbook version it was copied from.
+The project carries its own copies in `checks/rules`, which it may change, disable or delete; `playbook-rules status` compares them with this version.
 
 ## Find what applies
 
@@ -26,8 +27,8 @@ Where a lesson applies but no rule covers the language:
 - Prove it against this project: it fires on the problem and nowhere else.
 - Offer it back through `playbook-request-feature`, so the next project of this kind starts with it.
 
-Until the playbook ships it, the project carries the rule in its own `checks/rules`, with its tests in `checks/tests`; `playbook-lint`, `playbook-lsp` and the end-of-turn hook pick it up beside the playbook's rules.
-When sending it back, a rule for one language belongs in that language's template, not in the playbook itself.
+Write it in `checks/rules/<language>`, with its tests in `checks/tests/<language>`, and without `metadata.playbook`, which marks a rule copied from the playbook.
+When sending it back, it belongs beside the lesson's other rules in the playbook's `checks/rules/<language>`, which every template for that language copies.
 
 ## Report
 

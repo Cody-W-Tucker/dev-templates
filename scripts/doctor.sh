@@ -6,6 +6,7 @@ fail() {
   printf 'fix   %s\n      %s\n' "$1" "$2"
   failures=$((failures + 1))
 }
+note() { printf 'note  %s\n      %s\n' "$1" "$2"; }
 gap() {
   printf 'gap   %s\n      %s\n' "$1" "$2"
   gaps=$((gaps + 1))
@@ -44,7 +45,7 @@ else
 fi
 
 shell_inputs=$(input_drvs ".#devShells.$system.default")
-for tool in playbook-lint playbook-lsp playbook-skills; do
+for tool in playbook-lint playbook-lsp playbook-skills playbook-rules; do
   if grep -q -- "-$tool\.drv$" <<<"$shell_inputs"; then
     pass "dev shell: $tool"
   else
@@ -52,6 +53,7 @@ for tool in playbook-lint playbook-lsp playbook-skills; do
       playbook-lint) why="Put playbook-lint on the default dev shell's path, so the agent can run the checks itself before its turn ends." ;;
       playbook-lsp) why="Put playbook-lsp on the default dev shell's path, so the editor shows findings while code is written." ;;
       playbook-skills) why="Run playbook-skills from the default dev shell's hook, so the skills in the project match the locked playbook version." ;;
+      playbook-rules) why="Run playbook-rules init with the project's languages from the default dev shell's hook, so a fresh checkout of this kind of project starts with the playbook's rules." ;;
     esac
     fail "dev shell: $tool" "$why"
   fi
@@ -94,10 +96,25 @@ else
   fail "pipeline" "Add a pipeline configuration whose lint command runs nix flake check from a clean worktree without an approved .envrc."
 fi
 
-covered=$(for rule in "$PLAYBOOK_RULES"/*.yml; do rule_language "$rule"; done | sort -u)
+if [ -f checks/sgconfig.yml ]; then
+  pass "rules: checks/sgconfig.yml keeps this project's rule set local"
+  rules_status=$(playbook-rules status --tsv)
+  while IFS=$'\t' read -r state id _ detail; do
+    case "$state" in
+      behind | diverged | disabled-behind) fail "rule $id" "$detail; playbook-rules diff $id shows both versions." ;;
+      modified) note "rule $id" "$detail; playbook-rules diff $id shows the change, and playbook-request-feature sends it." ;;
+      disabled) note "rule $id" "$detail" ;;
+      missing) note "rule $id" "$detail; add it with playbook-rules add $id, or leave it out." ;;
+    esac
+  done <<<"$rules_status"
+else
+  fail "rules" "Run playbook-rules add and commit checks/sgconfig.yml with the rules this project wants to carry."
+fi
+
+covered=$(for rule in $(rule_files "$PLAYBOOK_RULES") $(rule_files checks/rules); do rule_language "$rule"; done | sort -u)
 for lang in $(project_languages); do
   if ! grep -qx "$lang" <<<"$covered"; then
-    gap "lessons: $lang" "No playbook rule covers $lang yet; run playbook-fit for the lessons and a reference rule to start from."
+    gap "lessons: $lang" "No rule covers $lang yet, here or in the playbook; run playbook-fit for the lessons and a reference rule to start from."
   fi
 done
 

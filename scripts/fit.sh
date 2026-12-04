@@ -13,7 +13,7 @@ fi
 declare -A covered
 declare -A example
 lessons=()
-for rule in "$PLAYBOOK_RULES"/*.yml; do
+for rule in $(rule_files "$PLAYBOOK_RULES") $(rule_files checks/rules); do
   lesson=$(lesson_of_rule "$rule")
   language=$(rule_language "$rule")
   if [ -z "${example[$lesson]:-}" ]; then
@@ -44,10 +44,14 @@ fi
 printf '\n%s open pair(s). For each, decide whether the lesson applies to that language here; where it does, write its rule from the reference below.\n' "$open"
 for lesson in "${lessons[@]}"; do
   rule=${example[$lesson]}
-  test_file="$PLAYBOOK_TESTS/$(rule_id "$rule")-test.yml"
+  if [[ "$rule" == "$PLAYBOOK_RULES"/* ]]; then
+    test_file=$(rule_test_path "$PLAYBOOK_RULES" "$PLAYBOOK_TESTS" "$rule")
+  else
+    test_file=$(rule_test_of checks/tests "$(rule_id "$rule")")
+  fi
   printf '\n--- reference rule for %s: %s\n' "$lesson" "$(basename "$rule")"
   cat "$rule"
-  if [ -f "$test_file" ]; then
+  if [ -n "$test_file" ] && [ -f "$test_file" ]; then
     printf '\n--- its tests: %s\n' "$(basename "$test_file")"
     cat "$test_file"
   fi

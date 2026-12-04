@@ -7,18 +7,24 @@ This document provides guidance for AI agents working on the Nix flake templates
 `STRATEGY.md` holds the vision: this repository is growing from dev shells into the playbook, a starter template of deterministic checks and verification pipelines plus the skills that run the loop.
 If you are unsure whether a change fits, read it.
 
-- `checks/rules/` holds the starter checks as ast-grep rules, with their tests in `checks/tests/`.
-- The root flake packages them as `playbook-lint` (scan), `playbook-lsp` (language server) and `playbook-turn-check` (end-of-turn hook).
-- `playbook-lint` and `playbook-lsp` also load a project's own `checks/rules` beside the playbook's (`scripts/sgconfig.sh`), and `playbook-lint --fix` applies each rule's `fix`.
-- `playbook-doctor` reports which playbook pieces a project has wired in, and `playbook-fit` which lessons cover its languages; both read `scripts/languages.sh`.
+- `checks/rules/<language>/` holds the one copy of each starter check as an ast-grep rule, with its tests in `checks/tests/<language>/`; `metadata.lesson` names its lesson.
+- A template's dev shell seeds rules and tests once with `playbook-rules init <languages>`. Commit `checks/sgconfig.yml` to keep lint and LSP local even if the project deletes every rule. `metadata.playbook` records each copy's upstream hash, not ownership.
+- `playbook-lint` runs the local tests, requires a `metadata.disabled` reason for `severity: off`, and applies rule fixes with `--fix`.
+- `playbook-rules` compares the copies with the locked playbook (`status`, `diff`), brings rules in (`add`, `take`), records a reconciled copy (`keep`), and offers only what changed upstream across an update (`export`, then `update --since`).
+- `flake.nix` only wires outputs; package and check recipes in `nix/packages/` and `nix/checks/` are picked up by file name and declare their dependencies as `callPackage` arguments. Shared paths live in `nix/playbook.nix`.
+  A package or check declares its inputs and paths and runs a script; bash stays out of Nix strings.
+- `scripts/` holds only what ships inside the playbook tools, one script per tool, with what they share in `scripts/lib/`.
+  What only runs this repository, such as a check's script or the `project` command, sits beside its `.nix` file in `nix/`.
+- The root flake packages the tools as `playbook-lint` (scan), `playbook-lsp` (language server) and `playbook-turn-check` (end-of-turn hook).
+- `playbook-doctor` reports which playbook pieces a project has wired in and how its rule copies compare, and `playbook-fit` which lessons cover its languages; both read `scripts/lib/languages.sh` and `scripts/lib/rules.sh`.
 - `lessons/` holds one JSON record per lesson, with its origin and status; `playbook-lessons` lists and checks them, here and in a project's own `lessons`.
 - `playbook-comments` inventories every comment into a ledger, with the project's own rules loaded the same way, and verifies each comment has an outcome.
 - A change every project must act on ships a dated note in `updates/`, which `playbook-update` applies.
 - `skills/` holds the loop skills: `playbook-evaluate`, `playbook-extract`, `playbook-bootstrap` and `playbook-verify`.
   `playbook-bootstrap` wires, fits and clears comments by the guides in its `references`, and `playbook-update` moves a project to a newer version; `playbook-bootstrap/rules` links to `checks/rules` so the lessons travel with it.
-  `playbook-report-issue` (bugs) and `playbook-request-feature` (lessons worth spreading) are the skills the working agent may load itself, listed in `modelInvocableSkills`: each offers to file an issue on the playbook and sends only after the person agrees.
+  `playbook-report-issue` (bugs) and `playbook-request-feature` (lessons worth spreading) are the skills the working agent may load itself, listed in `modelInvocableSkills` in `nix/playbook.nix`: each offers to file an issue on the playbook and sends only after the person agrees.
   The flake exports them as `skills.<name>` for a harness configuration, and `playbook-skills` links the locked version into a project's `.agents/skills` and `.claude/skills`.
-- A template adopts the playbook by taking this repo as its `playbook` input, adding `playbook-lint` to its `checks`, running `playbook-skills` from its dev shell, and shipping an `AGENTS.md`, `.no-mistakes.yaml` and `.claude/settings.json`; `src/astro/` is the first.
+- A template adopts the playbook by taking this repo as its `playbook` input, adding `playbook-lint` to its `checks`, running `playbook-skills` and `playbook-rules init <languages>` from its dev shell hook, and shipping an `AGENTS.md`, `.no-mistakes.yaml` and `.claude/settings.json`; `src/astro/` is the first.
 - `nix build --no-link .#checks.x86_64-linux.rules .#checks.x86_64-linux.skills .#checks.x86_64-linux.lessons .#checks.x86_64-linux.lint .#checks.x86_64-linux.formatting` checks the rules, the skills, the lessons and every adopted path.
 
 ## Repository Overview
@@ -128,10 +134,10 @@ All template `flake.nix` files should follow this structure:
 ### Adding a New Template
 
 1. Create a directory under `src/` with `flake.nix` following the standard pattern
-2. Add entry to root `flake.nix` in the `templates` attrset:
+2. Add entry to `nix/templates.nix`:
    ```nix
    mylang = {
-     path = ./src/mylang;
+     path = ../src/mylang;
      description = "MyLang development environment";
    };
    ```

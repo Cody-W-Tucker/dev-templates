@@ -20,7 +20,7 @@ nix run "https://flakehub.com/f/Cody-W-Tucker/dev-templates/*" -- new go my-new-
 ## The playbook
 
 These templates are becoming the starter template of the playbook described in [`STRATEGY.md`](./STRATEGY.md): deterministic checks that correct an agent in the moment instead of a growing list of instructions.
-A template that has adopted it ships the starter checks in `nix flake check`, an end-of-turn hook for Claude Code, an `AGENTS.md` and a `.no-mistakes.yaml`.
+An adopted template's first dev shell copies the starter rules and tests into `checks/`. Commit those files and `checks/sgconfig.yml`; `nix flake check` and the end-of-turn hook then run the project's own rules.
 So far that is [`astro`](./src/astro/) and [`nixos-vps`](./src/nixos-vps/).
 
 ## How to use the templates

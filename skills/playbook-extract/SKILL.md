@@ -15,7 +15,8 @@ Once the check carries a rule, its prose goes.
 If this session wrote the prose you are about to extract, tell the person to start a new session and run this skill again there, and stop.
 
 Read every agent instruction file and skill in the project, nested ones included, and run `nix run --inputs-from . playbook#playbook-lessons -- list --dir lessons`.
-Read the playbook's rules in `playbook-bootstrap/rules`, and the project's own in `checks/rules` if it has any, so what you add fits beside them and does not repeat one.
+Read the rules in the project's `checks/rules`, the copies of the playbook's and the project's own, so what you add fits beside them and does not repeat one.
+The copies belong to the project: when prose is a narrower or wider case of one, change that rule instead of adding a second.
 
 ## Find what can be decided
 
@@ -30,7 +31,7 @@ Pick the strongest mechanism the rule allows, in this order:
 
 1. A structure that makes the mistake impossible, such as a type, a schema or a build step.
 2. A rule in the project's `checks/rules` with a `fix`, when the right form is certain, as in `npm` to `pnpm`: `playbook-lint --fix` rewrites every case, and the end-of-turn report shows the agent the rewrite to make.
-3. A rule in the project's `checks/rules` that reports it, when the fix needs judgment; `playbook-lint`, `playbook-lsp` and the end-of-turn hook pick it up beside the playbook's own.
+3. A rule in the project's `checks/rules` that reports it, when the fix needs judgment; `playbook-lint`, `playbook-lsp` and the end-of-turn hook run every rule there.
 4. A step in a verification pipeline, when the rule is about whether the change works, not how it is written.
 
 Write the mechanism without tool, product or project names where the lesson allows, so it applies to work that looks nothing like where it was learned.
@@ -52,8 +53,9 @@ Open the change for review by someone other than this session.
 ## Send it home
 
 End the run by showing the person what it applied: each check, what prose it replaced, and what it rewrote.
+Include every change to a copy of a playbook rule; `playbook-rules status` lists them as `modified`.
 Say which of them you think would help every project, and why; with the person's approval, send each through `playbook-request-feature`.
 Decide where each belongs first:
 
 - **The playbook itself:** the lesson holds across kinds of work, such as how comments or instructions behave.
-- **A template:** the lesson only applies to one language or one kind of project, such as which package manager a Node project uses; it becomes part of that template's fitted skills and checks, which add to the playbook's skills and never replace them.
+- **A template:** the lesson only applies to one kind of project, such as which package manager a Node project uses; it ships in that template as a starting point the project then owns.
