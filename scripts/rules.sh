@@ -309,11 +309,12 @@ case "$command" in
     ;;
   init)
     [ "$#" -ge 1 ] || usage
-    ids=()
-    if [ ! -d "$local_rules" ]; then
-      mapfile -t ids < <(rules_for "$@")
+    mapfile -t ids < <(rules_for "$@")
+    if [ "${#ids[@]}" -gt 0 ]; then
+      add "${ids[@]}"
+    elif [ ! -f "$local_config" ]; then
+      install -Dm644 "$PLAYBOOK_PROJECT_SGCONFIG" "$local_config"
     fi
-    add "${ids[@]}"
     ;;
   take)
     [ "$#" -eq 1 ] || usage
