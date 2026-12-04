@@ -81,6 +81,8 @@ copy_in() {
     mkdir -p "$(dirname "$test_target")"
     cp "$source_test" "$test_target"
     chmod u+w "$test_target"
+  else
+    rm -f "$test_target"
   fi
 }
 
@@ -263,7 +265,9 @@ update() {
     if [ "$previous_test" != /dev/null ] || [ "$now_test" != /dev/null ]; then
       diff -u --label before-tests --label now-tests "$previous_test" "$now_test" || true
     fi
-    [[ "$state" = diverged ]] && show_diff "$id"
+    if [ "$state" = diverged ]; then
+      show_diff "$id"
+    fi
     offers=$((offers + 1))
   done
 
@@ -302,14 +306,14 @@ case "$command" in
     ;;
   add)
     if [ "$#" -eq 0 ]; then
-      mapfile -t ids < <(rules_for "$(project_languages | tr '\n' ' ')")
+      mapfile -t ids < <(rules_for "$(project_languages | tr '\n' ' ')") || true
       set -- "${ids[@]}"
     fi
     add "$@"
     ;;
   init)
     [ "$#" -ge 1 ] || usage
-    mapfile -t ids < <(rules_for "$@")
+    mapfile -t ids < <(rules_for "$@") || true
     if [ "${#ids[@]}" -gt 0 ]; then
       add "${ids[@]}"
     elif [ ! -f "$local_config" ]; then
