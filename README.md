@@ -8,14 +8,14 @@ To initialize (where `${ENV}` is listed in the table below):
 nix flake init --template "https://flakehub.com/f/Cody-W-Tucker/dev-templates/*#${ENV}"
 ```
 
-Here's an example (for the [`rust`](./rust) template):
+Here's an example (for the [`go`](./go) template):
 
 ```shell
 # Initialize in the current project
-nix flake init --template "https://flakehub.com/f/Cody-W-Tucker/dev-templates/*#rust"
+nix flake init --template "https://flakehub.com/f/Cody-W-Tucker/dev-templates/*#go"
 
 # Create a new project
-nix flake new --template "https://flakehub.com/f/Cody-W-Tucker/dev-templates/*#rust" ${NEW_PROJECT_DIRECTORY}
+nix flake new --template "https://flakehub.com/f/Cody-W-Tucker/dev-templates/*#go" ${NEW_PROJECT_DIRECTORY}
 ```
 
 ## The playbook
@@ -40,19 +40,13 @@ Once your preferred template has been initialized, you can use the provided shel
 | [Elixir]                | [`elixir`](./elixir/)         |
 | Empty (change at will)  | [`empty`](./empty)            |
 | [Go]                    | [`go`](./go/)                 |
-| [Jupyter]               | [`jupyter`](./jupyter/)       |
 | [Nix]                   | [`nix`](./nix/)               |
 | [Next.js]               | [`nextjs`](./nextjs/)         |
 | [NixOS] VPS             | [`nixos-vps`](./nixos-vps/)   |
 | [Node.js][node]         | [`node`](./node/)             |
-| [Protobuf]              | [`protobuf`](./protobuf/)     |
 | [Python]                | [`python`](./python/)         |
-| [Ruby]                  | [`ruby`](./ruby/)             |
-| [Ruby on Rails]         | [`ruby-on-rails`](./ruby-on-rails/) |
-| [Rust]                  | [`rust`](./rust/)             |
 | Shell                   | [`shell`](./shell/)           |
 | [SWI-prolog]            | [`swi-prolog`](./swi-prolog/) |
-| [Zig]                   | [`zig`](./zig/)               |
 
 ## Template contents
 
@@ -92,10 +86,6 @@ A dev template that's fully customizable.
 - Standard Go tools ([goimports], [godoc], and others)
 - [golangci-lint]
 
-### [`jupyter`](./jupyter/)
-
-- [Jupyter core][jupyter]
-
 ### [`nix`](./nix/)
 
 - [Cachix]
@@ -134,38 +124,10 @@ NixOS servers on a provider's NixOS image, deployed over SSH from this machine.
 - [Yarn]
 - [node2nix]
 
-### [`protobuf`](./protobuf/)
-
-- The [Buf CLI][buf]
-- [protoc][protobuf]
-
 ### [`python`](./python/)
 
 - [Python]
 - [pip]
-
-### [`ruby`](./ruby/)
-
-- [Ruby], plus the standard Ruby tools (`bundle`, `gem`, etc.)
-
-### [`ruby-on-rails`](./ruby-on-rails/)
-
-- [Ruby on Rails] with reproducible gem management via [ruby-nix]
-- Ruby 3.3.1 (configurable via [nixpkgs-ruby])
-- [bundix] - tool to generate `gemset.nix` from `Gemfile.lock`
-- [yarn]
-- [rufo] (Ruby formatter)
-
-### [`rust`](./rust/)
-
-- [Rust], including [cargo], [Clippy], and the other standard tools. The Rust version is determined as follows, in order:
-  - From the `rust-toolchain.toml` file if present
-  - From the `rust-toolchain` file if present
-  - Version 1.78.0 if neither is present
-
-- [rust-analyzer]
-- [cargo-edit]
-- [cargo-deny]
 
 ### [`shell`](./shell/)
 
@@ -175,23 +137,9 @@ NixOS servers on a provider's NixOS image, deployed over SSH from this machine.
 
 - [swipl][swi-prolog]
 
-### [`zig`](./zig/)
-
-- [Zig]
-- [LLDB]
-- [ZLS]
-
-[boot]: https://boot-clj.com
-[buf]: https://github.com/bufbuild/buf
 [bun]: https://bun.sh
 [cachix]: https://cachix.org
-[cargo]: https://doc.rust-lang.org/cargo
-[cargo-deny]: https://crates.io/crates/cargo-deny
-[cargo-edit]: https://crates.io/crates/cargo-edit
-[bundix]: https://github.com/inscapist/bundix
-[clippy]: https://github.com/rust-lang/rust-clippy
 [dhall-to-nix]: https://github.com/dhall-lang/dhall-haskell/tree/master/dhall-nix
-[dotnet]: https://dotnet.microsoft.com/en-us
 [elixir]: https://elixir-lang.org
 [erlang]: https://www.erlang.org
 [gigalixir]: https://gigalixir.com
@@ -202,11 +150,8 @@ NixOS servers on a provider's NixOS image, deployed over SSH from this machine.
 [golangci-lint]: https://github.com/golangci/golangci-lint
 [iex]: https://hexdocs.pm/iex/IEx.html
 [inotify-tools]: https://github.com/inotify-tools/inotify-tools
-[jq]: https://jqlang.github.io/jq
-[jupyter]: https://jupyter.org
 [libnotify]: https://gnome.pages.gitlab.gnome.org/libnotify/
 [lorri]: https://github.com/target/lorri
-[maven]: https://maven.apache.org
 [mix]: https://elixir-lang.org/getting-started/mix-otp/introduction-to-mix.html
 [niv]: https://github.com/nmattia/niv
 [nix]: https://nixos.org
@@ -218,35 +163,18 @@ NixOS servers on a provider's NixOS image, deployed over SSH from this machine.
 [nginx]: https://nginx.org
 [sops]: https://github.com/getsops/sops
 [tailscale]: https://tailscale.com
-[nixpkgs-ruby]: https://github.com/bobvanderlinden/nixpkgs-ruby
 [next.js]: https://nextjs.org
 [node]: https://nodejs.org
 [node2nix]: https://github.com/svanderburg/node2nix
 [npm]: https://npmjs.org
-[pandoc]: https://pandoc.org
-[php]: https://php.net
 [pip]: https://pypi.org/project/pip
-[platformio]: https://platformio.org
 [pnpm]: https://pnpm.io
-[protobuf]: https://developers.google.com/protocol-buffers
-[pulumi]: https://pulumi.com
 [python]: https://python.org
-[rust]: https://rust-lang.org
-[rust-analyzer]: https://rust-analyzer.github.io
-[ruby]: https://www.ruby-lang.org
-[ruby-nix]: https://github.com/inscapist/ruby-nix
-[ruby on rails]: https://rubyonrails.org
-[rufo]: https://github.com/ruby-formatter/rufo
-[scala]: https://scala-lang.org
+[rebar3]: https://rebar3.org
 [shellcheck]: https://shellcheck.net
 [statix]: https://github.com/nerdypepper/statix
 [swi-prolog]: https://www.swi-prolog.org
-[swift]: https://swift.org
 [terminal-notifier]: https://github.com/julienXX/terminal-notifier
-[typst]: https://typst.app
 [vercel-labs/next-skills]: https://github.com/vercel-labs/next-skills
 [vulnix]: https://github.com/flyingcircusio/vulnix
 [yarn]: https://yarnpkg.com
-[vlang]: https://vlang.io
-[zig]: https://ziglang.org
-[zls]: https://github.com/zigtools/zls
