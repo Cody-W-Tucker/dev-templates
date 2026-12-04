@@ -55,7 +55,7 @@
             let
               getSystem = "SYSTEM=$(nix eval --impure --raw --expr 'builtins.currentSystem')";
               forEachDir = exec: ''
-                for dir in */; do
+                for dir in src/*/; do
                   if [ ! -f "''${dir}flake.nix" ]; then
                     continue
                   fi
@@ -92,7 +92,7 @@
                   (script "check" [ nixfmt ] (forEachDir ''
                     echo "checking ''${dir}"
                     if grep -q "playbook" flake.nix; then
-                      nix flake check --all-systems --no-build --no-write-lock-file --override-input playbook "path:$(cd .. && pwd)"
+                      nix flake check --all-systems --no-build --no-write-lock-file --override-input playbook "path:$(cd ../.. && pwd)"
                     else
                       nix flake check --all-systems --no-build --no-write-lock-file
                     fi
@@ -129,12 +129,14 @@
                   ./flake.nix
                   ./checks
                   ./scripts
-                  ./astro
-                  ./nixos-vps
+                  ./src/astro
+                  ./src/nixos-vps
                 ]) (lib.fileset.fileFilter (file: file.hasExt "md") ./.))
               ]
             }
-            ${self.packages.${system}.playbook-lint}/bin/playbook-lint flake.nix checks scripts astro nixos-vps
+            ${
+              self.packages.${system}.playbook-lint
+            }/bin/playbook-lint flake.nix checks scripts src/astro src/nixos-vps
             touch $out
           '';
 
@@ -181,11 +183,11 @@
             cd ${
               source [
                 ./flake.nix
-                ./astro/flake.nix
-                (lib.fileset.fileFilter (file: file.hasExt "nix") ./nixos-vps)
+                ./src/astro/flake.nix
+                (lib.fileset.fileFilter (file: file.hasExt "nix") ./src/nixos-vps)
               ]
             }
-            nixfmt --check flake.nix astro/flake.nix $(find nixos-vps -name '*.nix')
+            nixfmt --check flake.nix src/astro/flake.nix $(find src/nixos-vps -name '*.nix')
             touch $out
           '';
         }
@@ -381,63 +383,58 @@
           default = empty;
 
           astro = {
-            path = ./astro;
+            path = ./src/astro;
             description = "Astro development environment";
           };
 
           bun = {
-            path = ./bun;
+            path = ./src/bun;
             description = "Bun development environment";
           };
 
           elixir = {
-            path = ./elixir;
+            path = ./src/elixir;
             description = "Elixir development environment";
           };
 
           empty = {
-            path = ./empty;
+            path = ./src/empty;
             description = "Empty dev template that you can customize at will";
           };
 
           go = {
-            path = ./go;
+            path = ./src/go;
             description = "Go (Golang) development environment";
           };
 
           nix = {
-            path = ./nix;
+            path = ./src/nix;
             description = "Nix development environment";
           };
 
           nextjs = {
-            path = ./nextjs;
+            path = ./src/nextjs;
             description = "Next.js development environment";
           };
 
           nixos-vps = {
-            path = ./nixos-vps;
+            path = ./src/nixos-vps;
             description = "NixOS VPS configuration with deploy and secrets";
           };
 
           node = {
-            path = ./node;
+            path = ./src/node;
             description = "Node.js development environment";
           };
 
           python = {
-            path = ./python;
+            path = ./src/python;
             description = "Python development environment";
           };
 
           shell = {
-            path = ./shell;
+            path = ./src/shell;
             description = "Shell script development environment";
-          };
-
-          swi-prolog = {
-            path = ./swi-prolog;
-            description = "Swi-prolog development environment";
           };
         };
       };

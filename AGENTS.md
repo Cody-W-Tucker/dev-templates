@@ -18,12 +18,12 @@ If you are unsure whether a change fits, read it.
   `playbook-bootstrap` wires, fits and clears comments by the guides in its `references`, and `playbook-update` moves a project to a newer version; `playbook-bootstrap/rules` links to `checks/rules` so the lessons travel with it.
   `playbook-report-issue` (bugs) and `playbook-request-feature` (lessons worth spreading) are the skills the working agent may load itself, listed in `modelInvocableSkills`: each offers to file an issue on the playbook and sends only after the person agrees.
   The flake exports them as `skills.<name>` for a harness configuration, and `playbook-skills` links the locked version into a project's `.agents/skills` and `.claude/skills`.
-- A template adopts the playbook by taking this repo as its `playbook` input, adding `playbook-lint` to its `checks`, running `playbook-skills` from its dev shell, and shipping an `AGENTS.md`, `.no-mistakes.yaml` and `.claude/settings.json`; `astro/` is the first.
+- A template adopts the playbook by taking this repo as its `playbook` input, adding `playbook-lint` to its `checks`, running `playbook-skills` from its dev shell, and shipping an `AGENTS.md`, `.no-mistakes.yaml` and `.claude/settings.json`; `src/astro/` is the first.
 - `nix build --no-link .#checks.x86_64-linux.rules .#checks.x86_64-linux.skills .#checks.x86_64-linux.lessons .#checks.x86_64-linux.lint .#checks.x86_64-linux.formatting` checks the rules, the skills, the lessons and every adopted path.
 
 ## Repository Overview
 
-This repository contains ready-made Nix flake templates for development environments. Each template lives in its own directory (e.g., `rust/`, `python/`, `go/`) with a `flake.nix` file defining the dev shell.
+This repository contains ready-made Nix flake templates for development environments. Each template lives in its own directory under `src/` (e.g., `src/python/` or `src/go/`) with a `flake.nix` file defining the dev shell.
 
 ## Build, Lint, and Test Commands
 
@@ -51,7 +51,7 @@ direnv allow
 To build/test a specific template:
 
 ```bash
-cd <template-name>/  # e.g., cd rust/
+cd src/<template-name>/  # e.g., cd src/go/
 nix build ".#devShells.${SYSTEM}.default"
 # Or just:
 nix develop  # to enter the shell directly
@@ -115,7 +115,7 @@ All template `flake.nix` files should follow this structure:
 
 ### Naming Conventions
 
-- **Template directories**: lowercase, hyphenated (e.g., `ruby-on-rails/`, `swi-prolog/`)
+- **Template directories**: lowercase, hyphenated where needed (e.g., `src/nixos-vps/`)
 - **Description format**: "A Nix-flake-based {Language} development environment"
 - **Variables**: camelCase for local variables (e.g., `forEachSupportedSystem`)
 - **System attributes**: verbatim from supportedSystems list
@@ -127,11 +127,11 @@ All template `flake.nix` files should follow this structure:
 
 ### Adding a New Template
 
-1. Create directory with `flake.nix` following the standard pattern
+1. Create a directory under `src/` with `flake.nix` following the standard pattern
 2. Add entry to root `flake.nix` in the `templates` attrset:
    ```nix
    mylang = {
-     path = ./mylang;
+     path = ./src/mylang;
      description = "MyLang development environment";
    };
    ```
@@ -162,7 +162,7 @@ Before submitting changes:
 2. Run `check-formatting` to verify
 3. Run `check` to validate all flakes
 4. Run `build` to ensure all templates build successfully
-5. Verify the template you're modifying works: `cd <template>/ && nix develop`
+5. Verify the template you're modifying works: `cd src/<template>/ && nix develop`
 
 ## Template-Specific Notes
 

@@ -8,7 +8,7 @@ To initialize (where `${ENV}` is listed in the table below):
 nix flake init --template "https://flakehub.com/f/Cody-W-Tucker/dev-templates/*#${ENV}"
 ```
 
-Here's an example (for the [`go`](./go) template):
+Here's an example (for the [`go`](./src/go/) template):
 
 ```shell
 # Initialize in the current project
@@ -22,7 +22,7 @@ nix flake new --template "https://flakehub.com/f/Cody-W-Tucker/dev-templates/*#g
 
 These templates are becoming the starter template of the playbook described in [`STRATEGY.md`](./STRATEGY.md): deterministic checks that correct an agent in the moment instead of a growing list of instructions.
 A template that has adopted it ships the starter checks in `nix flake check`, an end-of-turn hook for Claude Code, an `AGENTS.md` and a `.no-mistakes.yaml`.
-So far that is [`astro`](./astro/) and [`nixos-vps`](./nixos-vps/).
+So far that is [`astro`](./src/astro/) and [`nixos-vps`](./src/nixos-vps/).
 
 ## How to use the templates
 
@@ -33,26 +33,25 @@ Once your preferred template has been initialized, you can use the provided shel
 
 ## Available templates
 
-| Language/framework/tool | Template                      |
-| :---------------------- | :---------------------------- |
-| [Astro]                 | [`astro`](./astro/)           |
-| [Bun]                   | [`bun`](./bun/)               |
-| [Elixir]                | [`elixir`](./elixir/)         |
-| Empty (change at will)  | [`empty`](./empty)            |
-| [Go]                    | [`go`](./go/)                 |
-| [Nix]                   | [`nix`](./nix/)               |
-| [Next.js]               | [`nextjs`](./nextjs/)         |
-| [NixOS] VPS             | [`nixos-vps`](./nixos-vps/)   |
-| [Node.js][node]         | [`node`](./node/)             |
-| [Python]                | [`python`](./python/)         |
-| Shell                   | [`shell`](./shell/)           |
-| [SWI-prolog]            | [`swi-prolog`](./swi-prolog/) |
+| Language/framework/tool | Template                        |
+| :---------------------- | :------------------------------ |
+| [Astro]                 | [`astro`](./src/astro/)          |
+| [Bun]                   | [`bun`](./src/bun/)              |
+| [Elixir]                | [`elixir`](./src/elixir/)        |
+| Empty (change at will)  | [`empty`](./src/empty/)          |
+| [Go]                    | [`go`](./src/go/)                |
+| [Nix]                   | [`nix`](./src/nix/)              |
+| [Next.js]               | [`nextjs`](./src/nextjs/)        |
+| [NixOS] VPS             | [`nixos-vps`](./src/nixos-vps/)  |
+| [Node.js][node]         | [`node`](./src/node/)            |
+| [Python]                | [`python`](./src/python/)        |
+| Shell                   | [`shell`](./src/shell/)          |
 
 ## Template contents
 
 The sections below list what each template includes. In all cases, you're free to add and remove packages as you see fit; the templates are just boilerplate.
 
-### [`astro`](./astro/)
+### [`astro`](./src/astro/)
 
 - [Node.js][node]
 - [pnpm]
@@ -60,15 +59,15 @@ The sections below list what each template includes. In all cases, you're free t
 - [git]
 - `astro-init` bootstraps Astro with [Tailwind CSS](https://tailwindcss.com) and the Typography plugin
 
-### [`bun`](./bun/)
+### [`bun`](./src/bun/)
 
 - [bun]
 
-### [Empty](./empty/)
+### [Empty](./src/empty/)
 
 A dev template that's fully customizable.
 
-### [`elixir`](./elixir/)
+### [`elixir`](./src/elixir/)
 
 - [Elixir] 1.17
 - [Erlang]/OTP 27 (BEAM)
@@ -80,13 +79,13 @@ A dev template that's fully customizable.
 - [libnotify] (Linux only)
 - [terminal-notifier] (macOS only)
 
-### [`go`](./go/)
+### [`go`](./src/go/)
 
 - [Go]
 - Standard Go tools ([goimports], [godoc], and others)
 - [golangci-lint]
 
-### [`nix`](./nix/)
+### [`nix`](./src/nix/)
 
 - [Cachix]
 - [dhall-to-nix]
@@ -96,7 +95,7 @@ A dev template that's fully customizable.
 - [statix]
 - [vulnix]
 
-### [`nextjs`](./nextjs/)
+### [`nextjs`](./src/nextjs/)
 
 - [Node.js][node]
 - [pnpm]
@@ -105,7 +104,7 @@ A dev template that's fully customizable.
 - `nextjs-init` bootstraps Next.js with TypeScript, Tailwind CSS, ESLint, Prettier, Husky, and lint-staged
 - Agent guidance via `AGENTS.md`, `CLAUDE.md`, and `next-best-practices` from [vercel-labs/next-skills]
 
-### [`nixos-vps`](./nixos-vps/)
+### [`nixos-vps`](./src/nixos-vps/)
 
 NixOS servers on a provider's NixOS image, deployed over SSH from this machine.
 
@@ -114,9 +113,9 @@ NixOS servers on a provider's NixOS image, deployed over SSH from this machine.
 - `vps-tunnel <name>` creates the server's [Cloudflare Tunnel][cloudflared], stores its credentials and routes DNS for every hostname in `vps.cloudflared.ingress`
 - `vps-tailscale <name> <user>@<address>` logs the server into [Tailscale] once, with no auth key to store
 - `vps.*` options for an SSH-key-only admin account, closing every public port behind Tailscale, and [nginx] with Let's Encrypt
-- A guide in [`nixos-vps/README.md`](./nixos-vps/README.md) for deploying, services, secrets and trusted builds
+- A guide in [`src/nixos-vps/README.md`](./src/nixos-vps/README.md) for deploying, services, secrets and trusted builds
 
-### [`node`](./node/)
+### [`node`](./src/node/)
 
 - [Node.js][node]
 - [npm]
@@ -124,18 +123,14 @@ NixOS servers on a provider's NixOS image, deployed over SSH from this machine.
 - [Yarn]
 - [node2nix]
 
-### [`python`](./python/)
+### [`python`](./src/python/)
 
 - [Python]
 - [pip]
 
-### [`shell`](./shell/)
+### [`shell`](./src/shell/)
 
 - [shellcheck]
-
-### [`swi-prolog`](./swi-prolog/)
-
-- [swipl][swi-prolog]
 
 [bun]: https://bun.sh
 [cachix]: https://cachix.org
@@ -173,7 +168,6 @@ NixOS servers on a provider's NixOS image, deployed over SSH from this machine.
 [rebar3]: https://rebar3.org
 [shellcheck]: https://shellcheck.net
 [statix]: https://github.com/nerdypepper/statix
-[swi-prolog]: https://www.swi-prolog.org
 [terminal-notifier]: https://github.com/julienXX/terminal-notifier
 [vercel-labs/next-skills]: https://github.com/vercel-labs/next-skills
 [vulnix]: https://github.com/flyingcircusio/vulnix
