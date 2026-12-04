@@ -6,9 +6,17 @@
 }:
 script {
   name = "project";
-  runtimeInputs = [ pkgs.nix ];
+  runtimeInputs = [
+    pkgs.gh
+    pkgs.git
+    pkgs.jq
+    pkgs.nix
+  ];
   env.PROJECT_TEMPLATES = pkgs.lib.concatStringsSep ", " (
     builtins.attrNames (builtins.removeAttrs templates [ "default" ])
   );
-  files = [ ./project.sh ];
+  files = [
+    ./project-pr.sh
+    ./project.sh
+  ];
 }

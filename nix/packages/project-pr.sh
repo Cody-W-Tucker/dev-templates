@@ -1,0 +1,159 @@
+project_error() {
+  printf 'project: %s\n' "$*" >&2
+  exit 1
+}
+
+project_primary() {
+  local entry
+  IFS= read -r -d '' entry < <(git worktree list --porcelain -z) ||
+    project_error "Run this inside a Git working copy."
+  printf '%s\n' "${entry#worktree }"
+}
+
+project_start() {
+  [ "$#" -ge 1 ] && [ "$#" -le 2 ] || project_error "Usage: project start <branch> [directory]"
+  local branch=$1 primary remote_head base target
+  if [[ "$branch" == -* ]] || ! git check-ref-format "refs/heads/$branch"; then
+    project_error "Use a valid branch name."
+  fi
+  primary=$(project_primary)
+  remote_head=$(git ls-remote --symref origin HEAD)
+  if [[ "$remote_head" =~ ^ref:\ (refs/heads/[^[:space:]]+)[[:space:]]+HEAD$'\n' ]]; then
+    base=${BASH_REMATCH[1]}
+  else
+    project_error "origin has no default branch. Push the initial project before starting work."
+  fi
+  [ "$base" != "refs/heads/$branch" ] || project_error "Use a feature branch, not origin's default branch."
+  target=${2:-"${primary}.worktrees/$branch"}
+  git fetch origin "$base:refs/remotes/origin/${base#refs/heads/}"
+  git worktree add --no-track -b "$branch" -- "$target" "refs/remotes/origin/${base#refs/heads/}"
+}
+
+project_ship() {
+  [ "$#" -eq 1 ] && [[ "$1" =~ [^[:space:]] ]] || project_error "Usage: project ship '<what the user asked for>'"
+  local root primary changes
+  root=$(git rev-parse --show-toplevel)
+  primary=$(project_primary)
+  [ "$root" != "$primary" ] || project_error "Use project start and work in the separate working copy."
+  git symbolic-ref --quiet HEAD >/dev/null || project_error "Use a named feature branch."
+  changes=$(git status --porcelain)
+  [ -z "$changes" ] || project_error "Commit your work before submitting it."
+  command -v no-mistakes >/dev/null || project_error "Install and initialize No Mistakes first."
+  cd "$root"
+  exec no-mistakes axi run --intent "$1"
+}
+
+project_repo() {
+  local url
+  url=$(git remote get-url origin)
+  if [[ "$url" =~ ^(https://github\.com/|git@github\.com:|ssh://git@github\.com/)([[:alnum:]_.-]+/[[:alnum:]_.-]+)$ ]]; then
+    printf '%s\n' "${BASH_REMATCH[2]%.git}"
+  else
+    project_error "Use an origin URL pointing to a repository on github.com."
+  fi
+}
+
+project_finish() {
+  [ "$#" -eq 2 ] && [[ "$1" =~ ^[1-9][0-9]*$ && "$2" =~ ^[0-9a-f]{40}$ ]] ||
+    project_error "Usage: project finish <PR number> <full reviewed head SHA>"
+  local repo pr base head branch root primary result
+  repo=$(project_repo)
+  pr=$(gh api --hostname github.com "repos/$repo/pulls/$1")
+  base=$(jq -er '.base.repo.default_branch' <<<"$pr")
+  jq -e --arg base "$base" --arg sha "$2" \
+    '.state == "open" and (.draft | not) and .base.ref == $base and .head.sha == $sha' <<<"$pr" >/dev/null ||
+    project_error "The PR must be open, ready for review, aimed at the default branch, and still at the reviewed SHA."
+  head=$(jq -er --arg repo "$repo" 'select((.head.repo.full_name | ascii_downcase) == ($repo | ascii_downcase)) | .head.ref' <<<"$pr") ||
+    head=""
+  root=$(git rev-parse --show-toplevel)
+  primary=$(project_primary)
+  branch=$(git symbolic-ref --short --quiet HEAD || true)
+  result=$(gh api --hostname github.com --method PUT "repos/$repo/pulls/$1/merge" -f merge_method=squash -f "sha=$2")
+  jq -e '.merged == true' <<<"$result" >/dev/null || project_error "GitHub did not merge the PR."
+  printf 'Merged https://github.com/%s/pull/%s\n' "$repo" "$1"
+  if [ "$root" != "$primary" ] && [ -n "$head" ] && [ "$branch" = "$head" ] &&
+    [ "$(git rev-parse HEAD)" = "$2" ]; then
+    git -C "$primary" worktree remove -- "$root" ||
+      printf 'Merged, but left the working copy at %s in place. Check it before removing it.\n' "$root" >&2
+  fi
+}
+
+project_pr_workflow() {
+  [ "$#" -eq 1 ] && [[ "$1" =~ ^[0-9a-f]{40}$ ]] ||
+    project_error "Usage: project pr-workflow <full dev-templates commit SHA>"
+  cat <<EOF
+name: Playbook PR
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize, ready_for_review]
+permissions:
+  contents: read
+  pull-requests: read
+jobs:
+  pr-gate:
+    name: Playbook PR gate
+    uses: Cody-W-Tucker/dev-templates/.github/workflows/pr-gate.yml@$1
+EOF
+}
+
+project_protect() {
+  local mode=${1:---plan} repo desired listed id settings
+  local name='Playbook PR protection'
+  local context='Playbook PR gate / No Mistakes'
+  [ "$#" -le 1 ] || project_error "Usage: project protect [--status|--apply]"
+  case "$mode" in
+    --plan | --status | --apply) ;;
+    *) project_error "Usage: project protect [--status|--apply]" ;;
+  esac
+  desired=$(jq -n --arg name "$name" --arg context "$context" '{
+    name: $name, target: "branch", enforcement: "active", bypass_actors: [],
+    conditions: {ref_name: {include: ["~DEFAULT_BRANCH"], exclude: []}},
+    rules: [
+      {type: "deletion"},
+      {type: "non_fast_forward"},
+      {type: "pull_request", parameters: {
+        allowed_merge_methods: ["squash"], required_approving_review_count: 0,
+        dismiss_stale_reviews_on_push: false, require_code_owner_review: false,
+        require_last_push_approval: false, required_review_thread_resolution: false
+      }},
+      {type: "required_status_checks", parameters: {
+        strict_required_status_checks_policy: false,
+        required_status_checks: [{context: $context, integration_id: 15368}]
+      }}
+    ]
+  }')
+  if [ "$mode" = --plan ]; then
+    printf '%s\n' "$desired"
+    return
+  fi
+
+  repo=$(project_repo)
+  settings=$(gh api --hostname github.com "repos/$repo")
+  jq -e '.allow_squash_merge' <<<"$settings" >/dev/null ||
+    project_error "Enable squash merges in GitHub settings first."
+  listed=$(gh api --hostname github.com --paginate --slurp "repos/$repo/rulesets?includes_parents=false")
+  id=$(jq -er --arg name "$name" '[.[][] | select(.name == $name) | .id] |
+    if length > 1 then error("multiple Playbook PR rulesets") else .[0] // "" end' <<<"$listed")
+  if [ -z "$id" ]; then
+    [ "$mode" = --apply ] || project_error "No Playbook PR ruleset on $repo."
+    gh api --hostname github.com --method POST "repos/$repo/rulesets" --input - <<<"$desired" >/dev/null
+  else
+    gh api --hostname github.com "repos/$repo/rulesets/$id" |
+      jq -e --argjson expected "$desired" '
+        .target == $expected.target and .enforcement == $expected.enforcement and
+        .bypass_actors == [] and .conditions.ref_name == $expected.conditions.ref_name and
+        ([.rules[].type] | contains(["deletion", "non_fast_forward"])) and
+        any(.rules[]; .type == "pull_request" and .parameters.allowed_merge_methods == ["squash"]) and
+        any(.rules[]; .type == "required_status_checks" and
+          (.parameters.required_status_checks | contains($expected.rules[3].parameters.required_status_checks)))
+      ' >/dev/null || project_error "The existing ruleset differs from the baseline or cannot be fully read. Review it on GitHub; it was not overwritten."
+  fi
+
+  if [ "$mode" = --apply ]; then
+    gh api --hostname github.com --method PATCH "repos/$repo" -F delete_branch_on_merge=true >/dev/null
+  else
+    jq -e '.delete_branch_on_merge' <<<"$settings" >/dev/null ||
+      project_error "Enable automatic branch deletion in GitHub settings."
+  fi
+  printf 'Playbook PR ruleset is active on %s.\n' "$repo"
+}
