@@ -25,7 +25,7 @@ If you are unsure whether a change fits, read it.
   `playbook-report-issue` (bugs) and `playbook-request-feature` (lessons worth spreading) are the skills the working agent may load itself, listed in `modelInvocableSkills` in `nix/playbook.nix`: each offers to file an issue on the playbook and sends only after the person agrees.
   The flake exports them as `skills.<name>` for a harness configuration, and `playbook-skills` links the locked version into a project's `.agents/skills` and `.claude/skills`.
 - A template adopts the playbook by taking this repo as its `playbook` input, adding `playbook-lint` to its `checks`, running `playbook-skills` and `playbook-rules init <languages>` from its dev shell hook, and shipping an `AGENTS.md`, `.no-mistakes.yaml` and `.claude/settings.json`; `src/astro/` is the first.
-- `nix build --no-link .#checks.x86_64-linux.rules .#checks.x86_64-linux.skills .#checks.x86_64-linux.lessons .#checks.x86_64-linux.lint .#checks.x86_64-linux.formatting` checks the rules, the skills, the lessons and every adopted path.
+- The `lint` command in `.no-mistakes.yaml` is the check list for the rules, the skills, the lessons and every adopted path.
 
 ## Repository Overview
 
