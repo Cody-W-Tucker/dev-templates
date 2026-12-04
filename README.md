@@ -23,6 +23,14 @@ These templates are becoming the starter template of the playbook described in [
 An adopted template's first dev shell copies the starter rules and tests into `checks/`. Commit those files and `checks/sgconfig.yml`; `nix flake check` and the end-of-turn hook then run the project's own rules.
 So far that is [`astro`](./src/astro/) and [`nixos-vps`](./src/nixos-vps/).
 
+### Pull requests
+
+`project start feat/my-change` creates a separate worktree from the latest default branch on `origin`. It leaves your main checkout alone. In the new worktree, commit the change and run `project ship "what the user asked for"`. No Mistakes owns the checks, decision prompts and PR creation; the command doesn't approve anything for you.
+
+After reviewing the pull request, a maintainer can run `project finish <PR-number> <full-reviewed-head-SHA>`. If the PR changes after review, the merge is refused. GitHub deletes the remote branch when automatic branch deletion is enabled. The command removes a matching local worktree only if Git can remove it without forcing; it leaves the local branch intact.
+
+See [Enable the shared PR gate](./updates/2026-12-04-pr-workflow.md) to set up a new or existing GitHub repository. It is a one-time opt-in, not something `project init` does with your GitHub account.
+
 ## How to use the templates
 
 Once your preferred template has been initialized, you can use the provided shell in two ways:

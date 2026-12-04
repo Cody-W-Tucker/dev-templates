@@ -1,11 +1,16 @@
 TEMPLATE_BASE="https://flakehub.com/f/Cody-W-Tucker/dev-templates/*"
 
 show_help() {
-  echo "Usage: project <command> <template> [directory]"
+  echo "Usage: project <command> [arguments]"
   echo ""
   echo "Commands:"
   echo "  init <template>       Initialize a flake template in the current directory"
   echo "  new <template> <dir>  Create a new project with the specified template"
+  echo "  start <branch> [dir]  Create a worktree from origin's default branch"
+  echo "  ship <intent>         Submit committed work to No Mistakes"
+  echo "  finish <pr> <sha>     Squash-merge the exact reviewed PR head"
+  echo "  pr-workflow <sha>     Print a caller for the pinned shared PR gate"
+  echo "  protect [--status|--apply]  Preview, check or install GitHub protection"
   echo ""
   echo "Available templates:"
   echo "  $PROJECT_TEMPLATES"
@@ -38,6 +43,19 @@ case "$1" in
     nix flake new --template "${TEMPLATE_BASE}#$2" "$3"
     echo "Created $2 project in $3"
     echo "Run: cd $3 && direnv allow"
+    ;;
+  start | ship | finish)
+    command_name=$1
+    shift
+    "project_$command_name" "$@"
+    ;;
+  pr-workflow)
+    shift
+    project_pr_workflow "$@"
+    ;;
+  protect)
+    shift
+    project_protect "$@"
     ;;
   help | --help | -h)
     show_help

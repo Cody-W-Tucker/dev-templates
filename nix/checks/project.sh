@@ -1,0 +1,114 @@
+set -euo pipefail
+
+temp=$(mktemp -d)
+trap 'rm -rf -- "$temp"' EXIT
+export GIT_AUTHOR_NAME=Test GIT_AUTHOR_EMAIL=test@example.org
+export GIT_COMMITTER_NAME=Test GIT_COMMITTER_EMAIL=test@example.org
+export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+export PROJECT_TEST_LOG="$temp/api.log"
+export PROJECT_TEST_RUN="$temp/run.log"
+export PROJECT_TEST_RULE="$temp/rule.json"
+export PROJECT_TEST_SETTINGS="$temp/settings.json"
+printf '{"allow_squash_merge":true,"delete_branch_on_merge":false}\n' >"$PROJECT_TEST_SETTINGS"
+
+cli=$1
+mkdir "$temp/bin"
+{
+  printf '#!%s\n' "$BASH"
+  printf '%s\n' 'printf "%s\n" "$@" >"$PROJECT_TEST_RUN"'
+} >"$temp/bin/no-mistakes"
+chmod +x "$temp/bin/no-mistakes"
+export PATH="$temp/bin:$PATH"
+
+project() { "$cli" "$@"; }
+refuse() {
+  if "$@"; then
+    printf 'Expected refusal: %s\n' "$*" >&2
+    exit 1
+  fi
+}
+
+git init -q --bare -b trunk "$temp/origin.git"
+git clone -q "$temp/origin.git" "$temp/repo"
+cd "$temp/repo"
+git commit -q --allow-empty -m base
+git push -q origin HEAD
+base=$(git rev-parse HEAD)
+git commit -q --allow-empty -m local-only
+
+refuse project start trunk
+refuse project start --bad
+project start feat/test
+worktree="$temp/repo.worktrees/feat/test"
+test "$(git -C "$worktree" rev-parse HEAD)" = "$base"
+test "$(git symbolic-ref --short HEAD)" = trunk
+refuse git -C "$worktree" config --get branch.feat/test.merge
+refuse project ship "intent"
+cd "$worktree"
+touch untracked
+refuse project ship "intent"
+test ! -e "$PROJECT_TEST_RUN"
+git add untracked
+git commit -qm feature
+git remote set-url origin git@github.com:owner/demo.git
+export PROJECT_TEST_HEAD
+PROJECT_TEST_HEAD=$(git rev-parse HEAD)
+project ship "Ship the thing"
+printf 'axi\nrun\n--intent\nShip the thing\n' >"$temp/expected"
+cmp "$temp/expected" "$PROJECT_TEST_RUN"
+
+gh() {
+  local payload
+  printf '%s\n' "$*" >>"$PROJECT_TEST_LOG"
+  case "$*" in
+    *'--method PUT repos/owner/demo/pulls/9/merge'*)
+      [[ "$*" == *"merge_method=squash -f sha=$PROJECT_TEST_HEAD" ]] || return 1
+      printf '{"merged":true}\n'
+      ;;
+    *'repos/owner/demo/pulls/9')
+      jq -n --arg sha "$PROJECT_TEST_HEAD" '{
+        state: "open", draft: false, base: {ref: "trunk", repo: {default_branch: "trunk"}},
+        head: {sha: $sha, ref: "feat/test", repo: {full_name: "owner/demo"}}
+      }'
+      ;;
+    *'--method POST repos/owner/demo/rulesets --input -')
+      test ! -e "$PROJECT_TEST_RULE" || return 1
+      payload=$(cat)
+      jq -e '.bypass_actors == [] and .conditions.ref_name.include == ["~DEFAULT_BRANCH"]
+        and any(.rules[]; .type == "pull_request" and .parameters.allowed_merge_methods == ["squash"])
+        and any(.rules[]; .type == "required_status_checks" and
+          .parameters.required_status_checks == [{context: "Playbook PR gate / No Mistakes", integration_id: 15368}])' \
+        <<<"$payload" >/dev/null || return 1
+      printf '%s\n' "$payload" >"$PROJECT_TEST_RULE"
+      ;;
+    *'--method PATCH repos/owner/demo -F delete_branch_on_merge=true')
+      printf '{"allow_squash_merge":true,"delete_branch_on_merge":true}\n' >"$PROJECT_TEST_SETTINGS"
+      ;;
+    *'repos/owner/demo/rulesets?includes_parents=false')
+      if [ -f "$PROJECT_TEST_RULE" ]; then
+        printf '[[{"id":1,"name":"Playbook PR protection"}]]\n'
+      else
+        printf '[[]]\n'
+      fi
+      ;;
+    *'repos/owner/demo/rulesets/1') cat "$PROJECT_TEST_RULE" ;;
+    *'repos/owner/demo') cat "$PROJECT_TEST_SETTINGS" ;;
+    *) return 99 ;;
+  esac
+}
+export -f gh
+
+project protect | jq -e '.enforcement == "active"' >/dev/null
+test ! -e "$PROJECT_TEST_LOG"
+refuse project protect --status
+project protect --apply
+project protect --status
+project protect --apply
+jq '.enforcement = "disabled"' "$PROJECT_TEST_RULE" >"$temp/drift.json"
+mv "$temp/drift.json" "$PROJECT_TEST_RULE"
+refuse project protect --apply
+refuse project finish 9 "$base"
+refuse grep -q 'method PUT' "$PROJECT_TEST_LOG"
+project finish 9 "$PROJECT_TEST_HEAD"
+test ! -e "$worktree"
+git -C "$temp/repo" show-ref --verify --quiet refs/heads/feat/test
