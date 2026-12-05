@@ -3,6 +3,16 @@ project_error() {
   exit 1
 }
 
+project_usage() {
+  case "$1" in
+    start) echo "Usage: project start <branch> [directory]" ;;
+    ship) echo "Usage: project ship [--] '<what the user asked for>'" ;;
+    finish) echo "Usage: project finish <PR number> <full reviewed head SHA>" ;;
+    pr-workflow) echo "Usage: project pr-workflow <full dev-templates commit SHA>" ;;
+    protect) echo "Usage: project protect [--status|--apply]" ;;
+  esac
+}
+
 project_primary() {
   local entry
   IFS= read -r -d '' entry < <(git worktree list --porcelain -z) ||
@@ -11,7 +21,7 @@ project_primary() {
 }
 
 project_start() {
-  [ "$#" -ge 1 ] && [ "$#" -le 2 ] || project_error "Usage: project start <branch> [directory]"
+  [ "$#" -ge 1 ] && [ "$#" -le 2 ] || project_error "$(project_usage start)"
   local branch=$1 primary remote_head base target
   if [[ "$branch" == -* ]] || ! git check-ref-format "refs/heads/$branch"; then
     project_error "Use a valid branch name."
@@ -30,7 +40,12 @@ project_start() {
 }
 
 project_ship() {
-  [ "$#" -eq 1 ] && [[ "$1" =~ [^[:space:]] ]] || project_error "Usage: project ship '<what the user asked for>'"
+  if [ "${1-}" = -- ]; then
+    shift
+  elif [[ "${1-}" == -* ]]; then
+    project_error "$(project_usage ship)"
+  fi
+  [ "$#" -eq 1 ] && [[ "$1" =~ [^[:space:]] ]] || project_error "$(project_usage ship)"
   local root primary changes
   root=$(git rev-parse --show-toplevel)
   primary=$(project_primary)
@@ -40,6 +55,7 @@ project_ship() {
   [ -z "$changes" ] || project_error "Commit your work before submitting it."
   command -v no-mistakes >/dev/null || project_error "Install and initialize No Mistakes first."
   cd "$root"
+  printf 'Submitting to No Mistakes with intent: %s\n' "$1" >&2
   exec no-mistakes axi run --intent "$1"
 }
 
@@ -55,7 +71,7 @@ project_repo() {
 
 project_finish() {
   [ "$#" -eq 2 ] && [[ "$1" =~ ^[1-9][0-9]*$ && "$2" =~ ^[0-9a-f]{40}$ ]] ||
-    project_error "Usage: project finish <PR number> <full reviewed head SHA>"
+    project_error "$(project_usage finish)"
   local repo pr base head branch root primary result
   repo=$(project_repo)
   pr=$(gh api --hostname github.com "repos/$repo/pulls/$1")
@@ -80,7 +96,7 @@ project_finish() {
 
 project_pr_workflow() {
   [ "$#" -eq 1 ] && [[ "$1" =~ ^[0-9a-f]{40}$ ]] ||
-    project_error "Usage: project pr-workflow <full dev-templates commit SHA>"
+    project_error "$(project_usage pr-workflow)"
   cat <<EOF
 name: Playbook PR
 on:
@@ -100,10 +116,10 @@ project_protect() {
   local mode=${1:---plan} repo desired listed id settings
   local name='Playbook PR protection'
   local context='Playbook PR gate / No Mistakes'
-  [ "$#" -le 1 ] || project_error "Usage: project protect [--status|--apply]"
+  [ "$#" -le 1 ] || project_error "$(project_usage protect)"
   case "$mode" in
     --plan | --status | --apply) ;;
-    *) project_error "Usage: project protect [--status|--apply]" ;;
+    *) project_error "$(project_usage protect)" ;;
   esac
   desired=$(jq -n --arg name "$name" --arg context "$context" '{
     name: $name, target: "branch", enforcement: "active", bypass_actors: [],
