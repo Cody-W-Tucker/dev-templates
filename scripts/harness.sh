@@ -1,0 +1,160 @@
+usage() {
+  cat <<'EOF'
+Usage: playbook-harness turn [--hook=claude|antigravity|text] [DIR]
+       playbook-harness lsp
+
+Every coding agent harness calls this; the project decides what it checks.
+
+turn  When an agent turn ends in a flake project that differs from its
+      upstream branch, run the project's own end-of-turn check with
+      nix run .#turn-check and hand its report back to the agent. Each
+      unchanged state is checked once, and nothing runs inside a
+      No Mistakes pipeline or in a project without a turn-check package.
+      The check exits 1 with its report on stdout when the agent must act,
+      and 0 otherwise; anything it prints on success reaches the person.
+
+        --hook=claude       Answer as a Claude Code or Codex Stop hook.
+        --hook=antigravity  Read an Antigravity Stop event on stdin and answer it.
+        --hook=text         Print the report and exit 1 when the agent must act.
+
+lsp   Start the ast-grep language server with the project's own rules:
+      the playbook's rules when the project keeps checks/, its own
+      sgconfig.yml otherwise, and no rules in any other project.
+EOF
+}
+
+upstream_base() {
+  local branch
+  branch=$(git -C "$1" symbolic-ref -q --short refs/remotes/origin/HEAD 2>/dev/null || echo origin/main)
+  git -C "$1" merge-base HEAD "$branch" 2>/dev/null ||
+    git -C "$1" rev-parse -q --verify HEAD 2>/dev/null ||
+    git -C "$1" hash-object -t tree /dev/null
+}
+
+untracked() {
+  git -C "$1" ls-files --others --exclude-standard
+}
+
+fingerprint() {
+  {
+    git -C "$1" rev-parse -q --verify HEAD || true
+    git -C "$1" diff "$2" --binary
+    untracked "$1" | while IFS= read -r file; do
+      printf '%s\n' "$file"
+      cat -- "$1/$file" 2>/dev/null || true
+    done
+  } | sha256sum | cut -c1-64
+}
+
+quiet() {
+  grep -vE '^(warning: Git tree .* is dirty|copying path |building |these [0-9]+ (derivations|paths) will be|this (derivation|path) will be|  /nix/store/|evaluating |unpacking |downloading )' || true
+}
+
+answer() {
+  local format=$1 problem=$2 report=$3
+  [ -n "${report//[[:space:]]/}" ] || return 0
+  if [ "$problem" = 1 ]; then
+    report="The project's end-of-turn check (nix run .#turn-check) found problems. Fix them, or explain why they are expected:"$'\n\n'"$report"
+    case $format in
+      claude) jq -n --arg reason "$report" '{decision: "block", reason: $reason}' ;;
+      antigravity) jq -n --arg reason "$report" '{decision: "continue", reason: $reason}' ;;
+      *)
+        printf '%s\n' "$report"
+        return 1
+        ;;
+    esac
+    return 0
+  fi
+  case $format in
+    claude) jq -n --arg message "$report" '{systemMessage: $message}' ;;
+    antigravity) ;;
+    *) printf '%s\n' "$report" ;;
+  esac
+}
+
+turn() {
+  local format=text dir=$PWD arg event root base changes state print work status problem report
+  [ -z "${NO_MISTAKES_GATE:-}" ] || return 0
+  for arg; do
+    case $arg in
+      --hook=claude | --hook=antigravity | --hook=text) format=${arg#--hook=} ;;
+      --hook=*)
+        echo "playbook-harness: unknown hook format ${arg#--hook=}" >&2
+        return 2
+        ;;
+      *) dir=$arg ;;
+    esac
+  done
+
+  case $format in
+    claude)
+      event=$(cat || true)
+      dir=$(jq -r --arg dir "$dir" '.cwd // $dir' <<<"$event" 2>/dev/null || printf '%s' "$dir")
+      ;;
+    antigravity)
+      event=$(cat || true)
+      [ "$(jq -r '.terminationReason // ""' <<<"$event" 2>/dev/null)" = model_stop ] || return 0
+      dir=$(jq -r --arg dir "$dir" '.workspacePaths[0] // $dir' <<<"$event")
+      ;;
+  esac
+
+  root=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) || return 0
+  [ -f "$root/flake.nix" ] || return 0
+  base=$(upstream_base "$root")
+  changes=$(
+    git -C "$root" diff "$base" --name-only
+    untracked "$root"
+  )
+  [ -n "$changes" ] || return 0
+
+  state=${XDG_STATE_HOME:-$HOME/.local/state}/playbook/turn/$(printf '%s' "$root" | sha256sum | cut -c1-16)
+  mkdir -p "$state"
+  print=$(fingerprint "$root" "$base")
+  [ "$(cat "$state/last" 2>/dev/null)" != "$print" ] || return 0
+
+  work=$(mktemp -d)
+  status=0
+  (cd "$root" && nix run --option warn-dirty false "$root#turn-check") >"$work/out" 2>"$work/err" </dev/null || status=$?
+  printf '%s' "$print" >"$state/last"
+
+  problem=0
+  if [ "$status" -eq 0 ]; then
+    report=$(cat "$work/out")
+  elif [ ! -s "$work/out" ] && grep -q "does not provide attribute" "$work/err"; then
+    report=""
+  else
+    problem=1
+    report=$(
+      cat "$work/out"
+      quiet <"$work/err" | tail -n 60
+    )
+    [ -n "${report//[[:space:]]/}" ] || report="nix run .#turn-check exited with status $status and printed no report."
+  fi
+  rm -rf "$work"
+  answer "$format" "$problem" "$report"
+}
+
+lsp() {
+  local root
+  root=$(git rev-parse --show-toplevel 2>/dev/null || pwd -P)
+  cd "$root"
+  if [ -f checks/sgconfig.yml ] || [ -d checks/rules ]; then
+    exec playbook-lsp
+  elif [ -f sgconfig.yml ]; then
+    exec ast-grep lsp
+  fi
+  exec ast-grep lsp --config "$PLAYBOOK_EMPTY_SGCONFIG"
+}
+
+case "${1:-}" in
+  turn)
+    shift
+    turn "$@"
+    ;;
+  lsp) lsp ;;
+  -h | --help) usage ;;
+  *)
+    usage >&2
+    exit 2
+    ;;
+esac
