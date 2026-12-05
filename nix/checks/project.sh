@@ -53,8 +53,19 @@ git commit -qm feature
 git remote set-url origin git@github.com:owner/demo.git
 export PROJECT_TEST_HEAD
 PROJECT_TEST_HEAD=$(git rev-parse HEAD)
+for command in start ship finish pr-workflow protect; do
+  for flag in --help -h; do
+    project "$command" "$flag" | grep -q "^Usage: project $command"
+  done
+done
+refuse project ship -x
+refuse project ship --intent "Ship the thing"
+test ! -e "$PROJECT_TEST_RUN"
 project ship "Ship the thing"
 printf 'axi\nrun\n--intent\nShip the thing\n' >"$temp/expected"
+cmp "$temp/expected" "$PROJECT_TEST_RUN"
+project ship -- "-x marks the spot"
+printf 'axi\nrun\n--intent\n-x marks the spot\n' >"$temp/expected"
 cmp "$temp/expected" "$PROJECT_TEST_RUN"
 
 gh() {
