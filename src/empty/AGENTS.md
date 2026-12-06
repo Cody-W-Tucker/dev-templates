@@ -9,7 +9,7 @@ This project started from the playbook `empty` template.
 - `checks/rules` holds this project's rules, with their tests in `checks/tests`; `playbook-lint` also runs the tests.
   The ones carrying `metadata.playbook` were copied from the locked playbook when the dev shell first opened, and this project owns them: change one, delete it with its tests, or switch it off with `severity: off` and a `metadata.disabled` reason.
   `nix run --inputs-from . playbook#playbook-rules -- status` shows how each compares with the locked playbook.
-- `ast-grep-ignore` is refused; change the code so the check passes.
+- `ast-grep-ignore` is refused in any file a rule checks; change the code so the check passes.
 
 ## Decisions
 

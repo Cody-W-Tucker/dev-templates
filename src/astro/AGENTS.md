@@ -9,7 +9,7 @@ This project started from the playbook `astro` template.
 - `checks/rules` holds this project's rules, with their tests in `checks/tests`; `playbook-lint` also runs the tests.
   The ones carrying `metadata.playbook` were copied from the locked playbook when the dev shell first opened, and this project owns them: change one, delete it with its tests, or switch it off with `severity: off` and a `metadata.disabled` reason.
   `nix run --inputs-from . playbook#playbook-rules -- status` shows how each compares with the locked playbook.
-- `ast-grep-ignore` is refused; change the code so the check passes.
+- `ast-grep-ignore` is refused in any file a rule checks; change the code so the check passes.
 - From a clean worktree, run `sh scripts/with-check-tools.sh setup` to install from `package-lock.json`. This does not need an approved `.envrc`. No Mistakes runs setup before Test and reuses those dependencies for lint and format.
 - Run `sh scripts/with-check-tools.sh npm run lint`, `sh scripts/with-check-tools.sh npm run typecheck`, and `sh scripts/with-check-tools.sh npm run build` from the project root. A `Setup failed` message means the toolchain or dependencies failed before the check ran.
 
