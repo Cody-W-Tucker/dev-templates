@@ -25,6 +25,7 @@ If you are unsure whether a change fits, read it.
 - `skills/` holds the loop skills: `playbook-evaluate`, `playbook-extract`, `playbook-bootstrap` and `playbook-verify`.
   `playbook-bootstrap` wires, fits and clears comments by the guides in its `references`, and `playbook-update` moves a project to a newer version; `playbook-bootstrap/rules` links to `checks/rules` so the lessons travel with it.
   `playbook-report-issue` (bugs) and `playbook-request-feature` (lessons worth spreading) are the skills the working agent may load itself, listed in `modelInvocableSkills` in `nix/playbook.nix`: each offers to file an issue on the playbook and sends only after the person agrees.
+  `playbook-workarounds` is the third: how to declare a dated workaround for `nix/workarounds.nix` and what to do when a build warns about one.
   The flake exports them as `skills.<name>` for a harness configuration, and `playbook-skills` links the locked version into a project's `.agents/skills` and `.claude/skills`.
 - A template adopts the playbook by taking this repo as its `playbook` input, adding `playbook-lint` to its `checks`, running `playbook-skills` and `playbook-rules init <languages>` from its dev shell hook, exposing `playbook-turn-check` as `packages.turn-check`, and shipping an `AGENTS.md` and `.no-mistakes.yaml`; `src/astro/` is the first.
 - The `lint` command in `.no-mistakes.yaml` is the check list for the rules, the skills, the lessons and every adopted path.
