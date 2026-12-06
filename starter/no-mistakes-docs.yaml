@@ -1,0 +1,16 @@
+document:
+  instructions: |
+    docs/src/ is the manual for the people who use this project. Write it by the rules in docs/AGENTS.md.
+    Take what to write from the intent: the user's own request describes what they will see and do.
+    Use the diff only to confirm names, keys, commands and addresses.
+    Never restate the code, option values, configuration tables or the reasons for a choice,
+    and never invent a behavior or a number.
+    A new feature the user can see gets its own page, listed in docs/src/SUMMARY.md.
+    A change the user cannot see needs no docs change.
+
+review:
+  path_instructions:
+    - path: "docs/**"
+      instructions: |
+        Prose only. Judge it against docs/AGENTS.md: what the user sees and does,
+        no code recap, no invented behavior. Do not request test coverage.

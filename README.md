@@ -34,6 +34,10 @@ The agents hear from those checks through `homeManagerModules.default`, enabled 
 
 When a turn ends in Claude Code, Codex, OpenCode, Pi or Antigravity, it runs the project's `nix run .#turn-check` and hands the report back to the agent. In Claude Code, OpenCode and Pi (and Grok with `programs.playbook.grok`) it also shows the project's rules as language server diagnostics while the agent edits. A project without a `turn-check` package or rules gets nothing.
 
+### Docs
+
+A project whose users need a manual runs `playbook-docs init` once. It seeds `docs/` with an mdBook book, the rules for writing it from the user's request rather than the code, and a link checker that fails the build on a dead link. It prints the No Mistakes `document` instructions and the flake check to add. `project docs-workflow <sha>` prints a caller that builds the book on pull requests and publishes it to GitHub Pages from `main`. Docs stay opt-in; no template seeds a book.
+
 ### Dated workarounds
 
 A NixOS or Home Manager configuration imports `nixosModules.workarounds` or `homeManagerModules.workarounds` and declares each temporary workaround beside the code it changes:
