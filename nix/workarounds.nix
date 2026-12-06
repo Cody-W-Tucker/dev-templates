@@ -99,7 +99,7 @@ let
               breaks = mkOption {
                 type = types.nullOr types.str;
                 default = null;
-                description = "What a person or a consumer sees go wrong without the workaround, in their terms. It is what the probe reproduces and what the scenario after removal drives.";
+                description = "What a person or a consumer sees go wrong without the workaround, in their terms. It is what the probe reproduces and what the removal steps drive: the need it `keeps`, or the scenario that broke when it keeps none.";
               };
               undo = mkOption {
                 type = types.nullOr types.str;

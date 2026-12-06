@@ -69,7 +69,7 @@ playbook.needs.phone-photo-backup = {
 };
 ```
 
-`nixosModules.needs` and `homeManagerModules.needs` declare the option, and the workarounds module brings it along; outside the module system, a root `needs.nix` holds the same entries. `playbook-roots` lists every root no need explains: every host's and Home Manager user's services, programs, units, containers and packages from evaluation, and in code what the language's dead-code tool says nothing calls. The turn check reports the roots a change adds and the needs it leaves without a root; it is a report for the person and never fails the turn. `playbook-verify` drives a need's experience when a change touches what serves it.
+`nixosModules.needs` and `homeManagerModules.needs` declare the option, and the workarounds module brings it along; outside the module system, a root `needs.nix` holds the same entries. `playbook-roots` lists every root no need explains: every host's and Home Manager user's services, programs, units, containers and packages from evaluation, and in code what the dead-code tool reports for Python, Go and JavaScript (other languages' map tools are run by hand). The turn check reports the roots a change adds and the needs it leaves without a root; it is a report for the person and never fails the turn. `playbook-verify` drives a need's experience when a change touches what serves it.
 
 ### Pull requests
 
