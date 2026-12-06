@@ -18,6 +18,12 @@ This project started from the playbook `astro` template.
 Code carries no comments.
 Record a decision the project must keep in `docs/decisions.md`, one entry per decision with its reason.
 
+## Reporting
+
+- Before you report work done, check each thing the person asked for against evidence you opened in this session.
+- Before a summary or a commit, read `git status` and the full diff of every changed path, not `--stat`, and name the files you changed.
+- Report a check as passed only from its exit status and its output. Do not pipe it through `head` or `tail`, which hide the status; a check still running has not passed.
+
 ## Done
 
 A change to a page is done when it has been used in a real browser at desktop (1440) and mobile (390) widths, with keyboard focus and reduced motion.
