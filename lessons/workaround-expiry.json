@@ -10,6 +10,7 @@
   "signals": 12,
   "reviewed": "2026-12-06",
   "mechanism": [
-    "nix/workarounds.nix"
+    "nix/workarounds.nix",
+    "skills/playbook-workarounds/SKILL.md"
   ]
 }

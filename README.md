@@ -50,7 +50,7 @@ A NixOS or Home Manager configuration imports `nixosModules.workarounds` or `hom
 }
 ```
 
-Every build warns once a workaround is obsolete or its review date has passed. Outside the module system, `lib.workaround { name, reason, upstream, reviewBy, today, obsolete ? false } value` returns `value` with the same warnings. [`nixos-vps`](./src/nixos-vps/) uses the module.
+Every build warns once a workaround is obsolete or its review date has passed. Outside the module system, `lib.workaround { name, reason, upstream, reviewBy, today, obsolete ? false } value` returns `value` with the same warnings. [`nixos-vps`](./src/nixos-vps/) uses the module. The `playbook-workarounds` skill tells an agent what needs an entry and how to write a predicate that observes what the consumer actually uses.
 
 ### Pull requests
 

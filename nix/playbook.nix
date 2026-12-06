@@ -43,6 +43,7 @@ in
   modelInvocableSkills = [
     "playbook-report-issue"
     "playbook-request-feature"
+    "playbook-workarounds"
   ];
   rules = ../checks/rules;
   tests = ../checks/tests;
