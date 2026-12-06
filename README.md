@@ -69,6 +69,15 @@ playbook.needs.phone-photo-backup = {
 };
 ```
 
+A need named by where its roots are declared needs no `servedBy`: a need called `paperless/scanner` serves every root the module labelled `nixos@paperless/scanner` declares, and a need called `paperless` also covers its parts below it. In a [Den](https://github.com/denful/den) configuration each aspect states only its experience, beside its code, and `lib.denNeeds host` turns every aspect carrying `meta.need` into a need named by its aspect path, placed under the nearest need above it in the aspect tree:
+
+```nix
+den.aspects.photos.meta.need = "Photos taken on a phone appear in the library within a minute.";
+den.aspects.workarounds.nixos = { host, ... }: { playbook.needs = inputs.playbook.lib.denNeeds host; };
+```
+
+`meta.need` may instead be `{ experience; partOf; servedBy; }` to name its whole or roots declared elsewhere. `playbook-roots needs [NAME]` prints the needs as a tree, each with its experience and the roots that serve it on every host.
+
 `nixosModules.needs` and `homeManagerModules.needs` declare the option, and the workarounds module brings it along; outside the module system, a root `needs.nix` holds the same entries. `playbook-roots` lists every root no need explains: every host's and Home Manager user's services, programs, units, containers and packages from evaluation, and in code what the dead-code tool reports for Python, Go and JavaScript (other languages' map tools are run by hand). The turn check reports the roots a change adds and the needs it leaves without a root; it is a report for the person and never fails the turn. `playbook-verify` drives a need's experience when a change touches what serves it.
 
 ### Pull requests

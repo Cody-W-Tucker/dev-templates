@@ -1,6 +1,7 @@
 usage() {
   cat <<'EOF'
 Usage: playbook-roots
+       playbook-roots needs [NAME]
 
 List the project's roots that no need explains. A root is something nothing
 in the project uses, because its user is outside it: a service a phone
@@ -14,16 +15,28 @@ dead-code tool from the dev shell lists what nothing calls, minus the
 servedBy names of needs.nix: each is dead, or a root whose need is
 undeclared.
 
+`needs` prints every host's needs as a tree instead: each need with its
+experience, the roots that serve it on each host, and its parts beneath
+it. NAME shows one need and its parts.
+
 This is a report: it always exits 0.
 EOF
 }
 
+mode=roots
 case ${1-} in
   -h | --help)
     usage
     exit 0
     ;;
   "") ;;
+  needs)
+    mode=needs
+    [ "$#" -le 2 ] || {
+      usage >&2
+      exit 2
+    }
+    ;;
   *)
     usage >&2
     exit 2
@@ -119,6 +132,23 @@ code() {
 
   rm -f "$names"
 }
+
+tree() {
+  local top=$1 list host
+  list=$(flake_hosts "$root")
+  if [ -z "$list" ]; then
+    echo "No NixOS hosts, so no needs to show."
+    return 0
+  fi
+  while IFS= read -r host; do
+    host_roots "$root" "$host" 2>/dev/null | jq --arg host "$host" '[.needs[] | . + {host: $host}]' || true
+  done <<<"$list" | jq -rs --arg top "$top" -f "$PLAYBOOK_NEEDS_TREE"
+}
+
+if [ "$mode" = needs ]; then
+  tree "${2-}"
+  exit 0
+fi
 
 if [ -f flake.nix ]; then
   hosts

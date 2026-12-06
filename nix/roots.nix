@@ -129,8 +129,21 @@ let
     lib.mapAttrsToList (name: need: {
       inherit name;
       inherit (need) experience;
+      partOf = need.partOf or null;
       servedBy = map (s: if path == "" then s else "${path}.${s}") need.servedBy;
     }) needs;
+
+  located =
+    at:
+    let
+      label = builtins.match "[A-Za-z]+@(.*)" at;
+      parts = if label == null then [ ] else lib.splitString "/" (builtins.head label);
+    in
+    lib.concatStringsSep "/" (builtins.filter (s: s != "" && builtins.match "[{<].*" s == null) parts);
+
+  within = place: name: place != "" && (place == name || lib.hasPrefix "${name}/" place);
+
+  servedHere = need: root: lib.any (at: within (located at) need.name) root.at;
 
   needs =
     declared "" (config.playbook.needs or { })
@@ -142,11 +155,17 @@ let
 
   roots = hostRoots ++ userRoots;
   names = map (r: r.root) roots;
-  served = lib.concatMap (n: n.servedBy) needs;
+  servedBy =
+    need: lib.unique (need.servedBy ++ map (r: r.root) (builtins.filter (servedHere need) roots));
+  served = lib.concatMap servedBy needs;
 in
 {
   roots = builtins.length roots;
   names = names;
+  needs = map (n: {
+    inherit (n) name experience partOf;
+    roots = builtins.filter (r: builtins.elem r names) (servedBy n);
+  }) needs;
   unserved = builtins.filter (r: !builtins.elem r.root served) roots;
   lost = lib.concatMap (
     n:

@@ -1,0 +1,8 @@
+[
+  {"host": "nas", "name": "media", "experience": "Everything I collect sits in one library.", "partOf": null, "roots": []},
+  {"host": "nas", "name": "jellyfin", "experience": "I watch movies and TV.", "partOf": "media", "roots": ["services.jellyfin"]},
+  {"host": "nas", "name": "photos", "experience": "Photos from my phone land in my library.", "partOf": null, "roots": ["services.immich"]}
+]
+[
+  {"host": "desk", "name": "jellyfin", "experience": "I watch movies and TV.", "partOf": "media", "roots": ["services.jellyfin"]}
+]

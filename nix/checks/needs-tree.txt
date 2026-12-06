@@ -1,0 +1,6 @@
+media: Everything I collect sits in one library.
+  jellyfin: I watch movies and TV.
+    - nas: services.jellyfin
+    - desk: services.jellyfin
+photos: Photos from my phone land in my library.
+  - nas: services.immich
