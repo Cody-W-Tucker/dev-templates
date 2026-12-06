@@ -17,6 +17,7 @@ If you are unsure whether a change fits, read it.
   What only runs this repository, such as a check's script or the `project` command, sits beside its `.nix` file in `nix/`.
 - The root flake packages the tools as `playbook-lint` (scan), `playbook-lsp` (language server) and `playbook-turn-check` (end-of-turn check).
 - `homeManagerModules.default` (`nix/home-manager/`) wires every coding agent harness once per system through `playbook-harness`: a project's `turn-check` package runs when an agent turn ends, and its rules reach the agent through the language server while it edits. A project without `turn-check` or rules gets nothing.
+- `nix/workarounds.nix` gives Nix projects dated workarounds: `nixosModules.workarounds` and `homeManagerModules.workarounds` declare `playbook.workarounds.<name>` and warn on every build once one is obsolete or past its review date, and `lib.workaround` does the same for a single value outside the module system.
 - `playbook-doctor` reports which playbook pieces a project has wired in and how its rule copies compare, and `playbook-fit` which lessons cover its languages; both read `scripts/lib/languages.sh` and `scripts/lib/rules.sh`.
 - `lessons/` holds one JSON record per lesson, with its origin and status; `playbook-lessons` lists and checks them, here and in a project's own `lessons`.
 - `playbook-comments` inventories every comment into a ledger, with the project's own rules loaded the same way, and verifies each comment has an outcome.

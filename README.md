@@ -34,6 +34,24 @@ The agents hear from those checks through `homeManagerModules.default`, enabled 
 
 When a turn ends in Claude Code, Codex, OpenCode, Pi or Antigravity, it runs the project's `nix run .#turn-check` and hands the report back to the agent. In Claude Code, OpenCode and Pi (and Grok with `programs.playbook.grok`) it also shows the project's rules as language server diagnostics while the agent edits. A project without a `turn-check` package or rules gets nothing.
 
+### Dated workarounds
+
+A NixOS or Home Manager configuration imports `nixosModules.workarounds` or `homeManagerModules.workarounds` and declares each temporary workaround beside the code it changes:
+
+```nix
+{
+  playbook.today = inputs.self.lastModifiedDate;
+  playbook.workarounds.mealie-unstable = {
+    reason = "Stable ships an older Mealie than the database needs, so services.mealie.package tracks unstable.";
+    upstream = "https://github.com/NixOS/nixpkgs/commits/master/pkgs/by-name/me/mealie";
+    reviewBy = "2027-02-27";
+    obsolete = lib.versionAtLeast pkgs.mealie.version "3.22.0";
+  };
+}
+```
+
+Every build warns once a workaround is obsolete or its review date has passed. Outside the module system, `lib.workaround { name, reason, upstream, reviewBy, today, obsolete ? false } value` returns `value` with the same warnings. [`nixos-vps`](./src/nixos-vps/) uses the module.
+
 ### Pull requests
 
 `project start feat/my-change` creates a separate worktree from the latest default branch on `origin`. It leaves your main checkout alone. In the new worktree, commit the change and run `project ship "what the user asked for"`. No Mistakes owns the checks, decision prompts and PR creation; the command doesn't approve anything for you.

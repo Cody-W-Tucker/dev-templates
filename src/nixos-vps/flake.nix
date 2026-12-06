@@ -35,6 +35,8 @@
 
       serverModules = [
         inputs.sops-nix.nixosModules.sops
+        inputs.playbook.nixosModules.workarounds
+        { playbook.today = self.lastModifiedDate; }
         ./modules
       ];
 
