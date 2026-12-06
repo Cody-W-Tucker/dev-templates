@@ -31,6 +31,8 @@ For the changes a user meets, name the user and the moment they meet the change;
 Where the project declares the system it runs on, build a copy sized for the job from that declaration; do not mock the system.
 Run these only when a change touches what the user meets, decided from the paths it changes, not on every change: a virtual machine or a browser costs minutes, and the end-of-turn checks already cover the rest.
 Prefer one check that drives the user's path over many agent-written tests that each prove a fragment.
+The run of the scenario is the evidence: put what was driven and what it showed in the change, and do not freeze it into a test.
+A test belongs only on a workaround, as its probe; everything else is shown by driving it.
 
 ## Build it like a compiler
 

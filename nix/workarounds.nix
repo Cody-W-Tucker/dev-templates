@@ -71,6 +71,16 @@ let
                   type = types.strMatching "[0-9]{4}-[0-9]{2}-[0-9]{2}";
                   description = "A concrete date; from then on every build warns until the workaround is removed or reviewed again.";
                 };
+                breaks = mkOption {
+                  type = types.nullOr types.str;
+                  default = null;
+                  description = "What a person or a consumer sees go wrong without the workaround, in their terms. It is what the probe reproduces.";
+                };
+                probe = mkOption {
+                  type = types.nullOr types.package;
+                  default = null;
+                  description = "A derivation that builds only while the breakage still reproduces without the workaround, made with `lib.workaroundProbe`; `lib.workaroundProbes` turns every probe into a flake check, so the check fails once upstream fixed it.";
+                };
                 obsolete = mkOption {
                   type = types.bool;
                   default = false;
@@ -119,7 +129,51 @@ let
         obsolete
         ;
     });
+  workaroundProbe =
+    {
+      pkgs,
+      name,
+      breaks,
+      reproduce,
+    }:
+    pkgs.runCommandLocal "workaround-${name}-probe" { } ''
+      bash ${./workaround-probe.sh} ${
+        pkgs.lib.escapeShellArgs [
+          name
+          breaks
+          (if reproduce ? meta.mainProgram then pkgs.lib.getExe reproduce else toString reproduce)
+        ]
+      }
+      touch "$out"
+    '';
+
+  workaroundProbes =
+    configurations:
+    let
+      entries =
+        config:
+        builtins.foldl' (acc: user: acc // (user.playbook.workarounds or { })) (config.playbook.workarounds
+          or { }
+        ) (builtins.attrValues (config.home-manager.users or { }));
+      probes =
+        config:
+        let
+          declared = entries config;
+        in
+        builtins.listToAttrs (
+          map (name: {
+            name = "workaround-${name}";
+            value = declared.${name}.probe;
+          }) (builtins.filter (name: declared.${name}.probe != null) (builtins.attrNames declared))
+        );
+    in
+    builtins.foldl' (acc: host: acc // probes host.config) { } (builtins.attrValues configurations);
 in
 {
-  inherit module workaround;
+  inherit
+    module
+    workaround
+    workaroundProbe
+    workaroundProbes
+    ;
 }

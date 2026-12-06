@@ -21,12 +21,13 @@ Each step has a guide in this skill's `references` directory; read it when you r
 1. **Wire** (`references/wire.md`): run the doctor and fix what it reports, until the checks reach the agent from the flake to the end of each turn.
 2. **Fit** (`references/fit.md`): decide which lessons apply to this kind of work, and fill the gaps the doctor reports.
 3. **No comments** (`references/no-comments.md`): account for every comment, keep what it taught where the project records decisions, and delete it.
+4. **Tests** (`references/tests.md`): account for every test; delete it, replace it with a scenario that drives what the user meets, or move it to the workaround whose breakage it reproduces.
 
-Do them in this order: the checks have to run before fitting can tell what fires, and clearing comments leans on both.
+Do them in this order: the checks have to run before fitting can tell what fires, clearing comments leans on both, and tests are weighed once comments no longer hold the code in place.
 
 ## Prove it
 
 The doctor exits 0, and `nix flake check` and the project's pipeline pass from a clean worktree.
 Every finding is fixed in the code; none is switched off.
-Report what each step did, the gaps filled or reported, and the comment ledger.
+Report what each step did, the gaps filled or reported, and the comment and test ledgers.
 A person approves the result; this session does not.
