@@ -9,12 +9,6 @@ let
       value = n;
     }) nodes
   );
-  leaf =
-    id:
-    let
-      m = builtins.match ".*/([^/]+)" id;
-    in
-    if m == null then id else builtins.head m;
   pathParent =
     id:
     let
@@ -24,7 +18,7 @@ let
   includedBy =
     id:
     map (p: p.identity) (
-      builtins.filter (p: builtins.elem (leaf id) (map (c: c.name or null) (children p))) needNodes
+      builtins.filter (p: builtins.elem id (map (c: c.path or c.identity or c.name or null) (children p))) needNodes
     );
   children =
     p:

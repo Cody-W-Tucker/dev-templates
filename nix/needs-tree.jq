@@ -1,23 +1,31 @@
 def indent($d): [range($d)] | map("  ") | join("");
 
 (add // [])
-| (group_by(.name)
-    | map({
-        name: .[0].name,
-        experience: .[0].experience,
-        partOf: (map(.partOf) | map(select(. != null)) | first),
-        roots: [.[] | .host as $h | .roots[] | "\($h): \(.)"]
-      })) as $needs
+| (sort_by(.name) | group_by(.name)
+    | map(
+        ([.[].partOf] | map(select(. != null)) | unique) as $ps
+        | ([.[].experience] | unique) as $es
+        | {
+            name: .[0].name,
+            experience: ($es | join(" / ") + if ($ps | length) > 1 then " [partOf differs: " + ($ps | join(", ")) + "]" else "" end),
+            partOf: (if ($ps | length) == 0 then null elif ($ps | length) == 1 then $ps[0] else null end),
+            roots: [.[] | .host as $h | .roots[] | "\($h): \(.)"]
+          }
+      )) as $needs
 | ($needs | map({key: .name, value: .}) | from_entries) as $by
-| def show($n; $d):
-    $by[$n] as $x
-    | (indent($d) + "\($x.name): \($x.experience)"),
-      ($x.roots[] | indent($d + 1) + "- " + .),
-      ($needs[] | select(.partOf == $n) | .name) as $c | show($c; $d + 1);
+| def show($n; $d; $seen):
+    if ($seen | index($n)) != null then
+      indent($d) + "\($n): (cycle)"
+    else
+      $by[$n] as $x
+      | (indent($d) + "\($x.name): \($x.experience)"),
+        ($x.roots[] | indent($d + 1) + "- " + .),
+        ($needs[] | select(.partOf == $n) | .name) as $c | show($c; $d + 1; $seen + [$n])
+    end;
   if $top == "" then
-    ($needs[] | select(.partOf == null or $by[.partOf] == null) | .name) as $t | show($t; 0)
+    ($needs[] | select(.partOf == null or $by[.partOf] == null) | .name) as $t | show($t; 0; [])
   elif $by[$top] != null then
-    show($top; 0)
+    show($top; 0; [])
   else
     "No need is named \($top). playbook-roots needs lists them all."
   end

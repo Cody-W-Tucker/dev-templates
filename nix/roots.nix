@@ -136,10 +136,11 @@ let
   located =
     at:
     let
-      label = builtins.match "[A-Za-z]+@(.*)" at;
+      label = builtins.match "[^@]+@(.*)" at;
       parts = if label == null then [ ] else lib.splitString "/" (builtins.head label);
+      clean = s: builtins.head (lib.splitString "<" (builtins.head (lib.splitString "{" s)));
     in
-    lib.concatStringsSep "/" (builtins.filter (s: s != "" && builtins.match "[{<].*" s == null) parts);
+    lib.concatStringsSep "/" (builtins.filter (s: s != "") (map clean parts));
 
   within = place: name: place != "" && (place == name || lib.hasPrefix "${name}/" place);
 
@@ -158,6 +159,11 @@ let
   servedBy =
     need: lib.unique (need.servedBy ++ map (r: r.root) (builtins.filter (servedHere need) roots));
   served = lib.concatMap servedBy needs;
+  parentNames = lib.unique (
+    lib.concatMap (n: if n.partOf == null then [ ] else [ n.partOf ]) needs
+  );
+  dangling = n: builtins.filter (s: !builtins.elem s names) n.servedBy;
+  empty = builtins.filter (n: (servedBy n) == [ ] && !(builtins.elem n.name parentNames) && dangling n == [ ]) needs;
 in
 {
   roots = builtins.length roots;
@@ -172,6 +178,9 @@ in
     map (missing: {
       need = n.name;
       inherit missing;
-    }) (builtins.filter (s: !builtins.elem s names) n.servedBy)
-  ) needs;
+    }) (dangling n)
+  ) needs ++ map (n: {
+    need = n.name;
+    missing = "(no roots serve it)";
+  }) empty;
 }

@@ -134,15 +134,22 @@ code() {
 }
 
 tree() {
-  local top=$1 list host
+  local top=$1 list host out tmp
   list=$(flake_hosts "$root")
   if [ -z "$list" ]; then
     echo "No NixOS hosts, so no needs to show."
     return 0
   fi
+  tmp=$(mktemp)
   while IFS= read -r host; do
-    host_roots "$root" "$host" 2>/dev/null | jq --arg host "$host" '[.needs[] | . + {host: $host}]' || true
-  done <<<"$list" | jq -rs --arg top "$top" -f "$PLAYBOOK_NEEDS_TREE"
+    if ! out=$(host_roots "$root" "$host" 2>/dev/null); then
+      heading "$host does not evaluate, so its roots are unknown. nix eval .#nixosConfigurations.$host.config.system.build.toplevel.drvPath shows why."
+      continue
+    fi
+    jq --arg host "$host" '[.needs[] | . + {host: $host}]' <<<"$out" >>"$tmp" || true
+  done <<<"$list"
+  jq -rs --arg top "$top" -f "$PLAYBOOK_NEEDS_TREE" "$tmp"
+  rm -f "$tmp"
 }
 
 if [ "$mode" = needs ]; then
