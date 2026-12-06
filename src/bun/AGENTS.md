@@ -11,6 +11,14 @@ This project started from the playbook `bun` template.
   `nix run --inputs-from . playbook#playbook-rules -- status` shows how each compares with the locked playbook.
 - `ast-grep-ignore` is refused in any file a rule checks; change the code so the check passes.
 
+## Map and needs
+
+The code is the map: `bunx knip` lists files, exports and dependencies nothing uses; add it to `devDependencies` so `playbook-roots` runs it.
+A root is what nothing in the project uses because its user is outside it, such as a command a person runs or an entry point another program calls.
+`playbook-roots` lists what nothing calls, minus the `servedBy` names in `needs.nix`: each is dead, so delete it, or a root whose need is undeclared.
+Declare a need in `needs.nix` only where someone outside the project relies on a root and the reason is not obvious: `<name> = { experience = "What its user sees, hears or does."; servedBy = [ "<the name playbook-roots shows>" ]; };`.
+Verify drives a need's experience when a change touches what serves it, and a workaround that protects one names it in `keeps`.
+
 ## Decisions
 
 Code carries no comments.

@@ -51,6 +51,7 @@
           inherit pkgs;
           today = self.lastModifiedDate;
           workarounds = import ./workarounds.nix { inherit pkgs; };
+          needs = import ./needs.nix;
         }
       );
 
@@ -92,6 +93,9 @@
             packages = with python.pkgs; [
               inputs.playbook.packages.${system}.playbook-lint
               inputs.playbook.packages.${system}.playbook-lsp
+              inputs.playbook.packages.${system}.playbook-roots
+              vulture
+              pkgs.pydeps
 
               venvShellHook
               pip

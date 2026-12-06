@@ -15,5 +15,9 @@ script {
     jq
     playbook-lint
   ];
-  files = [ ../../scripts/turn-check.sh ];
+  env.PLAYBOOK_ROOTS_NIX = "${../roots.nix}";
+  files = [
+    ../../scripts/lib/roots.sh
+    ../../scripts/turn-check.sh
+  ];
 }
