@@ -46,7 +46,7 @@ project_ship() {
   if [ "${1-}" = --intent-file ]; then
     [ "$#" -eq 2 ] || project_error "$(project_usage ship)"
     [ -f "$2" ] && [ -r "$2" ] || project_error "No readable intent file at $2."
-    grep -q '[^[:space:]]' "$2" || project_error "The intent file $2 is empty; write what the user asked for in it."
+    grep -q '[^[:space:]]' < "$2" || project_error "The intent file $2 is empty; write what the user asked for in it."
     intent=(--intent-file "$(realpath -- "$2")")
   else
     if [ "${1-}" = -- ]; then
