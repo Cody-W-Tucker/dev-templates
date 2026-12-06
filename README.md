@@ -60,6 +60,8 @@ After reviewing the pull request, a maintainer can run `project finish <PR-numbe
 
 See [Enable the shared PR gate](./updates/2026-12-04-pr-workflow.md) to set up a new or existing GitHub repository. It is a one-time opt-in, not something `project init` does with your GitHub account.
 
+[Update flake inputs every week](./updates/2026-12-06-update-workflow.md) adds the same kind of opt-in for a weekly update pull request: `project update-workflow <sha>` prints the caller. When the project's check fails on the new lock, the pull request opens as a draft that names the failed builds.
+
 ## How to use the templates
 
 Once your preferred template has been initialized, you can use the provided shell in two ways:

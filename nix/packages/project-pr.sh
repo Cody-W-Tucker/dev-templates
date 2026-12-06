@@ -9,6 +9,7 @@ project_usage() {
     ship) echo "Usage: project ship [--] '<what the user asked for>'" ;;
     finish) echo "Usage: project finish <PR number> <full reviewed head SHA>" ;;
     pr-workflow) echo "Usage: project pr-workflow <full dev-templates commit SHA>" ;;
+    update-workflow) echo "Usage: project update-workflow <full dev-templates commit SHA>" ;;
     protect) echo "Usage: project protect [--status|--apply]" ;;
   esac
 }
@@ -109,6 +110,25 @@ jobs:
   pr-gate:
     name: Playbook PR gate
     uses: Cody-W-Tucker/dev-templates/.github/workflows/pr-gate.yml@$1
+EOF
+}
+
+project_update_workflow() {
+  [ "$#" -eq 1 ] && [[ "$1" =~ ^[0-9a-f]{40}$ ]] ||
+    project_error "$(project_usage update-workflow)"
+  cat <<EOF
+name: Update flake inputs
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 0 * * 0"
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  update:
+    name: Update flake inputs
+    uses: Cody-W-Tucker/dev-templates/.github/workflows/update-inputs.yml@$1
 EOF
 }
 
