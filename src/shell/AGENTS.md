@@ -15,7 +15,7 @@ This project started from the playbook `shell` template.
 
 The code is the map: `git grep` and the language server's references show what calls what.
 A root is what nothing in the project uses because its user is outside it, such as a command a person runs or an entry point another program calls.
-`playbook-roots` lists what nothing calls, minus the `servedBy` names in `needs.nix`: each is dead, so delete it, or a root whose need is undeclared.
+Run these tools by hand: `playbook-roots` reports code only for Python, Go and JavaScript, and NixOS hosts from evaluation.
 Declare a need in `needs.nix` only where someone outside the project relies on a root and the reason is not obvious: `<name> = { experience = "What its user sees, hears or does."; servedBy = [ "<the name playbook-roots shows>" ]; };`.
 Verify drives a need's experience when a change touches what serves it, and a workaround that protects one names it in `keeps`.
 
