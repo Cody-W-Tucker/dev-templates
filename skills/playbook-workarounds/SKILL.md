@@ -48,10 +48,10 @@ When a patch uses `--replace-fail`, the build already fails once the patched tex
 
 ```nix
 playbook.workarounds.mealie-unstable = {
-  reason = "Stable ships Mealie ${pkgs.mealie.version}, but the database was migrated by 3.22.0, so services.mealie.package tracks unstable.";
+  reason = "Stable ships Mealie below 3.22.0, but the database was migrated by 3.22.0, so services.mealie.package tracks unstable.";
   upstream = "https://github.com/NixOS/nixpkgs/commits/master/pkgs/by-name/me/mealie";
   reviewBy = "2027-02-27";
-  obsolete = lib.versionAtLeast pkgs.mealie.version "3.22.0";
+  obsolete = config.services.mealie.enable && lib.versionAtLeast config.services.mealie.package.version "3.22.0";
 };
 ```
 
