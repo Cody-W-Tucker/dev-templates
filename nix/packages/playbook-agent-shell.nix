@@ -10,6 +10,25 @@ let
       PLAYBOOK_BASH = pkgs.lib.getExe pkgs.bash;
       PLAYBOOK_DIRENV = pkgs.lib.getExe pkgs.direnv;
       PLAYBOOK_STORE_DIR = builtins.storeDir;
+      PLAYBOOK_RUNTIME = pkgs.lib.makeBinPath (
+        with pkgs;
+        [
+          bashInteractive
+          coreutils
+          diffutils
+          findutils
+          gawk
+          git
+          gnugrep
+          gnused
+          gnutar
+          gzip
+          jq
+          nodejs
+          python3
+          ripgrep
+        ]
+      );
       PLAYBOOK_TOOLS = pkgs.lib.makeBinPath (
         with pkgs;
         [

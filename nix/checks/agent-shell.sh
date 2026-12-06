@@ -40,6 +40,7 @@ expect "--version passes through for shell detection" yes "$("$shell" --version 
 mkdir "$temp/plain"
 cd "$temp/plain"
 expect "outside git the command runs as is" "plain:" "$("$shell" -c 'echo "plain:${FROM_DEV_SHELL-}"')"
+expect "the baseline runtime is on PATH everywhere" yes "$("$shell" -c 'command -v jq >/dev/null && python3 -c "print(\"yes\")"')"
 
 git init -q -b main "$temp/nonflake"
 cd "$temp/nonflake"
@@ -53,6 +54,7 @@ git add flake.nix
 git commit -qm base
 expect "the flake's dev shell loads" yes "$("$shell" -c 'echo "$FROM_DEV_SHELL"')"
 expect "the dev shell's PATH comes first" /dev-shell/bin "$("$shell" -c 'echo "${PATH%%:*}"')"
+expect "the baseline runtime stays under the dev shell" yes "$("$shell" -c 'command -v rg >/dev/null && echo yes')"
 expect "the environment is cached" 1 "$(runs)"
 
 export TMPDIR="$temp/keep"

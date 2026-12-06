@@ -7,7 +7,7 @@ if [ -n "${DIRENV_DIFF-}" ] && [ -z "${PLAYBOOK_SHELL_UNLOADED-}" ]; then
 fi
 unset PLAYBOOK_SHELL_UNLOADED
 
-agent_path=${PATH-}
+agent_path=$PLAYBOOK_RUNTIME${PATH:+:$PATH}
 PATH=$PLAYBOOK_TOOLS${agent_path:+:$agent_path}
 
 hand_over() {

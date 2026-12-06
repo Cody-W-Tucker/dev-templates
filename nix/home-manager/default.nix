@@ -77,7 +77,7 @@ in
   options.programs.playbook = {
     enable = lib.mkEnableOption "the playbook in every coding agent harness: the project's end-of-turn check and its ast-grep rules as language server diagnostics";
     grok = lib.mkEnableOption "the language server in Grok, which Home Manager has no module to detect";
-    shell = lib.mkEnableOption "the agent shell in Claude Code, OpenCode and Pi: each command runs in the project's allowed .envrc, or else its flake's default dev shell, so the project's dev shell is the agent's runtime";
+    shell = lib.mkEnableOption "the agent shell in Claude Code, OpenCode and Pi: each command runs in the playbook's baseline runtime with the project's allowed .envrc, or else its flake's default dev shell, loaded on top, so the dev shell carries only what the project adds";
   };
 
   config = lib.mkIf cfg.enable (

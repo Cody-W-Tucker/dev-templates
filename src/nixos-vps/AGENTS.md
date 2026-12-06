@@ -20,7 +20,7 @@ This project started from the playbook `nixos-vps` template: NixOS servers on a 
   `nix run --inputs-from . playbook#playbook-rules -- status` shows how each compares with the locked playbook.
 - `ast-grep-ignore` is refused; change the code so the check passes.
 - `nix flake check` also builds every host, so a module's assertions refuse a server that would lock its admin out.
-- A temporary workaround, such as a version pin, a patch awaiting upstream, a permitted insecure package or a temporary `mkForce`, declares `playbook.workarounds.<name>` beside it with its `reason`, `upstream` link, `reviewBy` date and, where its consumer shows one, an `obsolete` predicate; every build then warns when it is due or no longer needed.
+- A temporary workaround, such as a version pin, a patch awaiting upstream, a permitted insecure package or a temporary `mkForce`, declares `playbook.workarounds.<name>` beside it with its `reason`, `upstream` link, `reviewBy` date, `breaks` text and, where its consumer shows one, an `obsolete` predicate, plus a `probe` where the breakage reproduces in a build sandbox; every build then warns when it is due or no longer needed.
 
 ## Secrets
 

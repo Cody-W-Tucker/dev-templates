@@ -1,7 +1,12 @@
 { pkgs, ... }:
 let
   inherit (pkgs) lib;
-  inherit (import ../workarounds.nix) module workaround;
+  inherit (import ../workarounds.nix)
+    module
+    workaround
+    workaroundProbe
+    workaroundProbes
+    ;
   entry = {
     reason = "r";
     upstream = "u";
@@ -43,9 +48,53 @@ let
       today = "2026-12-05";
     }
   ) 42;
+  probe =
+    name: exit:
+    workaroundProbe {
+      inherit pkgs name;
+      breaks = "the ${name} breakage";
+      reproduce = pkgs.writeShellScript "reproduce-${name}" "exit ${toString exit}";
+    };
+  still = probe "still" 0;
+  fixed = probe "fixed" 1;
+  probes = workaroundProbes {
+    host.config = {
+      playbook.workarounds = {
+        still = entry // {
+          probe = still;
+        };
+        none = entry // {
+          probe = null;
+        };
+      };
+      home-manager.users.someone.playbook.workarounds.fixed = entry // {
+        probe = fixed;
+      };
+    };
+  };
 in
 assert lib.assertMsg (
   warnings == expected
 ) "playbook.workarounds warned ${builtins.toJSON warnings}";
 assert value == 42;
-pkgs.runCommandLocal "playbook-workarounds" { } "touch $out"
+assert lib.assertMsg (
+  builtins.attrNames probes == [
+    "workaround-fixed"
+    "workaround-still"
+  ]
+) "workaroundProbes collected ${builtins.toJSON (builtins.attrNames probes)}";
+pkgs.runCommandLocal "playbook-workarounds" { } ''
+  test -e ${still}
+  if bash ${../workaround-probe.sh} fixed "the fixed breakage" ${pkgs.writeShellScript "gone" "exit 1"} 2>err; then
+    echo "a probe whose breakage no longer reproduces must fail" >&2
+    exit 1
+  fi
+  grep -q "no longer reproduces" err
+  if bash ${../workaround-probe.sh} broken "the broken breakage" ${pkgs.writeShellScript "crash" "exit 127"} 2>err; then
+    echo "a probe that crashes must fail" >&2
+    exit 1
+  fi
+  grep -q "before it could tell" err
+  touch $out
+
+''
