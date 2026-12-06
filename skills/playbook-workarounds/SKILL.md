@@ -38,6 +38,7 @@ Needs none: permanent configuration, such as standard service options, feature-b
 ## The predicate
 
 A predicate observes what the consumer actually selected, never a generic `pkgs.<name>.version`: a generic package does not prove the consumer uses that derivation.
+The one exception is a workaround that replaces a package: there the signal is the package it replaces, the one the consumer would get without the workaround, never the replacement the consumer now runs, which is new enough by construction.
 Read the consumer's own inputs or output: the upstream derivation you override, the service's package option, its `nativeBuildInputs`, the generated unit text, or the flake input the host actually uses.
 A disabled consumer must not make `obsolete` true, because its dependencies cannot be observed.
 
@@ -46,12 +47,14 @@ When a patch uses `--replace-fail`, the build already fails once the patched tex
 
 ### Version threshold
 
+The consumer runs unstable because of this workaround, so the predicate reads the stable package it replaces.
+
 ```nix
 playbook.workarounds.mealie-unstable = {
-  reason = "Stable ships Mealie below 3.22.0, but the database was migrated by 3.22.0, so services.mealie.package tracks unstable.";
+  reason = "Stable ships Mealie ${pkgs.mealie.version}, but the database was migrated by 3.22.0, so services.mealie.package tracks unstable.";
   upstream = "https://github.com/NixOS/nixpkgs/commits/master/pkgs/by-name/me/mealie";
   reviewBy = "2027-02-27";
-  obsolete = config.services.mealie.enable && lib.versionAtLeast config.services.mealie.package.version "3.22.0";
+  obsolete = lib.versionAtLeast pkgs.mealie.version "3.22.0";
 };
 ```
 
