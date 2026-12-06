@@ -5,7 +5,7 @@ in
 {
   key = "github:Cody-W-Tucker/dev-templates#needs";
   options.playbook.needs = mkOption {
-    description = "Why a root is here: the experience someone outside the project relies on it for, which nothing in the code can show. Declare one only where the reason is not obvious; `playbook-roots` lists the roots no need explains. A need named by a module's location, such as a Den aspect path like \"paperless/scanner\", serves every root that location and the ones below it declare, with no `servedBy`.";
+    description = "Why a root is here: the experience someone outside the project relies on it for, which nothing in the code can show. Declare one only where the reason is not obvious; `playbook-roots` lists the roots no need explains.";
     default = { };
     type = types.attrsOf (
       types.submodule {
@@ -17,7 +17,12 @@ in
           servedBy = mkOption {
             type = types.listOf types.str;
             default = [ ];
-            description = "Roots that serve it from somewhere its name does not cover, as `playbook-roots` names them, such as \"services.immich\" or \"environment.systemPackages.ripgrep\"; in a Home Manager configuration, relative to the user.";
+            description = "Roots that serve it from somewhere `at` does not cover, as `playbook-roots` names them, such as \"services.immich\" or \"environment.systemPackages.ripgrep\"; in a Home Manager configuration, relative to the user.";
+          };
+          at = mkOption {
+            type = types.listOf types.str;
+            default = [ ];
+            description = "Locations whose roots serve it, as `playbook-roots` prints them after each root: a file such as \"hosts/nas.nix\", a directory such as \"modules/media/\", or a label a module was given. A root declared at one of them, or below it, serves this need without being listed in `servedBy`.";
           };
           partOf = mkOption {
             type = types.nullOr types.str;

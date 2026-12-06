@@ -130,21 +130,13 @@ let
       inherit name;
       inherit (need) experience;
       partOf = need.partOf or null;
+      at = need.at or [ ];
       servedBy = map (s: if path == "" then s else "${path}.${s}") need.servedBy;
     }) needs;
 
-  located =
-    at:
-    let
-      label = builtins.match "[^@]+@(.*)" at;
-      parts = if label == null then [ ] else lib.splitString "/" (builtins.head label);
-      clean = s: builtins.head (lib.splitString "<" (builtins.head (lib.splitString "{" s)));
-    in
-    lib.concatStringsSep "/" (builtins.filter (s: s != "") (map clean parts));
+  covers = prefix: at: at == prefix || lib.hasPrefix "${lib.removeSuffix "/" prefix}/" at;
 
-  within = place: name: place != "" && (place == name || lib.hasPrefix "${name}/" place);
-
-  servedHere = need: root: lib.any (at: within (located at) need.name) root.at;
+  servedHere = need: root: lib.any (at: lib.any (prefix: covers prefix at) need.at) root.at;
 
   needs =
     declared "" (config.playbook.needs or { })

@@ -1,10 +1,10 @@
-# Needs are named by where their roots are declared
+# Needs cover roots by location and nest into a tree
 
-A need no longer has to list its roots. A need named by a root's location serves every root declared there and below it: `paperless/scanner` serves what the module labelled `nixos@paperless/scanner` turns on, and `paperless` covers its parts too. A need may name its whole in `partOf`, and `playbook-roots needs [NAME]` prints the needs as a tree with their experiences and roots. In a Den configuration, `lib.denNeeds` builds every need from the aspects that carry `meta.need`, so each aspect states its experience once, beside its code.
+A need no longer has to list its roots. Its `at` names locations, as `playbook-roots` prints them after each root, and every root declared at one of them or below it serves the need: a file such as `hosts/nas.nix`, a directory such as `modules/media/`, or a label a module was given. A need names the need it is a part of in `partOf`, and `playbook-roots needs [NAME]` prints them as a tree with each experience and the roots that serve it on every host. A need that no root serves and that has no parts is reported with the others.
 
 ## Apply it
 
-1. In a Den configuration, set `playbook.needs = inputs.playbook.lib.denNeeds host;` in a `nixos` module every host includes, such as the one that imports `nixosModules.workarounds`.
-2. Replace each `playbook.needs.<name>` block with `den.aspects.<aspect>.meta.need = "<experience>";` on the aspect that declares its roots, keeping `servedBy` only for roots declared elsewhere, such as in a file the aspect imports.
-3. Where a need is part of a larger one the aspect tree does not show, give it `partOf`.
+1. Where a `servedBy` list repeats every root of one file, directory or module, replace it with `at`, keeping `servedBy` for roots declared elsewhere.
+2. Where one need is part of a larger one, give it `partOf`.
+3. If the project's own structure already says what each part is for, compute its needs from that structure in the project, and keep each experience beside the part that serves it.
 4. Run `playbook-roots needs` and check that every non-obvious root sits under the need that explains it, then run `playbook-doctor`.

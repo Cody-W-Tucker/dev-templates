@@ -56,7 +56,6 @@
       };
       lib = {
         inherit (workarounds) workaround workaroundChecks workaroundProbes;
-        denNeeds = import ./nix/den-needs.nix;
         turnCheck = import ./nix/turn-check.nix { packages = output "packages"; };
       };
     };
