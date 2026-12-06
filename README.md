@@ -50,12 +50,13 @@ A NixOS or Home Manager configuration imports `nixosModules.workarounds` or `hom
     upstream = "https://github.com/NixOS/nixpkgs/commits/master/pkgs/by-name/me/mealie";
     reviewBy = "2027-02-27";
     breaks = "Mealie fails against the newer database schema that the stable-packaged version cannot read.";
+    undo = "Revert services.mealie.package to pkgs.mealie in this module.";
     obsolete = lib.versionAtLeast pkgs.mealie.version "3.22.0";
   };
 }
 ```
 
-Every build warns once a workaround is obsolete or its review date has passed. Where the breakage reproduces in a build sandbox, the entry also carries a `probe` built with `lib.workaroundProbe`, and the flake merges `lib.workaroundProbes` into its checks, so `nix flake check` fails once upstream fixes it. Outside the module system, `lib.workaround { name, reason, upstream, reviewBy, today, obsolete ? false } value` returns `value` with the same warnings. [`nixos-vps`](./src/nixos-vps/) uses the module. The `playbook-workarounds` skill tells an agent what needs an entry, what `breaks` must say, and how to write a predicate that observes what the consumer actually uses.
+Every build warns once a workaround is obsolete or its review date has passed. Where the breakage reproduces in a build sandbox, the entry also carries a `probe`, the program that reproduces it, and the flake merges `lib.workaroundProbes` into its checks, so `nix flake check` fails once upstream fixes it. Each entry also carries `undo`, the exact removal edit, and `files`, the other files it changes, and every warning repeats them with what breaks and the steps to remove it. In a flake without the module system, in any language, declare entries in a root `workarounds.nix` and merge `lib.workaroundChecks { pkgs; today; workarounds; }` into `checks`. `lib.workaround { name; reason; upstream; reviewBy; today; breaks ? null; undo ? null; files ? [ ]; obsolete ? false } value` returns a single `value` with the same warnings. [`nixos-vps`](./src/nixos-vps/) uses the module. The `playbook-workarounds` skill tells an agent what needs an entry, what `breaks` must say, and how to write a predicate that observes what the consumer actually uses.
 
 ### Pull requests
 

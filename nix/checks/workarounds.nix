@@ -4,42 +4,45 @@ let
   inherit (import ../workarounds.nix)
     module
     workaround
-    workaroundProbe
+    workaroundChecks
     workaroundProbes
     ;
   entry = {
     reason = "r";
     upstream = "u";
+    breaks = "it breaks";
+    undo = "delete the pin in demo.nix";
   };
-  warnings =
-    (lib.evalModules {
-      modules = [
-        module
-        { options.warnings = lib.mkOption { type = lib.types.listOf lib.types.str; }; }
-        {
-          _file = "/nix/store/00000000000000000000000000000000-source/modules/demo.nix";
-          playbook = {
-            today = "20261205093000";
-            workarounds = {
-              due = entry // {
-                reviewBy = "2026-12-05";
-              };
-              pending = entry // {
-                reviewBy = "2026-12-06";
-              };
-              gone = entry // {
-                reviewBy = "2027-01-01";
-                obsolete = true;
-              };
+  reproduce = exit: pkgs.writeShellScript "reproduce-${toString exit}" "exit ${toString exit}";
+  evaluated = lib.evalModules {
+    modules = [
+      module
+      { options.warnings = lib.mkOption { type = lib.types.listOf lib.types.str; }; }
+      { _module.args = { inherit pkgs; }; }
+      {
+        _file = "/nix/store/00000000000000000000000000000000-source/modules/demo.nix";
+        playbook = {
+          today = "20261205093000";
+          workarounds = {
+            due = entry // {
+              reviewBy = "2026-12-05";
+              files = [ "scripts/demo.py" ];
+            };
+            pending = entry // {
+              reviewBy = "2026-12-06";
+              probe = reproduce 0;
+            };
+            gone = entry // {
+              reviewBy = "2027-01-01";
+              obsolete = true;
             };
           };
-        }
-      ];
-    }).config.warnings;
-  expected = [
-    "Workaround `due` in modules/demo.nix: r (u) passed its review date 2026-12-05. Check upstream, then remove it or set a new reviewBy."
-    "Workaround `gone` in modules/demo.nix: r (u) is obsolete. Remove it and its entry."
-  ];
+        };
+      }
+    ];
+  };
+  inherit (evaluated.config) warnings;
+  says = needle: lib.any (lib.hasInfix needle) warnings;
   value = workaround (
     entry
     // {
@@ -48,53 +51,57 @@ let
       today = "2026-12-05";
     }
   ) 42;
-  probe =
-    name: exit:
-    workaroundProbe {
-      inherit pkgs name;
-      breaks = "the ${name} breakage";
-      reproduce = pkgs.writeShellScript "reproduce-${name}" "exit ${toString exit}";
-    };
-  still = probe "still" 0;
-  fixed = probe "fixed" 1;
-  probes = workaroundProbes {
-    host.config = {
-      playbook.workarounds = {
-        still = entry // {
-          probe = still;
-        };
-        none = entry // {
-          probe = null;
-        };
+  flakeChecks = workaroundChecks {
+    inherit pkgs;
+    today = "2026-12-05";
+    workarounds = {
+      still = entry // {
+        reviewBy = "2027-01-01";
+        files = [ "src/app.py" ];
+        probe = reproduce 0;
       };
-      home-manager.users.someone.playbook.workarounds.fixed = entry // {
-        probe = fixed;
+      fixed = entry // {
+        reviewBy = "2027-01-01";
+        probe = reproduce 1;
       };
     };
   };
+  probes = workaroundProbes {
+    host = evaluated;
+  };
 in
 assert lib.assertMsg (
-  warnings == expected
+  builtins.length warnings == 2
+) "playbook.workarounds warned ${builtins.toJSON warnings}";
+assert lib.assertMsg (
+  says "Workaround `due` (modules/demo.nix, scripts/demo.py) passed its review date 2026-12-05"
+  && says "is no longer needed"
+  && says "Remove it: delete the pin in demo.nix."
+  && says "Without it: it breaks."
 ) "playbook.workarounds warned ${builtins.toJSON warnings}";
 assert value == 42;
 assert lib.assertMsg (
-  builtins.attrNames probes == [
+  builtins.attrNames flakeChecks == [
     "workaround-fixed"
     "workaround-still"
+    "workarounds"
   ]
+) "workaroundChecks gave ${builtins.toJSON (builtins.attrNames flakeChecks)}";
+assert lib.assertMsg (
+  builtins.attrNames probes == [ "workaround-pending" ]
 ) "workaroundProbes collected ${builtins.toJSON (builtins.attrNames probes)}";
 pkgs.runCommandLocal "playbook-workarounds" { } ''
-  test -e ${still}
-  if bash ${../workaround-probe.sh} fixed "the fixed breakage" ${pkgs.writeShellScript "gone" "exit 1"} 2>err; then
+  test -e ${flakeChecks.workaround-still}
+  test -e ${probes.workaround-pending}
+  if bash ${../workaround-probe.sh} fixed "remove it" ${reproduce 1} 2>err; then
     echo "a probe whose breakage no longer reproduces must fail" >&2
     exit 1
   fi
-  grep -q "no longer reproduces" err
-  if bash ${../workaround-probe.sh} broken "the broken breakage" ${pkgs.writeShellScript "crash" "exit 127"} 2>err; then
+  grep -q "remove it" err
+  if bash ${../workaround-probe.sh} broken "remove it" ${reproduce 127} 2>err; then
     echo "a probe that crashes must fail" >&2
     exit 1
   fi
   grep -q "before it could tell" err
   touch $out
-
 ''

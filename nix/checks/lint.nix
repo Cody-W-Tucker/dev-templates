@@ -11,6 +11,15 @@ let
     "checks"
     "scripts"
     "src/astro"
+    "src/bun"
+    "src/elixir"
+    "src/empty"
+    "src/go"
+    "src/nextjs"
+    "src/nix"
+    "src/node"
+    "src/python"
+    "src/shell"
     "src/nixos-vps"
   ];
 in

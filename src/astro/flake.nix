@@ -55,6 +55,11 @@
             touch $out
           '';
         }
+        // inputs.playbook.lib.workaroundChecks {
+          inherit pkgs;
+          today = self.lastModifiedDate;
+          workarounds = import ./workarounds.nix { inherit pkgs; };
+        }
       );
 
       devShells = forEachSupportedSystem (
