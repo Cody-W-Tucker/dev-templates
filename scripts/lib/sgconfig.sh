@@ -22,7 +22,7 @@ playbook_sgconfig() {
 }
 
 playbook_check_rules() {
-  local root rules tests file severity reason enabled=0 config output status=0
+  local root rules tests file severity reason enabled=0 config output snapshotted status=0
   root=$(playbook_project_root)
   rules="$root/checks/rules"
   tests="$root/checks/tests"
@@ -49,6 +49,13 @@ playbook_check_rules() {
         echo "A rule in checks/rules no longer passes its tests in checks/tests. Fix the rule or the cases; a test whose rule was deleted goes with it." >&2
         status=1
       fi
+    fi
+    snapshotted=$(find "$tests/__snapshots__" -maxdepth 1 -type f -name '*-snapshot.yml' 2>/dev/null |
+      sed 's|.*/||; s/-snapshot\.yml$//; s/[][\\.^$*+?(){}|]/\\&/g' | paste -sd '|' -)
+    if [ -n "$snapshotted" ] && ! output=$(ast-grep test --config "$config" --filter "^($snapshotted)$" 2>&1); then
+      printf '%s\n' "$output" >&2
+      echo "A rule's output no longer matches its snapshot in checks/tests/__snapshots__. Fix the rule, or, when the new output is right, update the snapshot with ast-grep test --config checks/sgconfig.yml --update-all." >&2
+      status=1
     fi
   fi
   return "$status"

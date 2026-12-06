@@ -1,5 +1,7 @@
 {
   pkgs,
+  playbook-comments,
+  playbook-fit,
   playbook-lint,
   playbook-rules,
   script,
@@ -14,6 +16,10 @@ let
       findutils
       gawk
       git
+      gnused
+      jq
+      playbook-comments
+      playbook-fit
       playbook-lint
       playbook-rules
     ];

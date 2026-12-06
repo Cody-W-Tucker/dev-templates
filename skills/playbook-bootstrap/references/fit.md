@@ -15,6 +15,7 @@ nix run --inputs-from . playbook#playbook-fit
 ```
 
 It lists each lesson against the languages in Git, marks each pair covered or open, and prints a reference rule and its tests for each lesson to start from.
+A pair is covered only by a rule `playbook-lint` runs here: once the project commits `checks/sgconfig.yml`, that is the rules its `ruleDirs` load, and a playbook rule the project has not added leaves its pair open.
 For each open pair, decide whether the lesson's mechanism is present in that kind of work: does the thing it guards against happen here?
 A lesson that cannot happen here is skipped, and the report says why.
 
@@ -22,7 +23,7 @@ A lesson that cannot happen here is skipped, and the report says why.
 
 Where a lesson applies but no rule covers the language:
 
-- Write the rule for this language from the reference, with the same intent and message.
+- Write the rule for this language from the reference, with the same intent and the reference's message word for word, so every language in the project says the same thing; where the message points at a place, such as where AGENTS.md says the project records decisions, keep the pointer instead of naming the place.
 - Write its `valid` and `invalid` cases, including near misses.
 - Prove it against this project: it fires on the problem and nowhere else.
 - Offer it back through `playbook-request-feature`, so the next project of this kind starts with it.

@@ -8,8 +8,12 @@ if [ "$#" -eq 0 ]; then
 fi
 status=0
 playbook_check_rules || status=$?
-ast-grep scan --config "$(playbook_sgconfig)" "${fix[@]}" "$@" || status=$?
-if grep -rnIE --exclude-dir=node_modules --exclude-dir=.git --exclude-dir=.direnv --exclude-dir=dist '(#|//|/[*])[[:space:]]*ast-grep-ignore' "$@"; then
+inspect=$(mktemp -t playbook-inspect.XXXXXX)
+ast-grep scan --inspect entity --config "$(playbook_sgconfig)" "${fix[@]}" "$@" 2>"$inspect" || status=$?
+grep -v '^sg: ' "$inspect" >&2 || true
+mapfile -t checked < <(sed -n 's/^sg: entity|file|\(.*\): language=[^,]*,appliedRuleCount=[1-9][0-9]*$/\1/p' "$inspect")
+rm -f -- "$inspect"
+if [ "${#checked[@]}" -gt 0 ] && grep -nIHE '(#|//|/[*])[[:space:]]*ast-grep-ignore' -- "${checked[@]}"; then
   echo "ast-grep-ignore switches a playbook check off. Change the code so the check passes instead." >&2
   status=1
 fi

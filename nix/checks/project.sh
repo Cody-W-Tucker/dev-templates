@@ -52,7 +52,9 @@ git add untracked
 git commit -qm feature
 git remote set-url origin git@github.com:owner/demo.git
 export PROJECT_TEST_HEAD
+git commit -q --allow-empty -m "no-mistakes(document): pushed by the pipeline"
 PROJECT_TEST_HEAD=$(git rev-parse HEAD)
+git reset -q --hard HEAD~1
 for command in start ship finish pr-workflow update-workflow docs-workflow protect; do
   for flag in --help -h; do
     project "$command" "$flag" | grep -q "^Usage: project $command"
@@ -131,3 +133,18 @@ refuse grep -q 'method PUT' "$PROJECT_TEST_LOG"
 project finish 9 "$PROJECT_TEST_HEAD"
 test ! -e "$worktree"
 git -C "$temp/repo" show-ref --verify --quiet refs/heads/feat/test
+
+git -C "$temp/repo" worktree add -q "$worktree" feat/test
+cd "$worktree"
+git commit -q --allow-empty -m "never pushed"
+project finish 9 "$PROJECT_TEST_HEAD" 2>"$temp/finish.err"
+test -d "$worktree"
+grep -q "left the working copy at $worktree in place: it has commits the merged PR does not contain" "$temp/finish.err"
+git reset -q --hard HEAD~1
+touch dirty
+project finish 9 "$PROJECT_TEST_HEAD" 2>"$temp/finish.err"
+test -d "$worktree"
+grep -q "it has changes that were never committed" "$temp/finish.err"
+rm dirty
+project finish 9 "$PROJECT_TEST_HEAD"
+test ! -e "$worktree"
