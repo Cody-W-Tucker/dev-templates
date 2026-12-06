@@ -20,6 +20,7 @@ playbook.workarounds.<name> = {
   breaks = "What goes wrong without it, as the person or consumer meets it.";
   undo = "The exact edit that removes it, naming what to delete or restore in which file.";
   files = [ "<other files it changes>" ];
+  keeps = "<the need it protects>";
   obsolete = <predicate>;
   probe = <optional program>;
 };
@@ -31,6 +32,7 @@ playbook.workarounds.<name> = {
 - **`breaks`**: what goes wrong without the workaround, in the terms of whoever meets it. This marks the spot as unnatural on purpose, and it is what a probe reproduces.
 - **`undo`**: the exact edit that removes the workaround, naming what to delete or restore in which file. Every warning repeats it, so write it for someone who has not seen the workaround.
 - **`files`**: files the workaround changes besides the one that declares the entry, such as a script or a source file in another language.
+- **`keeps`**: the `playbook.needs` entry the workaround protects, the experience someone relies on that would break without it. The removal steps then drive that need instead of a scenario nobody named, and a build warns while the need is undeclared. Leave it unset when what breaks is not something a person or program outside the project relies on.
 - **`obsolete`**: true once the workaround is no longer needed; builds then warn to remove it before the review date. Leave it at the default `false` only when no reliable signal exists, and say why in `reason`.
 
 Names are unique per host and per user, so two copies of one workaround get two names.
@@ -142,7 +144,7 @@ For a single value, `inputs.playbook.lib.workaround { name; reason; upstream; re
 
 ## When a build warns
 
-- **Obsolete, or its probe fails because the breakage no longer reproduces:** the warning names the files, what breaks without it and the removal steps. Do them, delete the entry, then drive the scenario that broke and record that it no longer does.
+- **Obsolete, or its probe fails because the breakage no longer reproduces:** the warning names the files, what breaks without it and the removal steps. Do them, delete the entry, then drive the need it `keeps`, or the scenario that broke when it keeps none, and record that its user still has it.
 - **Past its review date:** read the upstream link. Remove the workaround if it is fixed; otherwise set a new `reviewBy` and add what you learned to `reason`.
 
 ## Before you commit a workaround

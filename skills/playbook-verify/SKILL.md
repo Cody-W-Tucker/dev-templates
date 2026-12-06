@@ -28,6 +28,11 @@ For the changes a user meets, name the user and the moment they meet the change;
 - A client automation: run it against a sample run of its real inputs and compare what it produces with what the client expects.
 - A library: use it from a small program that calls it the way its callers do.
 
+Start from the project's needs: `playbook.needs` in a NixOS or Home Manager configuration, `needs.nix` elsewhere.
+Each names an experience someone outside the project relies on and the roots that serve it, so a change that touches those roots, or removes a workaround that `keeps` the need, is proven by driving that experience.
+Where a change adds a root, `playbook-roots` and the turn check list it; ask the person who relies on it and why, because only they know, and declare a need only where the reason is not obvious.
+A need is not a test: drive it for the change and record the run, and delete the need once nobody relies on it.
+
 Where the project declares the system it runs on, build a copy sized for the job from that declaration; do not mock the system.
 Run these only when a change touches what the user meets, decided from the paths it changes, not on every change: a virtual machine or a browser costs minutes, and the end-of-turn checks already cover the rest.
 Prefer one check that drives the user's path over many agent-written tests that each prove a fragment.

@@ -71,6 +71,11 @@ It works like a compiler, not a test suite: it evaluates the change against the 
 The strongest check uses the change the way its user would: when a project declares the system it runs on, the agent builds a copy sized for the job and drives it like a person.
 A server configuration is tried in a throwaway virtual machine, a website in a real browser at real screen sizes, and a client automation against a sample run of its inputs.
 This is verification driven by the user's experience, and it replaces piles of agent-written tests that clutter a project without proving the change was right.
+The code is the map: each language's own tools show what depends on what, so nothing restates that.
+What they cannot show is a root, something nothing in the project uses because its user is outside it: a service a phone reaches, a command a person runs, an entry point another program calls.
+A root that is not obvious declares the need it serves: the experience its user has, named beside the code that serves it.
+A need is what Verify drives, so a scenario checks an experience someone relies on instead of a suite proving a feature exists because it was added.
+A workaround names the need it keeps, so once its breakage stops reproducing it is undone and that need is driven again.
 The agent that does the work never approves it, and public copy, spending and sending wait for a person.
 
 ### Scope

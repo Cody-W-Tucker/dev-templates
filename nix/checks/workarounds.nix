@@ -23,6 +23,7 @@ let
         _file = "/nix/store/00000000000000000000000000000000-source/modules/demo.nix";
         playbook = {
           today = "20261205093000";
+          needs.photos.experience = "Photos taken on a phone appear in the library";
           workarounds = {
             due = entry // {
               reviewBy = "2026-12-05";
@@ -31,10 +32,12 @@ let
             pending = entry // {
               reviewBy = "2026-12-06";
               probe = reproduce 0;
+              keeps = "nobody-declared-this";
             };
             gone = entry // {
               reviewBy = "2027-01-01";
               obsolete = true;
+              keeps = "photos";
             };
           };
         };
@@ -71,13 +74,16 @@ let
   };
 in
 assert lib.assertMsg (
-  builtins.length warnings == 2
+  builtins.length warnings == 3
 ) "playbook.workarounds warned ${builtins.toJSON warnings}";
 assert lib.assertMsg (
   says "Workaround `due` (modules/demo.nix, scripts/demo.py) passed its review date 2026-12-05"
   && says "is no longer needed"
   && says "Remove it: delete the pin in demo.nix."
   && says "Without it: it breaks."
+  && says "drive the need `photos` (Photos taken on a phone appear in the library.) to record that its user still has it"
+  && says "keeps the need `nobody-declared-this`, which no `playbook.needs` entry declares"
+  && says "drive the scenario that broke"
 ) "playbook.workarounds warned ${builtins.toJSON warnings}";
 assert value == 42;
 assert lib.assertMsg (

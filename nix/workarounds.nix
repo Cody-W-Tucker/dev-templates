@@ -24,8 +24,17 @@ let
     builtins.foldl' (acc: file: if builtins.elem file acc then acc else acc ++ [ file ]) [ ] all;
 
   messages =
-    name: w: where:
+    needs: name: w: where:
     let
+      kept = w.keeps or null;
+      need = needs.${kept} or null;
+      drive =
+        if kept == null then
+          "drive the scenario that broke to record that it no longer does"
+        else
+          "drive the need `${kept}`${
+            if need == null then "" else " (${sentence need.experience})"
+          } to record that its user still has it";
       head = "Workaround `${name}`" + (if where == [ ] then "" else " (${joined where})");
       broke = if (w.breaks or null) == null then "" else " Without it: ${sentence w.breaks}";
       context = "${broke} Reason: ${sentence w.reason} Upstream: ${w.upstream}";
@@ -34,25 +43,30 @@ let
           "revert the change it makes in ${if where == [ ] then "its files" else joined where}"
         else
           w.undo;
-      steps = "${sentence undo} Then delete its `${name}` entry and drive the scenario that broke to record that it no longer does.";
+      steps = "${sentence undo} Then delete its `${name}` entry and ${drive}.";
     in
     {
       obsolete = "${head} is no longer needed: its obsolete check is true. Remove it: ${steps}${context}";
       due = "${head} passed its review date ${w.reviewBy}. Check upstream. If it is fixed, remove it: ${steps} If not, set a new reviewBy and add what you learned to its reason.${context}";
       fixed = "${head} no longer reproduces its breakage, so upstream fixed it. Remove it: ${steps}${context}";
+      undeclared = "${head} keeps the need `${kept}`, which no `playbook.needs` entry declares. Declare it beside the code that serves it, with the experience its user relies on, or name the need it does keep.";
     };
 
   review =
-    today: name: w: where:
+    needs: today: name: w: where:
     let
-      say = messages name w where;
+      say = messages needs name w where;
+      kept = w.keeps or null;
     in
-    if w.obsolete or false then
-      [ say.obsolete ]
-    else if due today w.reviewBy then
-      [ say.due ]
-    else
-      [ ];
+    (
+      if w.obsolete or false then
+        [ say.obsolete ]
+      else if due today w.reviewBy then
+        [ say.due ]
+      else
+        [ ]
+    )
+    ++ (if needs != null && kept != null && !(needs ? ${kept}) then [ say.undeclared ] else [ ]);
 
   entryOptions =
     lib:
@@ -85,7 +99,7 @@ let
               breaks = mkOption {
                 type = types.nullOr types.str;
                 default = null;
-                description = "What a person or a consumer sees go wrong without the workaround, in their terms. It is what the probe reproduces and what the scenario after removal drives.";
+                description = "What a person or a consumer sees go wrong without the workaround, in their terms. It is what the probe reproduces and what the removal steps drive: the need it `keeps`, or the scenario that broke when it keeps none.";
               };
               undo = mkOption {
                 type = types.nullOr types.str;
@@ -96,6 +110,11 @@ let
                 type = types.listOf (types.either types.path types.str);
                 default = [ ];
                 description = "Files the workaround changes besides the one that declares the entry, such as a script or a source file in another language; repository paths or Nix paths.";
+              };
+              keeps = mkOption {
+                type = types.nullOr types.str;
+                default = null;
+                description = "The `playbook.needs` entry this workaround keeps met. Its removal steps drive that need's experience instead of a scenario nobody named.";
               };
               probe = mkOption {
                 type = types.nullOr types.package;
@@ -114,12 +133,12 @@ let
     };
 
   probeCheck =
-    pkgs: name: w: where:
+    pkgs: needs: name: w: where:
     pkgs.runCommandLocal "workaround-${name}" { } ''
       bash ${./workaround-probe.sh} ${
         pkgs.lib.escapeShellArgs [
           name
-          (messages name w where).fixed
+          (messages needs name w where).fixed
           (if w.probe ? meta.mainProgram then pkgs.lib.getExe w.probe else toString w.probe)
         ]
       }
@@ -143,6 +162,8 @@ let
       ) { } options.playbook.workarounds.definitionsWithLocations;
     in
     {
+      imports = [ ./needs.nix ];
+
       options.playbook = entryOptions lib // {
         workaroundSites = lib.mkOption {
           type = lib.types.attrsOf (lib.types.listOf lib.types.str);
@@ -158,7 +179,8 @@ let
 
       config.warnings = lib.concatLists (
         lib.mapAttrsToList (
-          name: w: review config.playbook.today name w config.playbook.workaroundSites.${name}
+          name: w:
+          review config.playbook.needs config.playbook.today name w config.playbook.workaroundSites.${name}
         ) config.playbook.workarounds
       );
     };
@@ -169,26 +191,29 @@ let
       today,
       ...
     }@w:
-    value: builtins.foldl' (v: message: warn message v) value (review today name w (sites w [ ]));
+    value: builtins.foldl' (v: message: warn message v) value (review null today name w (sites w [ ]));
 
   workaroundChecks =
     {
       pkgs,
       today,
       workarounds,
+      needs ? { },
     }:
     let
       inherit (pkgs) lib;
-      declared =
+      evaluated =
         (lib.evalModules {
           modules = [
+            ./needs.nix
             { options.playbook = entryOptions lib; }
-            { playbook = { inherit today workarounds; }; }
+            { playbook = { inherit today workarounds needs; }; }
           ];
-        }).config.playbook.workarounds;
+        }).config.playbook;
+      declared = evaluated.workarounds;
       where = lib.mapAttrs (_: w: sites w [ ]) declared;
       warnings = lib.concatLists (
-        lib.mapAttrsToList (name: w: review today name w where.${name}) declared
+        lib.mapAttrsToList (name: w: review evaluated.needs today name w where.${name}) declared
       );
     in
     {
@@ -201,7 +226,8 @@ let
       ) warnings;
     }
     // lib.mapAttrs' (
-      name: w: lib.nameValuePair "workaround-${name}" (probeCheck pkgs name w where.${name})
+      name: w:
+      lib.nameValuePair "workaround-${name}" (probeCheck pkgs evaluated.needs name w where.${name})
     ) (lib.filterAttrs (_: w: w.probe != null) declared);
 
   workaroundProbes =
@@ -228,7 +254,7 @@ let
             playbook:
             builtins.mapAttrs (name: w: {
               inherit (w) probe;
-              check = probeCheck pkgs name w (playbook.workaroundSites.${name} or [ ]);
+              check = probeCheck pkgs (playbook.needs or { }) name w (playbook.workaroundSites.${name} or [ ]);
             }) (playbook.workarounds or { });
         in
         [ (scoped (config.playbook or { })) ]

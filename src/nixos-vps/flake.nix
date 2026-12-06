@@ -151,6 +151,9 @@
               vps-tunnel
               inputs.playbook.packages.${system}.playbook-lint
               inputs.playbook.packages.${system}.playbook-lsp
+              inputs.playbook.packages.${system}.playbook-roots
+              deadnix
+              nix-tree
             ];
 
             shellHook = ''

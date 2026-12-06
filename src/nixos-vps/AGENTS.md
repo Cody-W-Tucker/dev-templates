@@ -22,6 +22,14 @@ This project started from the playbook `nixos-vps` template: NixOS servers on a 
 - `nix flake check` also builds every host, so a module's assertions refuse a server that would lock its admin out.
 - A temporary workaround, such as a version pin, a patch awaiting upstream, a permitted insecure package or a temporary `mkForce`, declares `playbook.workarounds.<name>` beside it with its `reason`, `upstream` link, `reviewBy` date, `breaks` text and, where its consumer shows one, an `obsolete` predicate, plus a `probe` where the breakage reproduces in a build sandbox; every build then warns when it is due or no longer needed.
 
+## Map and needs
+
+The code is the map: evaluation shows what each host turns on, `nix why-depends` and `nix-tree` show why one package pulls in another, and `deadnix` lists unused bindings.
+A root is what the modules turn on that nothing on the server uses because its user is outside it: a service a browser reaches, a package the admin runs, a container another machine calls.
+`playbook-roots` lists every host's roots that no `playbook.needs` entry explains, and the turn check reports the ones a change adds.
+Declare `playbook.needs.<name> = { experience = "What its user sees, hears or does."; servedBy = [ "services.nginx" ]; };` beside the module that serves it, only where someone relies on it and the reason is not obvious.
+Verify drives a need's experience when a change touches what serves it, and a workaround that protects one names it in `keeps`.
+
 ## Secrets
 
 Secret values live only in `secrets/<name>.yaml`; Nix names them with `sops.secrets.<key>` and reads them from `config.sops.secrets.<key>.path` at runtime.

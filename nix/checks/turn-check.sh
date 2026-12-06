@@ -19,7 +19,30 @@ args="\$*"
 case "\$args" in
   *"--apply builtins.attrNames"*)
     [ "\${TURN_TEST_MODE-}" != plain ] || { echo "error: no nixosConfigurations" >&2; exit 1; }
-    echo '["good","bad"]'
+    if [ "\${TURN_TEST_MODE-}" = roots ]; then echo '["good","newhost"]'; else echo '["good","bad"]'; fi
+    ;;
+  *"flake metadata"*)
+    echo '{"path":"/nix/store/00000000000000000000000000000000-source"}'
+    ;;
+  *'nixosConfigurations."good" --apply'*)
+    case "\$args" in
+      *"git+file://"*"?rev="*)
+        echo '{"roots":1,"unserved":[],"lost":[],"names":["services.old"]}'
+        ;;
+      *)
+        echo '{"roots":2,"unserved":[{"root":"services.old","at":["host.nix"]},{"root":"services.new","at":["modules/new.nix"]}],"lost":[{"need":"remote","missing":"services.gone"}],"names":["services.old","services.new"]}'
+        ;;
+    esac
+    ;;
+  *'nixosConfigurations."newhost" --apply'*)
+    case "\$args" in
+      *"git+file://"*"?rev="*)
+        exit 1
+        ;;
+      *)
+        echo '{"roots":1,"unserved":[{"root":"services.fresh","at":["hosts/new.nix"]}],"lost":[],"names":["services.fresh"]}'
+        ;;
+    esac
     ;;
   *drvPath*)
     echo "\$args" >>"\$TURN_TEST_RUNS"
@@ -29,6 +52,7 @@ case "\$args" in
         echo /nix/store/base
         ;;
       *'"good"'*)
+        [ "\${TURN_TEST_MODE-}" != roots ] || { echo /nix/store/good; exit 0; }
         echo "evaluation warning: old warning" >&2
         echo "evaluation warning: new warning" >&2
         echo /nix/store/good
@@ -90,3 +114,12 @@ out=$(TURN_TEST_MODE=plain "$with_failure") || status=$?
 [ "$status" -eq 1 ] || fail "a failing step should fail the turn"
 grep -q "step found a problem" <<<"$out" || fail "the failing step's report should be printed: $out"
 grep -q "routing changed" <<<"$out" || fail "every step should run: $out"
+
+status=0
+out=$(TURN_TEST_MODE=roots "$check") || status=$?
+[ "$status" -eq 0 ] || fail "roots no need explains are a report, not a failure (status $status): $out"
+grep -q "Roots this change adds that no need explains" <<<"$out" || fail "new roots should be reported: $out"
+grep -q "good: services.new (modules/new.nix)" <<<"$out" || fail "the new root and where it is declared should be named: $out"
+if grep -q "services.old" <<<"$out"; then fail "a root the base already had is not new: $out"; fi
+grep -q 'good: `remote` named services.gone' <<<"$out" || fail "a need that lost its root should be reported: $out"
+grep -q "newhost: services.fresh (hosts/new.nix)" <<<"$out" || fail "a brand-new host's roots should be reported: $out"

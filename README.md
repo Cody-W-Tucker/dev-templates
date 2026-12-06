@@ -56,7 +56,20 @@ A NixOS or Home Manager configuration imports `nixosModules.workarounds` or `hom
 }
 ```
 
-Every build warns once a workaround is obsolete or its review date has passed. Where the breakage reproduces in a build sandbox, the entry also carries a `probe`, the program that reproduces it, and the flake merges `lib.workaroundProbes` into its checks, so `nix flake check` fails once upstream fixes it. Each entry also carries `undo`, the exact removal edit, and `files`, the other files it changes, and every warning repeats them with what breaks and the steps to remove it. In a flake without the module system, in any language, declare entries in a root `workarounds.nix` and merge `lib.workaroundChecks { pkgs; today; workarounds; }` into `checks`. `lib.workaround { name; reason; upstream; reviewBy; today; breaks ? null; undo ? null; files ? [ ]; obsolete ? false } value` returns a single `value` with the same warnings. [`nixos-vps`](./src/nixos-vps/) uses the module. The `playbook-workarounds` skill tells an agent what needs an entry, what `breaks` must say, and how to write a predicate that observes what the consumer actually uses.
+Every build warns once a workaround is obsolete or its review date has passed. Where the breakage reproduces in a build sandbox, the entry also carries a `probe`, the program that reproduces it, and the flake merges `lib.workaroundProbes` into its checks, so `nix flake check` fails once upstream fixes it. Each entry also carries `undo`, the exact removal edit, and `files`, the other files it changes, and every warning repeats them with what breaks and the steps to remove it. An entry that protects a need names it in `keeps`, and its removal steps drive that need's experience. In a flake without the module system, in any language, declare entries in a root `workarounds.nix` and merge `lib.workaroundChecks { pkgs; today; workarounds; needs; }` into `checks`. `lib.workaround { name; reason; upstream; reviewBy; today; breaks ? null; undo ? null; files ? [ ]; obsolete ? false } value` returns a single `value` with the same warnings. [`nixos-vps`](./src/nixos-vps/) uses the module. The `playbook-workarounds` skill tells an agent what needs an entry, what `breaks` must say, and how to write a predicate that observes what the consumer actually uses.
+
+### Needs
+
+The code is the map: each template's dev shell carries its language's dependency and dead-code tools, such as `deadnix` and `nix-tree` for Nix, `vulture` and `pydeps` for Python, `deadcode` for Go and `knip` for JavaScript. They stop at a root, something nothing in the project uses because its user is outside it, and the reason a root is there usually lives only in someone's memory. A need records it where it is not obvious: the experience someone relies on, and the roots that serve it.
+
+```nix
+playbook.needs.phone-photo-backup = {
+  experience = "Photos taken on a phone appear in the library within a minute.";
+  servedBy = [ "services.immich" ];
+};
+```
+
+`nixosModules.needs` and `homeManagerModules.needs` declare the option, and the workarounds module brings it along; outside the module system, a root `needs.nix` holds the same entries. `playbook-roots` lists every root no need explains: every host's and Home Manager user's services, programs, units, containers and packages from evaluation, and in code what the dead-code tool reports for Python, Go and JavaScript (other languages' map tools are run by hand). The turn check reports the roots a change adds and the needs it leaves without a root; it is a report for the person and never fails the turn. `playbook-verify` drives a need's experience when a change touches what serves it.
 
 ### Pull requests
 

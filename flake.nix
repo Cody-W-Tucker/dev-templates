@@ -48,8 +48,12 @@
       homeManagerModules = {
         default = import ./nix/home-manager { packages = output "packages"; };
         workarounds = workarounds.module;
+        needs = ./nix/needs.nix;
       };
-      nixosModules.workarounds = workarounds.module;
+      nixosModules = {
+        workarounds = workarounds.module;
+        needs = ./nix/needs.nix;
+      };
       lib = {
         inherit (workarounds) workaround workaroundChecks workaroundProbes;
         turnCheck = import ./nix/turn-check.nix { packages = output "packages"; };
