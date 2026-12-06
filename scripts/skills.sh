@@ -11,6 +11,9 @@ for target in .agents/skills .claude/skills; do
   find "$root/$target" -maxdepth 1 -type l -name 'playbook-*' -delete
   for skill in "${skills[@]}"; do
     name=$(basename "$skill")
+    if [ -n "${HOME-}" ] && [ "$(readlink -f "$HOME/$target/$name/SKILL.md" 2>/dev/null)" = "$(readlink -f "${skill%/}/SKILL.md")" ]; then
+      continue
+    fi
     if [ -e "$root/$target/$name" ]; then
       echo "playbook-skills: $target/$name is not a playbook link. Remove it so the skill matches the locked playbook version." >&2
       exit 1
