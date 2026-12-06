@@ -13,7 +13,7 @@ List every test file and suite in a ledger in the change's description, each wit
 
 - **`deleted`:** the default. It restates the code, pins a fragment, or guards a regression that was already fixed; the fix and the scenario that proved it are the record.
 - **`scenario`:** what it meant to protect is something a user meets. Name the scenario that drives it, in a virtual machine, a browser or a sample run of real inputs, add it with `playbook-verify` if the project has none, and delete the test.
-- **`probe`:** it reproduces a breakage upstream that a workaround covers. Move it to that workaround's `probe` (see `playbook-workarounds`), so it fails the day upstream fixes it and the workaround can go.
+- **`probe`:** it reproduces a breakage upstream that a workaround covers. Make it that workaround's `probe`, the program that exits 0 while the breakage reproduces and 1 once it does not (see `playbook-workarounds`), so it fails the day upstream fixes it and the workaround can go.
 
 Nothing else stays.
 A test you are unsure about is `deleted`: if what it guarded matters, a scenario will show it breaking.

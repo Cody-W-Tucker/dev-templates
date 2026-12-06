@@ -45,49 +45,61 @@ warnings() {
   grep -E '^(evaluation )?warning:' | grep -v 'Git tree .* is dirty' | sort -u || true
 }
 
-evaluate_host() {
-  nix eval --option warn-dirty false --raw "$1#nixosConfigurations.\"$2\".config.system.build.toplevel.drvPath" >/dev/null
+evaluate() {
+  nix eval --option warn-dirty false --raw "$1#$2" >/dev/null
 }
 
-check_hosts() {
-  local base baseref hosts host state work baseline fresh
+targets() {
+  local system
+  nix eval --option warn-dirty false --json "$root#nixosConfigurations" --apply builtins.attrNames 2>/dev/null |
+    jq -r '.[] | "\(.)\tnixosConfigurations.\"\(.)\".config.system.build.toplevel.drvPath"' || true
+  system=$(nix eval --raw --impure --expr builtins.currentSystem 2>/dev/null) || return 0
+  if [ "$(nix eval --option warn-dirty false --json "$root#checks.$system" --apply 'c: c ? workarounds' 2>/dev/null)" = true ]; then
+    printf 'the workarounds check\tchecks.%s.workarounds.drvPath\n' "$system"
+  fi
+}
+
+check_evaluations() {
+  local base baseref list label attr key state work baseline fresh
   base=$(upstream_base) || return 0
   [ -n "$(git diff "$base" --name-only -- '*.nix' flake.lock)" ] || return 0
-  hosts=$(nix eval --option warn-dirty false --json "$root#nixosConfigurations" --apply builtins.attrNames 2>/dev/null | jq -r '.[]') || return 0
-  [ -n "$hosts" ] || return 0
+  list=$(targets)
+  [ -n "$list" ] || return 0
 
   baseref="git+file://$root?rev=$base"
   state=${XDG_STATE_HOME:-$HOME/.local/state}/playbook/hosts/$(printf '%s' "$root" | sha256sum | cut -c1-16)
   mkdir -p "$state"
   work=$(mktemp -d)
 
-  for host in $hosts; do
-    { evaluate_host "$root" "$host" 2>"$work/$host.err" || touch "$work/$host.failed"; } &
-    if [ ! -e "$state/warnings-$base-$host" ]; then
-      { evaluate_host "$baseref" "$host" 2>&1 | clean | warnings >"$state/warnings-$base-$host.tmp" &&
-        mv "$state/warnings-$base-$host.tmp" "$state/warnings-$base-$host"; } &
+  while IFS=$'\t' read -r label attr; do
+    key=$(printf '%s' "$attr" | sha256sum | cut -c1-16)
+    { evaluate "$root" "$attr" 2>"$work/$key.err" || touch "$work/$key.failed"; } &
+    if [ ! -e "$state/warnings-$base-$key" ]; then
+      { evaluate "$baseref" "$attr" 2>&1 | clean | warnings >"$state/warnings-$base-$key.tmp" &&
+        mv "$state/warnings-$base-$key.tmp" "$state/warnings-$base-$key"; } &
     fi
-  done
+  done <<<"$list"
   wait
 
-  for host in $hosts; do
-    if [ -e "$work/$host.failed" ]; then
-      section "$host no longer evaluates:"
-      clean <"$work/$host.err" | last_error | sed 's/^/  /'
+  while IFS=$'\t' read -r label attr; do
+    key=$(printf '%s' "$attr" | sha256sum | cut -c1-16)
+    if [ -e "$work/$key.failed" ]; then
+      section "$label no longer evaluates:"
+      clean <"$work/$key.err" | last_error | sed 's/^/  /'
       continue
     fi
-    baseline=$state/warnings-$base-$host
+    baseline=$state/warnings-$base-$key
     [ -e "$baseline" ] || baseline=/dev/null
-    fresh=$(clean <"$work/$host.err" | warnings | comm -13 "$baseline" -)
+    fresh=$(clean <"$work/$key.err" | warnings | comm -13 "$baseline" -)
     if [ -n "$fresh" ]; then
-      section "New evaluation warnings on $host since $(git rev-parse --short "$base"):"
+      section "New evaluation warnings on $label since $(git rev-parse --short "$base"):"
       printf '%s\n' "$fresh" | sed 's/^/  /'
     fi
-  done
+  done <<<"$list"
   rm -rf "$work"
 }
 
 if [ -f flake.nix ]; then
-  check_hosts
+  check_evaluations
 fi
 exit "$status"

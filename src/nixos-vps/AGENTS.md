@@ -45,3 +45,5 @@ Record a decision the project must keep in `docs/decisions.md`, one entry per de
 A change is done when `nix flake check` passes and every changed host builds.
 The project keeps no test suite; a change is tried once on the real server after the person deploys it.
 Deploying with `vps-deploy` changes a live server, so it waits for the person.
+
+Temporary workarounds are declared beside the code with `playbook.workarounds`, each with a reason, upstream, reviewBy, breaks, undo and files; `nix flake check` and the turn check warn with the removal steps once one is obsolete, past its review date or its probe stops reproducing.

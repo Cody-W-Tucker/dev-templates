@@ -89,6 +89,7 @@
             touch $out
           '';
         }
+        // inputs.playbook.lib.workaroundProbes self.nixosConfigurations
         // lib.mapAttrs' (name: host: lib.nameValuePair "host-${name}" host.config.system.build.toplevel) (
           lib.filterAttrs (_: host: host.pkgs.stdenv.hostPlatform.system == system) self.nixosConfigurations
         )

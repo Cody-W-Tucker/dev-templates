@@ -1,7 +1,13 @@
 {
   description = "A Nix-flake-based Python development environment";
 
-  inputs.nixpkgs.url = "https://flakehub.com/f/NixOS/nixpkgs/0.1"; # unstable Nixpkgs
+  inputs = {
+    nixpkgs.url = "https://flakehub.com/f/NixOS/nixpkgs/0.1";
+    playbook = {
+      url = "github:Cody-W-Tucker/dev-templates";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+  };
 
   outputs =
     { self, ... }@inputs:
@@ -16,29 +22,40 @@
         inputs.nixpkgs.lib.genAttrs supportedSystems (
           system:
           f {
+            inherit system;
             pkgs = import inputs.nixpkgs { inherit system; };
           }
         );
 
-      /*
-        Change this value ({major}.{min}) to
-        update the Python virtual-environment
-        version. When you do this, make sure
-        to delete the `.venv` directory to
-        have the hook rebuild it for the new
-        version, since it won't overwrite an
-        existing one. After this, reload the
-        development shell to rebuild it.
-        You'll see a warning asking you to
-        do this when version mismatches are
-        present. For safety, removal should
-        be a manual step, even if trivial.
-      */
       version = "3.13";
     in
     {
+      packages = forEachSupportedSystem (
+        { system, ... }:
+        {
+          turn-check = inputs.playbook.packages.${system}.playbook-turn-check;
+          skills = inputs.playbook.packages.${system}.playbook-skills;
+        }
+      );
+
+      checks = forEachSupportedSystem (
+        { pkgs, system }:
+        {
+          playbook = pkgs.runCommandLocal "playbook-lint" { } ''
+            cd ${self}
+            ${inputs.playbook.packages.${system}.playbook-lint}/bin/playbook-lint
+            touch $out
+          '';
+        }
+        // inputs.playbook.lib.workaroundChecks {
+          inherit pkgs;
+          today = self.lastModifiedDate;
+          workarounds = import ./workarounds.nix { inherit pkgs; };
+        }
+      );
+
       devShells = forEachSupportedSystem (
-        { pkgs }:
+        { pkgs, system }:
         let
           concatMajorMinor =
             v:
@@ -55,6 +72,8 @@
             venvDir = ".venv";
 
             postShellHook = ''
+              ${inputs.playbook.packages.${system}.playbook-skills}/bin/playbook-skills
+              ${inputs.playbook.packages.${system}.playbook-rules}/bin/playbook-rules init bash nix
               venvVersionWarn() {
               	local venvVersion
               	venvVersion="$("$venvDir/bin/python" -c 'import platform; print(platform.python_version())')"
@@ -71,19 +90,12 @@
             '';
 
             packages = with python.pkgs; [
+              inputs.playbook.packages.${system}.playbook-lint
+              inputs.playbook.packages.${system}.playbook-lsp
+
               venvShellHook
               pip
 
-              # Add whatever else you'd like here.
-              # pkgs.basedpyright
-
-              # pkgs.black
-              # or
-              # python.pkgs.black
-
-              # pkgs.ruff
-              # or
-              # python.pkgs.ruff
             ];
           };
         }

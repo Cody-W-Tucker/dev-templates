@@ -1,13 +1,19 @@
 {
   description = "A Nix-flake-based Go development environment";
 
-  inputs.nixpkgs.url = "https://flakehub.com/f/NixOS/nixpkgs/0.1"; # unstable Nixpkgs
+  inputs = {
+    nixpkgs.url = "https://flakehub.com/f/NixOS/nixpkgs/0.1";
+    playbook = {
+      url = "github:Cody-W-Tucker/dev-templates";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+  };
 
   outputs =
     { self, ... }@inputs:
 
     let
-      goVersion = 26; # Change this to update the whole stack
+      goVersion = 26;
 
       supportedSystems = [
         "x86_64-linux"
@@ -18,6 +24,7 @@
         inputs.nixpkgs.lib.genAttrs supportedSystems (
           system:
           f {
+            inherit system;
             pkgs = import inputs.nixpkgs {
               inherit system;
               overlays = [ inputs.self.overlays.default ];
@@ -30,18 +37,47 @@
         go = final."go_1_${toString goVersion}";
       };
 
+      packages = forEachSupportedSystem (
+        { system, ... }:
+        {
+          turn-check = inputs.playbook.packages.${system}.playbook-turn-check;
+          skills = inputs.playbook.packages.${system}.playbook-skills;
+        }
+      );
+
+      checks = forEachSupportedSystem (
+        { pkgs, system }:
+        {
+          playbook = pkgs.runCommandLocal "playbook-lint" { } ''
+            cd ${self}
+            ${inputs.playbook.packages.${system}.playbook-lint}/bin/playbook-lint
+            touch $out
+          '';
+        }
+        // inputs.playbook.lib.workaroundChecks {
+          inherit pkgs;
+          today = self.lastModifiedDate;
+          workarounds = import ./workarounds.nix { inherit pkgs; };
+        }
+      );
+
       devShells = forEachSupportedSystem (
-        { pkgs }:
+        { pkgs, system }:
         {
           default = pkgs.mkShellNoCC {
+            shellHook = ''
+              ${inputs.playbook.packages.${system}.playbook-skills}/bin/playbook-skills
+              ${inputs.playbook.packages.${system}.playbook-rules}/bin/playbook-rules init bash nix
+            '';
+
             packages = with pkgs; [
-              # go (version is specified by overlay)
+              inputs.playbook.packages.${system}.playbook-lint
+              inputs.playbook.packages.${system}.playbook-lsp
+
               go
 
-              # goimports, godoc, etc.
               gotools
 
-              # https://github.com/golangci/golangci-lint
               golangci-lint
             ];
           };
