@@ -13,6 +13,7 @@
       inherit (nixpkgs) lib;
       playbook = import ./nix/playbook.nix { inherit lib; };
       templates = import ./nix/templates.nix;
+      workarounds = import ./nix/workarounds.nix;
       perSystem = lib.genAttrs supportedSystems (
         system:
         let
@@ -44,6 +45,11 @@
       packages = output "packages";
       checks = output "checks";
       skills = playbook.skills;
-      homeManagerModules.default = import ./nix/home-manager { packages = output "packages"; };
+      homeManagerModules = {
+        default = import ./nix/home-manager { packages = output "packages"; };
+        workarounds = workarounds.module;
+      };
+      nixosModules.workarounds = workarounds.module;
+      lib = { inherit (workarounds) workaround; };
     };
 }
