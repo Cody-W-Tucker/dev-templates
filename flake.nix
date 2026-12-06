@@ -50,6 +50,9 @@
         workarounds = workarounds.module;
       };
       nixosModules.workarounds = workarounds.module;
-      lib = { inherit (workarounds) workaround; };
+      lib = {
+        inherit (workarounds) workaround;
+        turnCheck = import ./nix/turn-check.nix { packages = output "packages"; };
+      };
     };
 }

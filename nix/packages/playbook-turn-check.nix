@@ -6,9 +6,13 @@
 }:
 script {
   name = "playbook-turn-check";
-  runtimeInputs = [
-    pkgs.coreutils
-    pkgs.git
+  runtimeInputs = with pkgs; [
+    coreutils
+    gawk
+    git
+    gnugrep
+    gnused
+    jq
     playbook-lint
   ];
   files = [ ../../scripts/turn-check.sh ];

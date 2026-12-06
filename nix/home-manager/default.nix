@@ -10,6 +10,7 @@ let
   cfg = config.programs.playbook;
   harness = packages.${pkgs.stdenv.hostPlatform.system}.playbook-harness;
   bin = lib.getExe harness;
+  agentShell = lib.getExe packages.${pkgs.stdenv.hostPlatform.system}.playbook-agent-shell;
   languages = {
     nix = "nix";
     sh = "shellscript";
@@ -76,6 +77,7 @@ in
   options.programs.playbook = {
     enable = lib.mkEnableOption "the playbook in every coding agent harness: the project's end-of-turn check and its ast-grep rules as language server diagnostics";
     grok = lib.mkEnableOption "the language server in Grok, which Home Manager has no module to detect";
+    shell = lib.mkEnableOption "the agent shell in Claude Code, OpenCode and Pi: each command runs in the project's allowed .envrc, or else its flake's default dev shell, so the project's dev shell is the agent's runtime";
   };
 
   config = lib.mkIf cfg.enable (
@@ -83,7 +85,10 @@ in
       { home.packages = [ harness ]; }
       (lib.optionalAttrs (has "claude-code") {
         programs.claude-code = lib.mkIf (enabled "claude-code") {
-          settings.hooks = stopHook "claude";
+          settings = {
+            hooks = stopHook "claude";
+            env = lib.mkIf cfg.shell { CLAUDE_CODE_SHELL = agentShell; };
+          };
           plugins.playbook = claudePlugin;
         };
       })
@@ -94,16 +99,22 @@ in
       })
       (lib.optionalAttrs (has "opencode") (
         lib.mkIf (enabled "opencode") {
-          programs.opencode.settings.lsp.playbook = {
-            command = [ server.command ] ++ server.args;
-            extensions = lib.attrNames extensionToLanguage;
+          programs.opencode.settings = {
+            lsp.playbook = {
+              command = [ server.command ] ++ server.args;
+              extensions = lib.attrNames extensionToLanguage;
+            };
+            shell = lib.mkIf cfg.shell agentShell;
           };
           xdg.configFile."opencode/plugins/playbook.js".source = plugin ./opencode.js;
         }
       ))
       (lib.optionalAttrs (has "pi-coding-agent") (
         lib.mkIf (enabled "pi-coding-agent") {
-          programs.pi-coding-agent.settings.packages = [ "npm:pi-lsp@0.1.8" ];
+          programs.pi-coding-agent.settings = {
+            packages = [ "npm:pi-lsp@0.1.8" ];
+            shellPath = lib.mkIf cfg.shell agentShell;
+          };
           home.file = {
             "${config.programs.pi-coding-agent.configDir}/extensions/playbook.js".source = plugin ./pi.js;
             "${config.programs.pi-coding-agent.configDir}/lsp.json".text = builtins.toJSON {
