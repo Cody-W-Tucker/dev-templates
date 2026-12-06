@@ -20,8 +20,19 @@ nix run "https://flakehub.com/f/Cody-W-Tucker/dev-templates/*" -- new go my-new-
 ## The playbook
 
 These templates are becoming the starter template of the playbook described in [`STRATEGY.md`](./STRATEGY.md): deterministic checks that correct an agent in the moment instead of a growing list of instructions.
-An adopted template's first dev shell copies the starter rules and tests into `checks/`. Commit those files and `checks/sgconfig.yml`; `nix flake check` and the end-of-turn hook then run the project's own rules.
+An adopted template's first dev shell copies the starter rules and tests into `checks/`. Commit those files and `checks/sgconfig.yml`; `nix flake check` and the end-of-turn check then run the project's own rules.
 So far that is [`astro`](./src/astro/) and [`nixos-vps`](./src/nixos-vps/).
+
+The agents hear from those checks through `homeManagerModules.default`, enabled once in the system configuration:
+
+```nix
+{
+  imports = [ inputs.dev-templates.homeManagerModules.default ];
+  programs.playbook.enable = true;
+}
+```
+
+When a turn ends in Claude Code, Codex, OpenCode, Pi or Antigravity, it runs the project's `nix run .#turn-check` and hands the report back to the agent. In Claude Code, OpenCode and Pi (and Grok with `programs.playbook.grok`) it also shows the project's rules as language server diagnostics while the agent edits. A project without a `turn-check` package or rules gets nothing.
 
 ### Pull requests
 

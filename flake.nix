@@ -44,5 +44,6 @@
       packages = output "packages";
       checks = output "checks";
       skills = playbook.skills;
+      homeManagerModules.default = import ./nix/home-manager { packages = output "packages"; };
     };
 }

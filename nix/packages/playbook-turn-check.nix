@@ -7,7 +7,8 @@
 script {
   name = "playbook-turn-check";
   runtimeInputs = [
-    pkgs.jq
+    pkgs.coreutils
+    pkgs.git
     playbook-lint
   ];
   files = [ ../../scripts/turn-check.sh ];

@@ -15,7 +15,8 @@ If you are unsure whether a change fits, read it.
   A package or check declares its inputs and paths and runs a script; bash stays out of Nix strings.
 - `scripts/` holds only what ships inside the playbook tools, one script per tool, with what they share in `scripts/lib/`.
   What only runs this repository, such as a check's script or the `project` command, sits beside its `.nix` file in `nix/`.
-- The root flake packages the tools as `playbook-lint` (scan), `playbook-lsp` (language server) and `playbook-turn-check` (end-of-turn hook).
+- The root flake packages the tools as `playbook-lint` (scan), `playbook-lsp` (language server) and `playbook-turn-check` (end-of-turn check).
+- `homeManagerModules.default` (`nix/home-manager/`) wires every coding agent harness once per system through `playbook-harness`: a project's `turn-check` package runs when an agent turn ends, and its rules reach the agent through the language server while it edits. A project without `turn-check` or rules gets nothing.
 - `playbook-doctor` reports which playbook pieces a project has wired in and how its rule copies compare, and `playbook-fit` which lessons cover its languages; both read `scripts/lib/languages.sh` and `scripts/lib/rules.sh`.
 - `lessons/` holds one JSON record per lesson, with its origin and status; `playbook-lessons` lists and checks them, here and in a project's own `lessons`.
 - `playbook-comments` inventories every comment into a ledger, with the project's own rules loaded the same way, and verifies each comment has an outcome.
@@ -24,7 +25,7 @@ If you are unsure whether a change fits, read it.
   `playbook-bootstrap` wires, fits and clears comments by the guides in its `references`, and `playbook-update` moves a project to a newer version; `playbook-bootstrap/rules` links to `checks/rules` so the lessons travel with it.
   `playbook-report-issue` (bugs) and `playbook-request-feature` (lessons worth spreading) are the skills the working agent may load itself, listed in `modelInvocableSkills` in `nix/playbook.nix`: each offers to file an issue on the playbook and sends only after the person agrees.
   The flake exports them as `skills.<name>` for a harness configuration, and `playbook-skills` links the locked version into a project's `.agents/skills` and `.claude/skills`.
-- A template adopts the playbook by taking this repo as its `playbook` input, adding `playbook-lint` to its `checks`, running `playbook-skills` and `playbook-rules init <languages>` from its dev shell hook, and shipping an `AGENTS.md`, `.no-mistakes.yaml` and `.claude/settings.json`; `src/astro/` is the first.
+- A template adopts the playbook by taking this repo as its `playbook` input, adding `playbook-lint` to its `checks`, running `playbook-skills` and `playbook-rules init <languages>` from its dev shell hook, exposing `playbook-turn-check` as `packages.turn-check`, and shipping an `AGENTS.md` and `.no-mistakes.yaml`; `src/astro/` is the first.
 - The `lint` command in `.no-mistakes.yaml` is the check list for the rules, the skills, the lessons and every adopted path.
 
 ## Repository Overview

@@ -59,31 +59,21 @@ for tool in playbook-lint playbook-lsp playbook-skills playbook-rules; do
   fi
 done
 
-turn_attr=""
-package_names=$(nix eval --json ".#packages.$system" --apply builtins.attrNames 2>/dev/null | jq -r '.[]' || true)
-for name in $package_names; do
-  if [ "$(nix eval --raw ".#packages.$system.$name.name" 2>/dev/null || true)" = "playbook-turn-check" ]; then
-    turn_attr=$name
-    break
-  fi
-done
-if [ -n "$turn_attr" ]; then
-  pass "end of turn: packages.$system.$turn_attr is playbook-turn-check"
+turn_name=$(nix eval --raw ".#packages.$system.turn-check.name" 2>/dev/null || true)
+case "$turn_name" in
+  playbook-turn-check) pass "end of turn: packages.$system.turn-check is playbook-turn-check" ;;
+  "") fail "end of turn" "Expose playbook-turn-check as packages.$system.turn-check, so every harness runs it with nix run .#turn-check when an agent turn ends." ;;
+  *) pass "end of turn: packages.$system.turn-check is this project's own check, $turn_name" ;;
+esac
+
+if command -v playbook-harness >/dev/null 2>&1; then
+  pass "harness: playbook-harness runs .#turn-check when an agent turn ends"
 else
-  fail "end of turn" "Expose playbook-turn-check as a package of this flake, so each harness can run it with nix run when an agent turn ends."
+  fail "harness" "Enable programs.playbook from this flake's homeManagerModules.default in the system configuration, so every coding agent runs .#turn-check at the end of its turn and sees the rules while it edits."
 fi
 
-if [ -n "$turn_attr" ]; then
-  hook="nix run .#$turn_attr"
-  if [ -f .claude/settings.json ] && jq -e --arg hook "$hook" '[.hooks.Stop[]?.hooks[]?.command] | any(. == $hook)' .claude/settings.json >/dev/null 2>&1; then
-    pass "end of turn: Claude Code runs $hook on Stop"
-  else
-    fail "end of turn: Claude Code" "Add a Stop hook to .claude/settings.json whose command is $hook, so the agent hears from the checks before it hands the turn back."
-  fi
-fi
-
-if [ -e opencode.json ] || [ -e opencode.jsonc ] || [ -d .opencode ]; then
-  gap "end of turn: OpenCode" "The playbook ships no end-of-turn wiring for OpenCode yet; report it instead of writing a hook by hand."
+if [ -f .claude/settings.json ] && jq -e '[.hooks.Stop[]?.hooks[]?.command] | any(. == "nix run .#turn-check")' .claude/settings.json >/dev/null 2>&1; then
+  fail "end of turn: Claude Code" "Remove the Stop hook running nix run .#turn-check from .claude/settings.json; playbook-harness already runs it, so the check would run twice."
 fi
 
 if [ -f .no-mistakes.yaml ]; then

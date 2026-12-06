@@ -31,7 +31,7 @@ Pick the strongest mechanism the rule allows, in this order:
 
 1. A structure that makes the mistake impossible, such as a type, a schema or a build step.
 2. A rule in the project's `checks/rules` with a `fix`, when the right form is certain, as in `npm` to `pnpm`: `playbook-lint --fix` rewrites every case, and the end-of-turn report shows the agent the rewrite to make.
-3. A rule in the project's `checks/rules` that reports it, when the fix needs judgment; `playbook-lint`, `playbook-lsp` and the end-of-turn hook run every rule there.
+3. A rule in the project's `checks/rules` that reports it, when the fix needs judgment; `playbook-lint`, `playbook-lsp` and the end-of-turn check run every rule there.
 4. A step in a verification pipeline, when the rule is about whether the change works, not how it is written.
 
 Write the mechanism without tool, product or project names where the lesson allows, so it applies to work that looks nothing like where it was learned.
