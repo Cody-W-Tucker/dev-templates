@@ -11,6 +11,7 @@ show_help() {
   echo "  finish <pr> <sha>     Squash-merge the exact reviewed PR head"
   echo "  pr-workflow <sha>     Print a caller for the pinned shared PR gate"
   echo "  update-workflow <sha> Print a caller for the pinned weekly input update"
+  echo "  docs-workflow <sha>   Print a caller that builds and publishes the docs book"
   echo "  protect [--status|--apply]  Preview, check or install GitHub protection"
   echo ""
   echo "Available templates:"
@@ -45,7 +46,7 @@ case "$1" in
     echo "Created $2 project in $3"
     echo "Run: cd $3 && direnv allow"
     ;;
-  start | ship | finish | pr-workflow | update-workflow | protect)
+  start | ship | finish | pr-workflow | update-workflow | docs-workflow | protect)
     command_name=$1
     shift
     case "${1-}" in

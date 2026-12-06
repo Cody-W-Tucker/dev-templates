@@ -10,6 +10,7 @@ project_usage() {
     finish) echo "Usage: project finish <PR number> <full reviewed head SHA>" ;;
     pr-workflow) echo "Usage: project pr-workflow <full dev-templates commit SHA>" ;;
     update-workflow) echo "Usage: project update-workflow <full dev-templates commit SHA>" ;;
+    docs-workflow) echo "Usage: project docs-workflow <full dev-templates commit SHA>" ;;
     protect) echo "Usage: project protect [--status|--apply]" ;;
   esac
 }
@@ -129,6 +130,31 @@ jobs:
   update:
     name: Update flake inputs
     uses: Cody-W-Tucker/dev-templates/.github/workflows/update-inputs.yml@$1
+EOF
+}
+
+project_docs_workflow() {
+  [ "$#" -eq 1 ] && [[ "$1" =~ ^[0-9a-f]{40}$ ]] ||
+    project_error "$(project_usage docs-workflow)"
+  cat <<EOF
+name: Docs
+on:
+  push:
+    branches: [main]
+    paths: ["docs/**", ".github/workflows/docs.yml"]
+  pull_request:
+    paths: ["docs/**", ".github/workflows/docs.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  docs:
+    name: Docs
+    uses: Cody-W-Tucker/dev-templates/.github/workflows/docs.yml@$1
+    with:
+      publish: \${{ github.event_name != 'pull_request' }}
 EOF
 }
 
