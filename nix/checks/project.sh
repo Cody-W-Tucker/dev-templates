@@ -77,6 +77,20 @@ cmp "$temp/expected" "$PROJECT_TEST_RUN"
 project ship -- "-x marks the spot"
 printf 'axi\nrun\n--intent\n-x marks the spot\n' >"$temp/expected"
 cmp "$temp/expected" "$PROJECT_TEST_RUN"
+rm "$PROJECT_TEST_RUN"
+mkdir "$temp/intent"
+printf '   \n' >"$temp/intent/blank.txt"
+printf 'Ship the thing.\nThe user chose squash merges.\n' >"$temp/intent/intent.txt"
+refuse project ship --intent-file
+refuse project ship --intent-file "$temp/intent/missing.txt"
+refuse project ship --intent-file "$temp/intent/blank.txt"
+refuse project ship --intent-file "$temp/intent/intent.txt" extra
+test ! -e "$PROJECT_TEST_RUN"
+mkdir sub
+(cd sub && project ship --intent-file ../../../../intent/intent.txt)
+rmdir sub
+printf 'axi\nrun\n--intent-file\n%s\n' "$temp/intent/intent.txt" >"$temp/expected"
+cmp "$temp/expected" "$PROJECT_TEST_RUN"
 
 gh() {
   local payload

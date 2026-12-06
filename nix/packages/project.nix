@@ -7,8 +7,10 @@
 script {
   name = "project";
   runtimeInputs = [
+    pkgs.coreutils
     pkgs.gh
     pkgs.git
+    pkgs.gnugrep
     pkgs.jq
     pkgs.nix
   ];
