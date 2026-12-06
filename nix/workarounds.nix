@@ -150,11 +150,39 @@ let
   workaroundProbes =
     configurations:
     let
+      mergeChecks =
+        acc: set:
+        builtins.foldl' (
+          a: name:
+          if builtins.hasAttr name a then
+            if a.${name} == set.${name} then
+              a
+            else
+              throw "workaround probe `${name}` is declared with different probes; give each workaround a unique name per host and user"
+          else
+            a // { ${name} = set.${name}; }
+        ) acc (builtins.attrNames set);
       entries =
         config:
-        builtins.foldl' (acc: user: acc // (user.playbook.workarounds or { })) (config.playbook.workarounds
-          or { }
-        ) (builtins.attrValues (config.home-manager.users or { }));
+        let
+          sets = [ (config.playbook.workarounds or { }) ]
+            ++ map (user: user.playbook.workarounds or { }) (
+              builtins.attrValues (config.home-manager.users or { })
+            );
+        in
+        builtins.foldl' (
+          acc: set:
+          builtins.foldl' (
+            a: name:
+            if builtins.hasAttr name a then
+              if (a.${name}.probe or null) == (set.${name}.probe or null) then
+                a
+              else
+                throw "workaround `${name}` is declared with different probes; give each workaround a unique name per host and user"
+            else
+              a // { ${name} = set.${name}; }
+          ) acc (builtins.attrNames set)
+        ) { } sets;
       probes =
         config:
         let
@@ -167,7 +195,7 @@ let
           }) (builtins.filter (name: declared.${name}.probe != null) (builtins.attrNames declared))
         );
     in
-    builtins.foldl' (acc: host: acc // probes host.config) { } (builtins.attrValues configurations);
+    builtins.foldl' (acc: host: mergeChecks acc (probes host.config)) { } (builtins.attrValues configurations);
 in
 {
   inherit
