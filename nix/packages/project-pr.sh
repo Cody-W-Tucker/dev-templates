@@ -6,7 +6,7 @@ project_error() {
 project_usage() {
   case "$1" in
     start) echo "Usage: project start <branch> [directory]" ;;
-    ship) echo "Usage: project ship [--] '<what the user asked for>'" ;;
+    ship) echo "Usage: project ship [--] '<what the user asked for>' | project ship --intent-file <path>" ;;
     finish) echo "Usage: project finish <PR number> <full reviewed head SHA>" ;;
     pr-workflow) echo "Usage: project pr-workflow <full dev-templates commit SHA>" ;;
     update-workflow) echo "Usage: project update-workflow <full dev-templates commit SHA>" ;;
@@ -42,13 +42,21 @@ project_start() {
 }
 
 project_ship() {
-  if [ "${1-}" = -- ]; then
-    shift
-  elif [[ "${1-}" == -* ]]; then
-    project_error "$(project_usage ship)"
+  local intent root primary changes
+  if [ "${1-}" = --intent-file ]; then
+    [ "$#" -eq 2 ] || project_error "$(project_usage ship)"
+    [ -f "$2" ] && [ -r "$2" ] || project_error "No readable intent file at $2."
+    grep -q '[^[:space:]]' "$2" || project_error "The intent file $2 is empty; write what the user asked for in it."
+    intent=(--intent-file "$(realpath -- "$2")")
+  else
+    if [ "${1-}" = -- ]; then
+      shift
+    elif [[ "${1-}" == -* ]]; then
+      project_error "$(project_usage ship)"
+    fi
+    [ "$#" -eq 1 ] && [[ "$1" =~ [^[:space:]] ]] || project_error "$(project_usage ship)"
+    intent=(--intent "$1")
   fi
-  [ "$#" -eq 1 ] && [[ "$1" =~ [^[:space:]] ]] || project_error "$(project_usage ship)"
-  local root primary changes
   root=$(git rev-parse --show-toplevel)
   primary=$(project_primary)
   [ "$root" != "$primary" ] || project_error "Use project start and work in the separate working copy."
@@ -57,8 +65,12 @@ project_ship() {
   [ -z "$changes" ] || project_error "Commit your work before submitting it."
   command -v no-mistakes >/dev/null || project_error "Install and initialize No Mistakes first."
   cd "$root"
-  printf 'Submitting to No Mistakes with intent: %s\n' "$1" >&2
-  exec no-mistakes axi run --intent "$1"
+  if [ "${intent[0]}" = --intent-file ]; then
+    printf 'Submitting to No Mistakes with the intent in %s\n' "${intent[1]}" >&2
+  else
+    printf 'Submitting to No Mistakes with intent: %s\n' "${intent[1]}" >&2
+  fi
+  exec no-mistakes axi run "${intent[@]}"
 }
 
 project_repo() {

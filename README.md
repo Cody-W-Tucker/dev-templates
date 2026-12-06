@@ -60,7 +60,7 @@ Every build warns once a workaround is obsolete or its review date has passed. W
 
 ### Pull requests
 
-`project start feat/my-change` creates a separate worktree from the latest default branch on `origin`. It leaves your main checkout alone. In the new worktree, commit the change and run `project ship "what the user asked for"`. No Mistakes owns the checks, decision prompts and PR creation; the command doesn't approve anything for you.
+`project start feat/my-change` creates a separate worktree from the latest default branch on `origin`. It leaves your main checkout alone. In the new worktree, commit the change and run `project ship "what the user asked for"`, or `project ship --intent-file <path>` when the intent runs to a paragraph: the request in the user's words plus the decisions made along the way, so the review can tell a choice from a mistake. No Mistakes owns the checks, decision prompts and PR creation; the command doesn't approve anything for you.
 
 After reviewing the pull request, a maintainer can run `project finish <PR-number> <full-reviewed-head-SHA>`. If the PR changes after review, the merge is refused. GitHub deletes the remote branch when automatic branch deletion is enabled. The command removes a matching local worktree only if Git can remove it without forcing; it leaves the local branch intact.
 

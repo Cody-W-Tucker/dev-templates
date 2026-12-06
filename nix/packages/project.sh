@@ -8,6 +8,7 @@ show_help() {
   echo "  new <template> <dir>  Create a new project with the specified template"
   echo "  start <branch> [dir]  Create a worktree from origin's default branch"
   echo "  ship '<what the user asked for>'  Submit committed work to No Mistakes"
+  echo "  ship --intent-file <path>          Submit it with a longer intent written to a file"
   echo "  finish <pr> <sha>     Squash-merge the exact reviewed PR head"
   echo "  pr-workflow <sha>     Print a caller for the pinned shared PR gate"
   echo "  update-workflow <sha> Print a caller for the pinned weekly input update"
