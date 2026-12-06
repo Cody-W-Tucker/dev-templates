@@ -55,3 +55,8 @@ List each deleted test in the change with what now proves it, so the reviewer se
 Break the project on purpose in a way its user would notice, and confirm the check fails with a message that leads to the cause.
 Restore it and confirm the check passes.
 Report the check, the command that runs it, what it drives, and what it cannot see.
+
+## References
+
+Read [NixOS verification](./references/nixos.md) for merged-option evidence, closure audits, and VM labs.
+Read [Nix packaging](./references/nix-packaging.md) to prove package builds and behavior before validating consumers.
