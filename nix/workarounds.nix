@@ -165,10 +165,12 @@ let
       entries =
         config:
         let
-          sets = [ (config.playbook.workarounds or { }) ]
-            ++ map (user: user.playbook.workarounds or { }) (
-              builtins.attrValues (config.home-manager.users or { })
-            );
+          sets = [
+            (config.playbook.workarounds or { })
+          ]
+          ++ map (user: user.playbook.workarounds or { }) (
+            builtins.attrValues (config.home-manager.users or { })
+          );
         in
         builtins.foldl' (
           acc: set:
@@ -195,7 +197,9 @@ let
           }) (builtins.filter (name: declared.${name}.probe != null) (builtins.attrNames declared))
         );
     in
-    builtins.foldl' (acc: host: mergeChecks acc (probes host.config)) { } (builtins.attrValues configurations);
+    builtins.foldl' (acc: host: mergeChecks acc (probes host.config)) { } (
+      builtins.attrValues configurations
+    );
 in
 {
   inherit
