@@ -111,7 +111,7 @@ check_evaluations() {
 }
 
 check_roots() {
-  local base baseref hosts host key state work fresh lost
+  local base baseref hosts host key base_json state work fresh lost
   base=$(upstream_base) || return 0
   [ -n "$(git diff "$base" --name-only -- '*.nix' flake.lock)" ] || return 0
   hosts=$(flake_hosts "$root")
@@ -137,13 +137,19 @@ check_roots() {
   done <<<"$hosts"
   wait
 
+  printf '{"roots":0,"unserved":[],"lost":[],"names":[]}' >"$work/empty.json"
   while IFS= read -r host; do
     key=$(printf '%s' "$host" | sha256sum | cut -c1-16)
-    [ -s "$work/$key.json" ] && [ -s "$state/$base-$key.json" ] || continue
-    awk -F '\t' -v host="$host" 'FILENAME == ARGV[1] { seen[$1] = 1; next } !($1 in seen) { printf "  %s: %s (%s)\n", host, $1, $2 }' \
-      <(unserved_roots <"$state/$base-$key.json") <(unserved_roots <"$work/$key.json") >>"$work/fresh"
+    [ -s "$work/$key.json" ] || continue
+    base_json="$state/$base-$key.json"
+    [ -s "$base_json" ] || base_json="$work/empty.json"
+    comm -13 <(all_roots <"$base_json" | sort -u) <(all_roots <"$work/$key.json" | sort -u) >"$work/$key.added" || true
+    if [ -s "$work/$key.added" ]; then
+      awk -F '\t' -v host="$host" 'FILENAME == ARGV[1] { added[$1] = 1; next } ($1 in added) { printf "  %s: %s (%s)\n", host, $1, $2 }' \
+        "$work/$key.added" <(unserved_roots <"$work/$key.json") >>"$work/fresh"
+    fi
     awk -F '\t' -v host="$host" 'FILENAME == ARGV[1] { seen[$0] = 1; next } !($0 in seen) { printf "  %s: `%s` named %s\n", host, $1, $2 }' \
-      <(lost_needs <"$state/$base-$key.json") <(lost_needs <"$work/$key.json") >>"$work/lost"
+      <(lost_needs <"$base_json") <(lost_needs <"$work/$key.json") >>"$work/lost"
   done <<<"$hosts"
   fresh=$(cat "$work/fresh" 2>/dev/null || true)
   lost=$(cat "$work/lost" 2>/dev/null || true)

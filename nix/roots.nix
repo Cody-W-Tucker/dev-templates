@@ -96,6 +96,9 @@ let
     ++ enabled "programs" options.programs config.programs
     ++ enabled "virtualisation" options.virtualisation config.virtualisation
     ++ named "systemd.services" options.systemd.services
+    ++ named "systemd.timers" options.systemd.timers
+    ++ named "systemd.user.services" options.systemd.user.services
+    ++ named "systemd.user.timers" options.systemd.user.timers
     ++ named "virtualisation.oci-containers.containers" (
       options.virtualisation.oci-containers.containers or { }
     )
@@ -115,6 +118,7 @@ let
         enabled "${path}.services" options.services config.services
         ++ enabled "${path}.programs" options.programs config.programs
         ++ named "${path}.systemd.user.services" options.systemd.user.services
+        ++ named "${path}.systemd.user.timers" options.systemd.user.timers
         ++ packages "${path}.home.packages" options.home.packages
       )
     ) users
@@ -142,6 +146,7 @@ let
 in
 {
   roots = builtins.length roots;
+  names = names;
   unserved = builtins.filter (r: !builtins.elem r.root served) roots;
   lost = lib.concatMap (
     n:

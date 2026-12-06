@@ -92,7 +92,7 @@ code() {
   names=$(mktemp)
   served >"$names"
 
-  files=$(git ls-files '*.py')
+  files=$(git ls-files '*.py' 2>/dev/null || true)
   if [ -n "$files" ]; then
     if command -v vulture >/dev/null; then
       report_code Python vulture "$(xargs vulture --min-confidence 60 <<<"$files" 2>/dev/null || true)" "$names"
@@ -101,7 +101,7 @@ code() {
     fi
   fi
 
-  if [ -n "$(git ls-files '*.go')" ]; then
+  if [ -n "$(git ls-files '*.go' 2>/dev/null || true)" ]; then
     if command -v deadcode >/dev/null; then
       report_code Go deadcode "$(deadcode ./... 2>/dev/null || true)" "$names"
     else

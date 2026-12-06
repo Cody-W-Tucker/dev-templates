@@ -18,3 +18,7 @@ unserved_roots() {
 lost_needs() {
   jq -r '.lost[] | "\(.need)\t\(.missing)"'
 }
+
+all_roots() {
+  jq -r '.names[]?'
+}
