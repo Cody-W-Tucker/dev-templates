@@ -74,7 +74,7 @@ project_repo() {
 project_finish() {
   [ "$#" -eq 2 ] && [[ "$1" =~ ^[1-9][0-9]*$ && "$2" =~ ^[0-9a-f]{40}$ ]] ||
     project_error "$(project_usage finish)"
-  local repo pr base head branch root primary result
+  local repo pr base head branch root primary result kept
   repo=$(project_repo)
   pr=$(gh api --hostname github.com "repos/$repo/pulls/$1")
   base=$(jq -er '.base.repo.default_branch' <<<"$pr")
@@ -89,11 +89,23 @@ project_finish() {
   result=$(gh api --hostname github.com --method PUT "repos/$repo/pulls/$1/merge" -f merge_method=squash -f "sha=$2")
   jq -e '.merged == true' <<<"$result" >/dev/null || project_error "GitHub did not merge the PR."
   printf 'Merged https://github.com/%s/pull/%s\n' "$repo" "$1"
-  if [ "$root" != "$primary" ] && [ -n "$head" ] && [ "$branch" = "$head" ] &&
-    [ "$(git rev-parse HEAD)" = "$2" ]; then
-    git -C "$primary" worktree remove -- "$root" ||
-      printf 'Merged, but left the working copy at %s in place. Check it before removing it.\n' "$root" >&2
+  [ "$root" != "$primary" ] || return 0
+  if [ -z "$head" ] || [ "$branch" != "$head" ]; then
+    kept="it is on ${branch:-a detached HEAD}, not the PR's branch"
+  elif [ -n "$(git status --porcelain)" ]; then
+    kept="it has changes that were never committed"
+  elif ! git cat-file -e "$2^{commit}" 2>/dev/null &&
+    ! git fetch -q origin "refs/pull/$1/head" 2>/dev/null; then
+    kept="the merged head $2 could not be fetched to compare it with"
+  elif ! git merge-base --is-ancestor HEAD "$2"; then
+    kept="it has commits the merged PR does not contain"
+  elif git -C "$primary" worktree remove -- "$root"; then
+    return 0
+  else
+    kept="git worktree remove refused it"
   fi
+  printf 'Merged, but left the working copy at %s in place: %s. Check it, then remove it with git -C %q worktree remove %q.\n' \
+    "$root" "$kept" "$primary" "$root" >&2
 }
 
 project_pr_workflow() {

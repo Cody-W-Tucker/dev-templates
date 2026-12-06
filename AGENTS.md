@@ -8,8 +8,8 @@ This document provides guidance for AI agents working on the Nix flake templates
 If you are unsure whether a change fits, read it.
 
 - `checks/rules/<language>/` holds the one copy of each starter check as an ast-grep rule, with its tests in `checks/tests/<language>/`; `metadata.lesson` names its lesson.
-- A template's dev shell seeds rules and tests once with `playbook-rules init <languages>`. Commit `checks/sgconfig.yml` to keep lint and LSP local even if the project deletes every rule. `metadata.playbook` records each copy's upstream hash, not ownership.
-- `playbook-lint` runs the local tests, requires a `metadata.disabled` reason for `severity: off`, and applies rule fixes with `--fix`.
+- A template's dev shell seeds rules and tests once with `playbook-rules init <languages>`, which does nothing once `checks/sgconfig.yml` exists; an existing project brings rules in with `playbook-rules add`. Commit `checks/sgconfig.yml` to keep lint and LSP local even if the project deletes every rule. `metadata.playbook` records each copy's upstream hash, not ownership.
+- `playbook-lint` runs the local tests, and a rule's snapshots when `checks/tests/__snapshots__` holds them, requires a `metadata.disabled` reason for `severity: off`, refuses `ast-grep-ignore` in any file a rule checks, and applies rule fixes with `--fix`.
 - `playbook-rules` compares the copies with the locked playbook (`status`, `diff`), brings rules in (`add`, `take`), records a reconciled copy (`keep`), and offers only what changed upstream across an update (`export`, then `update --since`).
 - `flake.nix` only wires outputs; package and check recipes in `nix/packages/` and `nix/checks/` are picked up by file name and declare their dependencies as `callPackage` arguments. Shared paths live in `nix/playbook.nix`.
   A package or check declares its inputs and paths and runs a script; bash stays out of Nix strings.
@@ -24,7 +24,7 @@ If you are unsure whether a change fits, read it.
 - `starter/` holds files a playbook tool seeds into a project once, which the project then owns: `playbook-docs init` copies `starter/docs` (the writing rules, link checker and diagram support) and prints `starter/no-mistakes-docs.yaml` for the pipeline; `playbook-docs check` builds the book and fails on a dead link.
 - `playbook-doctor` reports which playbook pieces a project has wired in and how its rule copies compare, and `playbook-fit` which lessons cover its languages; both read `scripts/lib/languages.sh` and `scripts/lib/rules.sh`.
 - `lessons/` holds one JSON record per lesson, with its origin and status; `playbook-lessons` lists and checks them, here and in a project's own `lessons`.
-- `playbook-comments` inventories every comment into a ledger, with the project's own rules loaded the same way, and verifies each comment has an outcome.
+- `playbook-comments` inventories every comment into a ledger, with the project's own rules loaded the same way, and verifies each comment has an outcome, and each moved one a `where` that resolves and the `kept` words that `show` prints.
 - A change every project must act on ships a dated note in `updates/`, which `playbook-update` applies.
 - `skills/` holds the loop skills: `playbook-evaluate`, `playbook-extract`, `playbook-bootstrap` and `playbook-verify`.
   `playbook-bootstrap` wires, fits and clears comments by the guides in its `references`, and `playbook-update` moves a project to a newer version; `playbook-bootstrap/rules` links to `checks/rules` so the lessons travel with it.

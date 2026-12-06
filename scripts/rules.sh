@@ -4,7 +4,8 @@ Usage: playbook-rules COMMAND
 
   status [--tsv]       how each rule in checks/rules compares with the locked playbook
   diff ID              the playbook's version of a rule against this project's
-  init LANGUAGE ...    seed these languages once and write checks/sgconfig.yml
+  init LANGUAGE ...    seed a new project with these languages and write checks/sgconfig.yml;
+                       once that file exists it does nothing, so add rules with add
   add [ID ...]         copy playbook rules and their tests in; with no ID, every rule
                        for a language in this project that is not here yet
   take ID              replace this project's copy with the playbook's

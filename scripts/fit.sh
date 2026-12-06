@@ -12,27 +12,37 @@ fi
 
 declare -A covered
 declare -A example
+declare -A upstream
 lessons=()
-for rule in $(rule_files "$PLAYBOOK_RULES") $(rule_files checks/rules); do
+for rule in $(rule_files "$PLAYBOOK_RULES"); do
+  upstream["$(lesson_of_rule "$rule") $(rule_language "$rule")"]=$(rule_id "$rule")
+done
+for rule in $(rule_files "$PLAYBOOK_RULES") $(rule_files checks/rules) $(active_rule_files); do
   lesson=$(lesson_of_rule "$rule")
-  language=$(rule_language "$rule")
   if [ -z "${example[$lesson]:-}" ]; then
     lessons+=("$lesson")
     example[$lesson]=$rule
   fi
-  covered[$lesson]="${covered[$lesson]:-} $language "
+done
+for rule in $(active_rule_files); do
+  lesson=$(lesson_of_rule "$rule")
+  covered[$lesson]="${covered[$lesson]:-} $(rule_language "$rule") "
 done
 
 open=0
 for lesson in "${lessons[@]}"; do
   echo "lesson $lesson"
   for language in $languages; do
-    if [[ "${covered[$lesson]}" == *" $language "* ]]; then
+    if [[ "${covered[$lesson]:-}" == *" $language "* ]]; then
       echo "  covered  $language"
       continue
     fi
     open=$((open + 1))
-    echo "  open     $language"
+    if [ -n "${upstream["$lesson $language"]:-}" ]; then
+      echo "  open     $language (this project does not load the playbook's ${upstream["$lesson $language"]}; playbook-rules add ${upstream["$lesson $language"]} brings it in)"
+    else
+      echo "  open     $language"
+    fi
   done
 done
 

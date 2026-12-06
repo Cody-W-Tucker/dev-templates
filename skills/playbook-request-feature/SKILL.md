@@ -37,7 +37,7 @@ The request is public, so it carries the lesson and not the project.
 Find the repository and revision in this project's `flake.lock`:
 
 ```sh
-jq -r '.nodes.playbook | "\(.original.owner)/\(.original.repo) \(.locked.rev)"' flake.lock
+jq -r '.nodes[.nodes.root.inputs.playbook] | "\(.original.owner)/\(.original.repo) \(.locked.rev)"' flake.lock
 ```
 
 ## Send it

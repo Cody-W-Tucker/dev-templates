@@ -16,6 +16,7 @@
     gawk
     git
     gnugrep
+    gnused
   ];
   files = [
     ../scripts/lib/rules.sh

@@ -4,6 +4,41 @@ rule_files() {
   fi
 }
 
+sgconfig_rule_dirs() {
+  awk '
+    function emit(dir) {
+      gsub(/^[[:space:]]+|[[:space:]]+$/, "", dir)
+      gsub(/^["'\'']|["'\'']$/, "", dir)
+      if (dir != "") print dir
+    }
+    /^ruleDirs:[[:space:]]*\[/ {
+      line = $0
+      sub(/^ruleDirs:[[:space:]]*\[/, "", line)
+      sub(/\].*$/, "", line)
+      count = split(line, dirs, ",")
+      for (i = 1; i <= count; i++) emit(dirs[i])
+      exit
+    }
+    /^ruleDirs:/ {inside = 1; next}
+    inside && /^[^[:space:]-]/ {exit}
+    inside && /^[[:space:]]*-/ {sub(/^[[:space:]]*-/, ""); emit($0)}' "$1"
+}
+
+active_rule_files() {
+  local dir
+  if [ -f checks/sgconfig.yml ]; then
+    sgconfig_rule_dirs checks/sgconfig.yml | while read -r dir; do
+      case "$dir" in
+        /*) rule_files "$dir" ;;
+        *) rule_files "checks/$dir" ;;
+      esac
+    done
+  else
+    rule_files "$PLAYBOOK_RULES"
+    rule_files checks/rules
+  fi
+}
+
 rule_language() {
   awk '/^language:/ {print tolower($2); exit}' "$1"
 }

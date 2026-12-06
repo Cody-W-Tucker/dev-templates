@@ -3,6 +3,26 @@
 A check only changes the work when it reaches the agent while it works.
 Wiring connects each playbook tool to a place the agent already passes through, and every piece runs the version locked in the project's `playbook` input.
 
+## Name the input
+
+Every command in this skill reaches the tools as `playbook#<tool>`, which only resolves when the project's flake input is named `playbook`.
+Find the input that locks the playbook before running anything:
+
+```sh
+jq -r '.nodes as $n | $n.root.inputs | to_entries[] | select((.value | type) == "string" and $n[.value].original.repo == "dev-templates") | .key' flake.lock
+```
+
+No output means the project has no playbook input yet; add one as below.
+When it prints another name, rename that input to `playbook` in `flake.nix`, everywhere the flake refers to it, and in the lock, which keeps the locked revision:
+
+```sh
+old=<the name it printed>
+jq --arg old "$old" '.nodes.root.inputs.playbook = .nodes.root.inputs[$old] | del(.nodes.root.inputs[$old]) | .nodes |= with_entries(.value.inputs |= (if . == null then . else map_values(if type == "array" and .[0] == $old then .[0] = "playbook" else . end) end))' flake.lock > flake.lock.new && mv flake.lock.new flake.lock
+nix flake lock
+```
+
+`nix flake metadata` should then show `playbook` at the revision the old name had.
+
 ## Run the doctor
 
 ```sh
@@ -27,8 +47,9 @@ The doctor says what is missing; this is how to add it to a flake you have not s
 - A Nix project with workaround probes merges `inputs.playbook.lib.workaroundProbes self.nixosConfigurations` into each system's `checks` (`//` inside `forEachSupportedSystem`). Any other flake declares workarounds in a root `workarounds.nix` and merges `inputs.playbook.lib.workaroundChecks { inherit pkgs; today = self.lastModifiedDate; workarounds = import ./workarounds.nix { inherit pkgs; }; }` the same way.
 - When the project is the system configuration that enables `programs.playbook`, the harness already installs the locked skills, and `playbook-skills` leaves out each one it finds installed at the same version.
 - The pipeline's lint command runs `nix flake check` and any project lint from a clean worktree, through `nix develop` with no approved `.envrc`.
-- A template's `shellHook` runs `playbook-rules init <languages>` after `playbook-skills`. It seeds rules and tests once, stopping on later runs when `checks/sgconfig.yml` exists.
-- In an existing project, use `nix run --inputs-from . playbook#playbook-rules -- add` to copy the rules it wants. Commit `checks/sgconfig.yml` even if it later deletes every rule.
+- A template's `shellHook` runs `playbook-rules init <languages>` after `playbook-skills`. It seeds rules and tests once, for a new project, and does nothing once `checks/sgconfig.yml` exists, whatever languages it lists; the doctor asks for the call so a fresh checkout of the template starts with rules.
+- In an existing project, use `nix run --inputs-from . playbook#playbook-rules -- add` to copy the rules it wants, and later `add <id>` for a language it takes on; the languages listed to `init` change nothing there. Commit `checks/sgconfig.yml` even if it later deletes every rule.
+- `playbook-lint` replaces a project's own `ast-grep scan`, `ast-grep test` and `ast-grep-ignore` ban. It checks that every rule switched off says why, runs the tests in `checks/tests` and, when `checks/tests/__snapshots__` exists, compares each snapshotted rule's output with its snapshot, scans with the project's `checks/sgconfig.yml`, and fails on an `ast-grep-ignore` in any file a rule checks; a rule's `ignores` and files no rule's language covers, such as prose, are outside the ban. Cite this line when a reviewer asks where a replaced check went.
 
 ## The editor
 

@@ -24,8 +24,14 @@ cd "$root"
 
 system=$(nix eval --impure --raw --expr builtins.currentSystem)
 
+alias=""
+if [ -f flake.lock ]; then
+  alias=$(jq -r '.nodes as $n | $n.root.inputs | to_entries[] | select(.key != "playbook" and (.value | type) == "string" and $n[.value].original.repo == "dev-templates") | .key' flake.lock | head -n 1)
+fi
 if [ -f flake.lock ] && [ "$(jq -r '.nodes.root.inputs.playbook // empty' flake.lock)" != "" ]; then
   pass "flake input: playbook is locked in flake.lock"
+elif [ -n "$alias" ]; then
+  fail "flake input" "The playbook is locked as input $alias; rename it to playbook in flake.nix and flake.lock, as the bootstrap skill's wire.md shows, so every playbook#<tool> command and skill resolves it."
 else
   fail "flake input" "Add the playbook as a flake input named playbook and lock it; every other piece runs the version that lock pins."
 fi
@@ -53,7 +59,7 @@ for tool in playbook-lint playbook-lsp playbook-skills playbook-rules; do
       playbook-lint) why="Put playbook-lint on the default dev shell's path, so the agent can run the checks itself before its turn ends." ;;
       playbook-lsp) why="Put playbook-lsp on the default dev shell's path, so the editor shows findings while code is written." ;;
       playbook-skills) why="Run playbook-skills from the default dev shell's hook, so the skills in the project match the locked playbook version." ;;
-      playbook-rules) why="Run playbook-rules init with the project's languages from the default dev shell's hook, so a fresh checkout of this kind of project starts with the playbook's rules." ;;
+      playbook-rules) why="Run playbook-rules init with the project's languages from the default dev shell's hook, so a fresh checkout of this kind of project starts with the playbook's rules. Once checks/sgconfig.yml is committed init does nothing, so an existing project adds rules with playbook-rules add instead of listing languages here." ;;
     esac
     fail "dev shell: $tool" "$why"
   fi

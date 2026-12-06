@@ -15,7 +15,7 @@ It lives in Git's own directory, so it is never committed.
 
 ## Account for each one
 
-Read each comment for what it carries, then set its `outcome`, and its `where` when it went somewhere:
+Read each comment for what it carries, then set its `outcome`, and its `where` and `kept` when it went somewhere:
 
 - **`deleted`:** it says nothing the code needs, or it props up a lax standard: restating the code, commented-out code, "for now", a sign-off on a shortcut.
 - **`code`:** the code can say it; rename, restructure or type the code, then delete the comment.
@@ -23,6 +23,10 @@ Read each comment for what it carries, then set its `outcome`, and its `where` w
 - **`decision`:** it holds a lesson or a reason the project must keep that the code cannot show; add it to the project's summary of what its comments taught, where it records decisions, and put that place in `where`.
 - **`fixed`:** it exposes a weakness, such as a workaround or a known bug, that can be fixed now; fix the cause.
 - **`recorded`:** it exposes a weakness too large to fix in this change; record it as an open problem where the project tracks work, and put that place in `where`.
+
+`where` says where a reviewer finds it: a path from the project root, with `:LINE` or `#heading` when the file is long, a URL, or `STORE: REFERENCE` for a place outside the files, such as `memory: <entry id>` or `issue: owner/repo#12`.
+`kept` holds the words as they now read there: the decision as written, the issue's title, or the check's id and message.
+A reviewer reads the outcome in the ledger, not only the comment it came from.
 
 Behaviour a user or another component relies on is proven by the scenario that drives it (`playbook-verify`), not by a test written from the comment; keep the reason as a `decision`.
 
@@ -37,5 +41,5 @@ nix run --inputs-from . playbook#playbook-comments -- verify "$ledger"
 nix run --inputs-from . playbook#playbook-comments -- show "$ledger"
 ```
 
-`verify` passes only when every comment has an outcome and every moved one says where it went.
-Put the `show` table in the change's description, so a person can review every comment's fate in one place, and confirm `playbook-lint` reports nothing.
+`verify` passes only when every comment has an outcome and every moved one says where it went, in a form that resolves, and what was kept there.
+Put the `show` output in the change's description, so a person can review every comment's fate, and the words that replaced each moved one, in one place, and confirm `playbook-lint` reports nothing.
