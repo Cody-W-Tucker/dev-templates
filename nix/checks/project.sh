@@ -53,11 +53,14 @@ git commit -qm feature
 git remote set-url origin git@github.com:owner/demo.git
 export PROJECT_TEST_HEAD
 PROJECT_TEST_HEAD=$(git rev-parse HEAD)
-for command in start ship finish pr-workflow protect; do
+for command in start ship finish pr-workflow update-workflow protect; do
   for flag in --help -h; do
     project "$command" "$flag" | grep -q "^Usage: project $command"
   done
 done
+refuse project update-workflow main
+project update-workflow "$PROJECT_TEST_HEAD" |
+  grep -qx "    uses: Cody-W-Tucker/dev-templates/.github/workflows/update-inputs.yml@$PROJECT_TEST_HEAD"
 refuse project ship -x
 refuse project ship --intent "Ship the thing"
 test ! -e "$PROJECT_TEST_RUN"
