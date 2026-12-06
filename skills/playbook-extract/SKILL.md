@@ -18,10 +18,34 @@ Read every agent instruction file and skill in the project, nested ones included
 Read the rules in the project's `checks/rules`, the copies of the playbook's and the project's own, so what you add fits beside them and does not repeat one.
 The copies belong to the project: when prose is a narrower or wider case of one, change that rule instead of adding a second.
 
+## Where each piece belongs
+
+A check steers the next agent; it does not record history.
+Sort every piece of prose before building anything:
+
+| What it is | Where it goes |
+| --- | --- |
+| How the project thinks, and calls that need judgment | Prose in the nearest agent instruction file |
+| A habit a capable model brings from its training that is wrong here, in code that still builds | A rule in `checks/rules` |
+| Anything that breaks the build or evaluation, or adds a warning | Nothing new: the end-of-turn check and `nix flake check` already report the whole class |
+| A fact about one file or service | Where the project records decisions, not a check |
+| Behavior only a running system shows | A verification step; see `playbook-verify` |
+| A past bug | Git history, unless a training habit caused it |
+
+An instruction that says "run X after changing Y" goes where X runs by itself: in the language server while editing, in the end-of-turn check, or in the pipeline's lint or a gate.
+Keep it as prose only when choosing what to run takes judgment.
+
 ## Find what can be decided
 
 Go through the prose rule by rule.
 A rule is a candidate when a program could tell, from the files alone, whether it was followed: a tool, command, name, pattern or structure that is right or wrong wherever it appears.
+A rule earns a place in `checks/rules` only when all of these hold:
+
+1. It is a habit, not an accident: name the pattern a model writes by default and why it does.
+2. It is wrong here for a reason this project has.
+3. The build accepts it; otherwise the build already reports it.
+4. A program decides it with almost no false alarms.
+
 Start with lessons marked `proven`, and with prose agents follow by doing the same mechanical thing every time.
 A rule that needs judgment, such as a way of speaking, stays prose.
 
@@ -37,12 +61,22 @@ Pick the strongest mechanism the rule allows, in this order:
 Write the mechanism without tool, product or project names where the lesson allows, so it applies to work that looks nothing like where it was learned.
 Match the cause, not the surface: a rule that bans one phrase is a symptom check; a rule that catches the construction behind the phrase is the lesson.
 The message is what the agent reads in the moment, so it says why the usual pattern is wrong here and what to do instead.
+The language server shows only `message`, never `note`, so the message carries all of it in two or three sentences.
+Find the node kinds with `ast-grep run --lang <language> --debug-query=ast -p '<snippet>' /dev/null` before writing the pattern.
+Fix every existing case in the same change; a rule that cannot start clean is not ready.
 
 ## Test it
 
 Add `valid` and `invalid` cases in the project's `checks/tests`, taken from the shape of the real work, including near misses that look like the mistake but are not.
+Write the `invalid` case in the form a model would naturally write it, and the `valid` case in the project's form.
+Rule tests ignore `files:` and `ignores:`, so check a rule limited to some paths with a probe file in a matching path and a scan, then delete the probe.
 Then `nix flake check` passes, the rule fires on the mistake and nowhere else, its fix produces the right form, and no existing rule's message now contradicts it.
 When the change replaces or retires a check, run the old and new over the same code and report what each catches that the other misses; lock it in only when every difference is intended.
+
+## Retire what no longer steers
+
+When the agents move to a new model, or the design a rule protects changes, read the project's rules again.
+Delete a rule whose habit no longer appears or whose reason no longer holds, with its tests; a short list that steers beats a long one that remembers.
 
 ## Remove the prose
 
