@@ -34,6 +34,12 @@ Cloudflare Tunnel reads `cloudflared-credentials`, which `vps-tunnel` writes; Ta
 Code carries no comments.
 Record a decision the project must keep in `docs/decisions.md`, one entry per decision with its reason.
 
+## Reporting
+
+- Before you report work done, check each thing the person asked for against evidence you opened in this session.
+- Before a summary or a commit, read `git status` and the full diff of every changed path, not `--stat`, and name the files you changed.
+- Report a check as passed only from its exit status and its output. Do not pipe it through `head` or `tail`, which hide the status; a check still running has not passed.
+
 ## Done
 
 A change is done when `nix flake check` passes and every changed host builds.
