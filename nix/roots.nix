@@ -159,11 +159,11 @@ let
   servedBy =
     need: lib.unique (need.servedBy ++ map (r: r.root) (builtins.filter (servedHere need) roots));
   served = lib.concatMap servedBy needs;
-  parentNames = lib.unique (
-    lib.concatMap (n: if n.partOf == null then [ ] else [ n.partOf ]) needs
-  );
+  parentNames = lib.unique (lib.concatMap (n: if n.partOf == null then [ ] else [ n.partOf ]) needs);
   dangling = n: builtins.filter (s: !builtins.elem s names) n.servedBy;
-  empty = builtins.filter (n: (servedBy n) == [ ] && !(builtins.elem n.name parentNames) && dangling n == [ ]) needs;
+  empty = builtins.filter (
+    n: (servedBy n) == [ ] && !(builtins.elem n.name parentNames) && dangling n == [ ]
+  ) needs;
 in
 {
   roots = builtins.length roots;
@@ -173,14 +173,16 @@ in
     roots = builtins.filter (r: builtins.elem r names) (servedBy n);
   }) needs;
   unserved = builtins.filter (r: !builtins.elem r.root served) roots;
-  lost = lib.concatMap (
-    n:
-    map (missing: {
+  lost =
+    lib.concatMap (
+      n:
+      map (missing: {
+        need = n.name;
+        inherit missing;
+      }) (dangling n)
+    ) needs
+    ++ map (n: {
       need = n.name;
-      inherit missing;
-    }) (dangling n)
-  ) needs ++ map (n: {
-    need = n.name;
-    missing = "(no roots serve it)";
-  }) empty;
+      missing = "(no roots serve it)";
+    }) empty;
 }

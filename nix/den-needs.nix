@@ -18,7 +18,9 @@ let
   includedBy =
     id:
     map (p: p.identity) (
-      builtins.filter (p: builtins.elem id (map (c: c.path or c.identity or c.name or null) (children p))) needNodes
+      builtins.filter (
+        p: builtins.elem id (map (c: c.path or c.identity or c.name or null) (children p))
+      ) needNodes
     );
   children =
     p:
