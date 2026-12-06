@@ -74,7 +74,7 @@ let
                 obsolete = mkOption {
                   type = types.bool;
                   default = false;
-                  description = "True once the workaround is no longer needed, observed from what its consumer actually uses, not from a generic package version.";
+                  description = "True once the workaround is no longer needed, observed from what its consumer actually uses; for a package replacement, from the replaced package, not the replacement.";
                 };
               };
             }
