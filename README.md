@@ -45,7 +45,7 @@ A NixOS or Home Manager configuration imports `nixosModules.workarounds` or `hom
     reason = "Stable ships an older Mealie than the database needs, so services.mealie.package tracks unstable.";
     upstream = "https://github.com/NixOS/nixpkgs/commits/master/pkgs/by-name/me/mealie";
     reviewBy = "2027-02-27";
-    obsolete = lib.versionAtLeast pkgs.mealie.version "3.22.0";
+    obsolete = config.services.mealie.enable && lib.versionAtLeast config.services.mealie.package.version "3.22.0";
   };
 }
 ```
