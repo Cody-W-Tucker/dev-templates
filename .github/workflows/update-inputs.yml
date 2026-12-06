@@ -39,7 +39,7 @@ jobs:
         id: update
         run: |
           nix flake update 2>&1 | tee "$RUNNER_TEMP/update.log"
-          if git diff --quiet -- flake.lock; then
+          if [ -z "$(git status --porcelain -- flake.lock)" ]; then
             echo changed=false >>"$GITHUB_OUTPUT"
           else
             echo changed=true >>"$GITHUB_OUTPUT"

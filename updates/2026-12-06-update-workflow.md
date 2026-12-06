@@ -9,7 +9,7 @@ This is a one-time opt-in, like the PR gate.
 1. Run `project update-workflow <full-dev-templates-commit-SHA>` and save the output as `.github/workflows/update-inputs.yml`. The caller runs every Sunday at 00:00 UTC and on demand.
 2. When `nix flake check` does not prove the project, pass the command that does as `with: check:`, such as a script that builds every host.
 3. For private flake inputs, add a repository secret with read access and pass it as `secrets: nix-access-tokens: github.com=${{ secrets.<NAME> }}`. The value is written to Nix's configuration on the runner, never to the log.
-4. The pull request comes from `github-actions[bot]` on `update/flake-lock` (change it with `with: branch:`). A project that requires the shared PR gate exempts exactly that author and branch in its `playbook-pr.yml` caller:
+4. The pull request comes from `github-actions[bot]` on `update/flake-lock` (change it with `with: branch:`). A project that requires the shared PR gate exempts exactly that author and branch in its `playbook-pr.yml` caller, updating the `head.ref` value to match a custom branch:
 
    ```yaml
    with:
