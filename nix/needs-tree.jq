@@ -24,7 +24,12 @@ def indent($d): [range($d)] | map("  ") | join("");
     end;
   if $top == "" then
     (([$needs[] | select(.partOf == null or $by[.partOf] == null) | .name]) as $tops
-      | (if ($tops | length) == 0 then [$needs[].name] else $tops end)[] | show(.; 0; []))
+      | ([$needs[].name]) as $all
+      | (($tops) | until(
+          (. as $s | [$needs[] | select(.partOf as $p | ($p != null and ($p | IN($s[])))) | .name | select(. as $c | ($c | IN($s[]) | not))] | length) == 0;
+          (. as $s | . + [$needs[] | select(.partOf as $p | ($p != null and ($p | IN($s[])))) | .name | select(. as $c | ($c | IN($s[]) | not))])
+        )) as $reach
+      | (($tops + ($all - $reach))[]) as $t | show($t; 0; []))
   elif $by[$top] != null then
     show($top; 0; [])
   else
