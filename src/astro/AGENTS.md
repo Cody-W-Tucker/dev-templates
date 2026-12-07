@@ -10,8 +10,17 @@ This project started from the playbook `astro` template.
   The ones carrying `metadata.playbook` were copied from the locked playbook when the dev shell first opened, and this project owns them: change one, delete it with its tests, or switch it off with `severity: off` and a `metadata.disabled` reason.
   `nix run --inputs-from . playbook#playbook-rules -- status` shows how each compares with the locked playbook.
 - `ast-grep-ignore` is refused in any file a rule checks; change the code so the check passes.
+- The turn check also runs `npm run lint` when an agent turn ends, and fails on its errors.
 - From a clean worktree, run `sh scripts/with-check-tools.sh setup` to install from `package-lock.json`. This does not need an approved `.envrc`. No Mistakes runs setup before Test and reuses those dependencies for lint and format.
 - Run `sh scripts/with-check-tools.sh npm run lint`, `sh scripts/with-check-tools.sh npm run typecheck`, and `sh scripts/with-check-tools.sh npm run build` from the project root. A `Setup failed` message means the toolchain or dependencies failed before the check ran.
+
+## Design rules
+
+`npm run lint` runs [systomic](https://systomic.dev), which checks focus rings, motion, hit areas, the spacing and color scale and the rest of the design system.
+ESLint runs its rules on everything under `src`, `.astro` markup included, reading `class`, `class:list` and `className` (`eslint.config.mjs`); Stylelint runs them on `.css` files and `<style>` blocks in `.astro` (`stylelint.config.mjs`).
+Shared settings live under `settings.systomic` in `eslint.config.mjs`: add a design-system package to `packages` and a global stylesheet to `stylesheets` when the project gains one.
+A systomic annotation is the one comment the no-comments rule accepts, and only when every line of it is a `@systomic-` tag: the reason for a contract goes in `docs/decisions.md`, never beside the tags.
+Before fixing a finding, read its rule at `https://systomic.dev/rules/<rule>.md`; when a rule disagrees with this design, tune or switch it off in `eslint.config.mjs` and record why in `docs/decisions.md`.
 
 ## Map and needs
 

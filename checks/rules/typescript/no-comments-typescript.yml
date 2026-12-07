@@ -4,7 +4,7 @@ severity: error
 rule:
   kind: comment
   not:
-    regex: '^(#!|///\s*<reference|//\s*(eslint-|@ts-|prettier-ignore|biome-ignore)|/\*\s*(eslint-|prettier-ignore|biome-ignore))'
+    regex: '^(#!|///\s*<reference|//\s*(eslint-|@ts-|prettier-ignore|biome-ignore)|/\*\s*(eslint-|prettier-ignore|biome-ignore)|/\*\*\s*(\*\s*)?@systomic-(allow|disallow|parts|inside|overlay)\b[^\n]*?(\s*\n\s*\*(\s*@systomic-(allow|disallow|parts|inside|overlay)\b[^\n]*?)?)*\s*\*/$)'
 message: >-
   A comment explains or defers a problem instead of resolving it, goes stale
   where nobody looks, and agents read it as a rule, which makes the code
