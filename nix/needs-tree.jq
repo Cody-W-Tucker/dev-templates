@@ -13,7 +13,9 @@ def indent($d): [range($d)] | map("  ") | join("");
           }
       )) as $needs
 | ($needs | map({key: .name, value: .}) | from_entries) as $by
-| def show($n; $d; $seen):
+| def kids($s): [$needs[] | select(.partOf as $p | ($p != null and ($p | IN($s[])))) | .name | select(. as $c | ($c | IN($s[]) | not))];
+  def close($seeds): ($seeds | until((kids(.) | length) == 0; . + kids(.)));
+  def show($n; $d; $seen):
     if ($seen | index($n)) != null then
       indent($d) + "\($n): (cycle)"
     else
@@ -25,11 +27,16 @@ def indent($d): [range($d)] | map("  ") | join("");
   if $top == "" then
     (([$needs[] | select(.partOf == null or $by[.partOf] == null) | .name]) as $tops
       | ([$needs[].name]) as $all
-      | (($tops) | until(
-          (. as $s | [$needs[] | select(.partOf as $p | ($p != null and ($p | IN($s[])))) | .name | select(. as $c | ($c | IN($s[]) | not))] | length) == 0;
-          (. as $s | . + [$needs[] | select(.partOf as $p | ($p != null and ($p | IN($s[])))) | .name | select(. as $c | ($c | IN($s[]) | not))])
-        )) as $reach
-      | (($tops + ($all - $reach))[]) as $t | show($t; 0; []))
+      | (close($tops)) as $reach
+      | (($all - $reach) | map({n: ., s: (close([.]) | length)}) | sort_by(-.s) | map(.n)) as $rest
+      | ((($tops[]) as $t | show($t; 0; [])),
+        ((reduce ($rest[]) as $t
+            ({done: $reach, lines: []};
+              . as $st
+              | if ($t | IN($st.done[])) then $st
+                else ($st | .lines += [show($t; 0; [])] | .done += close([$t]))
+                end)
+          | .lines[]))))
   elif $by[$top] != null then
     show($top; 0; [])
   else
