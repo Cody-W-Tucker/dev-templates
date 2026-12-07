@@ -99,7 +99,7 @@ in
         }/skills/vision";
       };
     };
-    shell = lib.mkEnableOption "the agent shell in Claude Code, OpenCode and Pi: each command runs in the playbook's baseline runtime with the project's allowed .envrc, or else its flake's default dev shell, loaded on top, so the dev shell carries only what the project adds";
+    shell = lib.mkEnableOption "the agent shell in Claude Code, OpenCode and Pi: each command runs in the playbook's baseline runtime with the project flake's default dev shell, never its .envrc, loaded on top, so the dev shell carries only what the project adds";
   };
 
   config = lib.mkIf cfg.enable (
