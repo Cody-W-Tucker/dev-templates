@@ -48,12 +48,34 @@ if (fs.existsSync(globalCssPath)) {
 }
 EOF
 
-npm install -D @astrojs/check typescript eslint @eslint/js typescript-eslint eslint-plugin-astro prettier prettier-plugin-astro husky lint-staged
+npm install -D @astrojs/check typescript eslint @eslint/js typescript-eslint eslint-plugin-astro prettier prettier-plugin-astro husky lint-staged systomic stylelint postcss-html
+
+cat > stylelint.config.mjs << 'EOF'
+const config = {
+  extends: ['systomic/configs/stylelint.mjs'],
+  overrides: [{ files: ['**/*.astro'], customSyntax: 'postcss-html' }],
+};
+
+export default config;
+EOF
 
 cat > eslint.config.mjs << 'EOF'
 import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 import astro from 'eslint-plugin-astro';
+import systomic from 'systomic';
+import recommended from 'systomic/configs/recommended.json' with { type: 'json' };
+import suggestions from 'systomic/configs/suggestions.json' with { type: 'json' };
+
+const classAttributes = ['className', 'class', 'class:list'];
+
+const systomicRules = Object.fromEntries(
+  Object.entries({ ...recommended.rules, ...suggestions.rules }).map(([name, severity]) => {
+    const schema = systomic.rules[name.replace('systomic/', '')].meta.schema;
+    const options = Array.isArray(schema) ? schema[0] : schema;
+    return [name, options?.properties?.attributes ? [severity, { attributes: classAttributes }] : severity];
+  })
+);
 
 export default [
   js.configs.recommended,
@@ -63,6 +85,18 @@ export default [
     '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
     '@typescript-eslint/no-explicit-any': 'error',
   }},
+  {
+    files: ['src/**/*.{astro,js,jsx,ts,tsx}'],
+    plugins: { systomic },
+    settings: {
+      systomic: {
+        alias: { '@/': 'src/' },
+        packages: [],
+        stylesheets: ['src/styles/*.css'],
+      },
+    },
+    rules: systomicRules,
+  },
   { ignores: ['dist/', 'node_modules/', '.astro/'] },
 ];
 EOF
@@ -89,15 +123,17 @@ node -e '
 const fs = require("fs");
 const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
 pkg.scripts = pkg.scripts || {};
-pkg.scripts.lint = "eslint .";
+pkg.scripts.lint = "eslint . && stylelint \"src/**/*.{css,astro}\" --allow-empty-input";
 pkg.scripts.typecheck = "astro check";
-pkg.scripts["lint:fix"] = "eslint . --fix";
+pkg.scripts["lint:fix"] = "eslint . --fix && stylelint \"src/**/*.{css,astro}\" --allow-empty-input --fix";
 pkg.scripts.format = "prettier --write .";
 pkg.scripts["format:check"] = "prettier --check .";
 pkg.scripts.prepare = "husky";
 pkg["lint-staged"] = {
-  "*.{js,ts,astro}": ["eslint --fix", "prettier --write"],
-  "*.{json,css,md}": ["prettier --write"]
+  "*.{js,jsx,ts,tsx}": ["eslint --fix", "prettier --write"],
+  "*.astro": ["eslint --fix", "stylelint --fix", "prettier --write"],
+  "*.css": ["stylelint --fix", "prettier --write"],
+  "*.{json,md}": ["prettier --write"]
 };
 fs.writeFileSync("package.json", JSON.stringify(pkg, null, 2) + "\n");
 '

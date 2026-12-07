@@ -117,6 +117,7 @@ The sections below list what each template includes. In all cases, you're free t
 - [Yarn]
 - [git]
 - `astro-init` bootstraps Astro with [Tailwind CSS](https://tailwindcss.com) and the Typography plugin
+- [systomic] design-system rules through ESLint (`.astro` markup included) and Stylelint in `npm run lint`
 
 ### [`bun`](./src/bun/)
 
@@ -161,6 +162,7 @@ A dev template that's fully customizable.
 - [Yarn]
 - [git]
 - `nextjs-init` bootstraps Next.js with TypeScript, Tailwind CSS, ESLint, Prettier, Husky, and lint-staged
+- [systomic] design-system rules through Oxlint and Stylelint in `npm run lint`
 - Agent guidance via `AGENTS.md`, `CLAUDE.md`, and `next-best-practices` from [vercel-labs/next-skills]
 
 ### [`nixos-vps`](./src/nixos-vps/)
@@ -218,6 +220,7 @@ NixOS servers on a provider's NixOS image, deployed over SSH from this machine.
 [sops]: https://github.com/getsops/sops
 [tailscale]: https://tailscale.com
 [next.js]: https://nextjs.org
+[systomic]: https://systomic.dev
 [node]: https://nodejs.org
 [node2nix]: https://github.com/svanderburg/node2nix
 [npm]: https://npmjs.org

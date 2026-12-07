@@ -8,6 +8,21 @@ Before any Next.js work, find and read the relevant doc in `node_modules/next/di
 
 Temporary workarounds are declared in `workarounds.nix` with a reason, upstream, reviewBy, breaks, undo and files; `nix flake check` and the turn check warn with the removal steps once one is obsolete, past its review date or its probe stops reproducing.
 
+## Checks
+
+- The turn check runs `playbook-lint` and `npm run lint` when an agent turn ends; when it reports something, follow its message instead of working around it.
+- From a clean worktree, run `sh scripts/with-check-tools.sh setup` to install from `package-lock.json`. This does not need an approved `.envrc`. No Mistakes runs setup before Test and reuses those dependencies for lint and format.
+- Run `sh scripts/with-check-tools.sh npm run lint`, `sh scripts/with-check-tools.sh npm run typecheck`, and `sh scripts/with-check-tools.sh npm run build` from the project root. A `Setup failed` message means the toolchain or dependencies failed before the check ran.
+
+## Design rules
+
+`npm run lint` also runs `lint:design`: [systomic](https://systomic.dev) through Oxlint (`.oxlintrc.json`) and Stylelint (`stylelint.config.mjs`), which check focus rings, motion, hit areas, the spacing and color scale and the rest of the design system.
+Shared settings live under `settings.systomic` in `.oxlintrc.json`: add a design-system package to `packages` and a global stylesheet to `stylesheets` when the project gains one.
+Before fixing a finding, read its rule at `https://systomic.dev/rules/<rule>.md`.
+Describe each design-system component's contract with `@systomic-allow`, `@systomic-parts` and `@systomic-overlay` (https://systomic.dev/annotations.md) so call sites are checked against it.
+A systomic annotation is the one comment the no-comments rule accepts, and only when every line of it is a `@systomic-` tag: the reason for a contract goes where this project records decisions, never beside the tags.
+When a rule disagrees with this design, tune or switch it off in `.oxlintrc.json` rather than working around it.
+
 ## Map and needs
 
 The code is the map: `npx knip` lists files, exports and dependencies nothing uses; add it to `devDependencies` so `playbook-roots` runs it.

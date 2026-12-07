@@ -15,6 +15,11 @@ valid:
     const a = 1;
   - |
     const url = "https://example.com/#a";
+  - |
+    /**
+     * @systomic-inside FieldLabel|aria-label|aria-labelledby
+     */
+    export declare function Checkbox(): void;
 invalid:
   - |
     // explains the next line
@@ -24,3 +29,7 @@ invalid:
     const a = 1;
   - |
     const a = 1; // trailing note
+  - |
+    /** @systomic-allow tone neutral */
+    /** keeps tone neutral */
+    export declare function Badge(): void;
