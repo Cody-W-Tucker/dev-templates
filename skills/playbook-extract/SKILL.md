@@ -91,5 +91,6 @@ Include every change to a copy of a playbook rule; `playbook-rules status` lists
 Say which of them you think would help every project, and why; with the person's approval, send each through `playbook-request-feature`.
 Decide where each belongs first:
 
+- **The project itself:** a mechanism that reads this project's layout or a framework it is built on, such as how its modules are named or grouped, stays here as the project's adapter; send only the contract it plugs into, and only once a second project would use it unchanged.
 - **The playbook itself:** the lesson holds across kinds of work, such as how comments or instructions behave.
 - **A template:** the lesson only applies to one kind of project, such as which package manager a Node project uses; it ships in that template as a starting point the project then owns.

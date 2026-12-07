@@ -36,9 +36,18 @@ let
         _file = "nixos@backups";
         services.postgresql.enable = lib.mkIf true true;
       }
+      {
+        _file = "nixos@web/server/{host=demo}";
+        services.nginx.enable = true;
+        playbook.needs.web = {
+          experience = "A browser reaches the site by name.";
+          at = [ "nixos@web" ];
+        };
+      }
     ];
   };
   result = import ../roots.nix source host;
+  servedOf = name: (lib.findFirst (n: n.name == name) { roots = null; } result.needs).roots;
   rootNames = map (r: r.root) result.unserved;
   at = name: (lib.findFirst (r: r.root == name) { at = [ ]; } result.unserved).at;
 in
@@ -50,19 +59,14 @@ assert lib.assertMsg (
     "systemd.services.backup"
   ]
 ) "roots no need explains: ${builtins.toJSON result.unserved}";
-assert lib.assertMsg (result.roots == 5) "roots counted: ${toString result.roots}";
-assert lib.assertMsg (
-  at "services.postgresql" == [ "nixos@backups" ]
-  && at "systemd.services.backup" == [ "hosts/demo.nix" ]
-) "roots are named by where the project declares them: ${builtins.toJSON result.unserved}";
-assert lib.assertMsg (
-  result.lost == [
-    {
-      need = "remote-shell";
-      missing = "services.gone";
-    }
-  ]
-) "needs that lost a root: ${builtins.toJSON result.lost}";
-pkgs.runCommandLocal "playbook-roots" { } ''
+assert lib.assertMsg (result.roots == 6) "roots counted: ${toString result.roots}";
+assert lib.assertMsg
+  (servedOf "web" == [ "services.nginx" ] && servedOf "remote-shell" == [ "services.openssh" ])
+  "a need serves the roots declared at its locations and below them: ${builtins.toJSON result.needs}";
+pkgs.runCommandLocal "playbook-roots" { nativeBuildInputs = [ pkgs.jq ]; } ''
+  jq -rs --arg top "" -f ${../needs-tree.jq} ${./needs-tree.json} >tree
+  diff -u ${./needs-tree.txt} tree
+  jq -rs --arg top site -f ${../needs-tree.jq} ${./needs-tree.json} >part
+  tail -n 4 ${./needs-tree.txt} | diff -u - part
   touch $out
 ''

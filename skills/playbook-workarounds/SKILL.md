@@ -59,36 +59,36 @@ When a patch uses `--replace-fail`, the build already fails once the patched tex
 The consumer runs unstable because of this workaround, so the predicate reads the stable package it replaces.
 
 ```nix
-playbook.workarounds.mealie-unstable = {
-  reason = "Stable ships Mealie ${pkgs.mealie.version}, but the database was migrated by 3.22.0, so services.mealie.package tracks unstable.";
-  upstream = "https://github.com/NixOS/nixpkgs/commits/master/pkgs/by-name/me/mealie";
+playbook.workarounds.example-unstable = {
+  reason = "Stable ships example ${pkgs.example.version}, but its data was migrated by 2.0, so services.example.package tracks unstable.";
+  upstream = "https://github.com/NixOS/nixpkgs/issues/<n>";
   reviewBy = "2027-02-27";
-  obsolete = lib.versionAtLeast pkgs.mealie.version "3.22.0";
+  obsolete = lib.versionAtLeast pkgs.example.version "2.0";
 };
 ```
 
 ### The upstream derivation
 
 ```nix
-playbook.workarounds.ai-usagebar-sqlite = {
-  reason = "ai-usagebar's package omits SQLite, so the override adds it to buildInputs.";
-  upstream = "https://github.com/akitaonrails/ai-usagebar/blob/main/nix/package.nix";
+playbook.workarounds.example-tool-sqlite = {
+  reason = "example-tool's package omits SQLite, so the override adds it to buildInputs.";
+  upstream = "https://github.com/<owner>/example-tool/issues/<n>";
   reviewBy = "2027-02-27";
-  obsolete = lib.any (dep: lib.getName dep == "sqlite") (upstreamAiUsagebar.buildInputs or [ ]);
+  obsolete = lib.any (dep: lib.getName dep == "sqlite") (upstreamExampleTool.buildInputs or [ ]);
 };
 ```
 
 ### An insecure-package exception
 
 ```nix
-playbook.workarounds.karakeep-pnpm = {
-  reason = "Karakeep builds with pnpm-9.15.9, so it is in permittedInsecurePackages.";
-  upstream = "https://github.com/karakeep-app/karakeep/issues/<n>";
+playbook.workarounds.example-pnpm = {
+  reason = "example builds with pnpm-9.15.9, so it is in permittedInsecurePackages.";
+  upstream = "https://github.com/<owner>/example/issues/<n>";
   reviewBy = "2027-01-15";
   obsolete =
-    config.services.karakeep.enable
+    config.services.example.enable
     && !builtins.any (dep: (dep.name or "") == "pnpm-9.15.9") (
-      config.services.karakeep.package.nativeBuildInputs or [ ]
+      config.services.example.package.nativeBuildInputs or [ ]
     );
 };
 ```

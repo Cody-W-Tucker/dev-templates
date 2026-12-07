@@ -129,8 +129,14 @@ let
     lib.mapAttrsToList (name: need: {
       inherit name;
       inherit (need) experience;
+      partOf = need.partOf or null;
+      at = need.at or [ ];
       servedBy = map (s: if path == "" then s else "${path}.${s}") need.servedBy;
     }) needs;
+
+  covers = prefix: at: at == prefix || lib.hasPrefix "${lib.removeSuffix "/" prefix}/" at;
+
+  servedHere = need: root: lib.any (at: lib.any (prefix: covers prefix at) need.at) root.at;
 
   needs =
     declared "" (config.playbook.needs or { })
@@ -142,17 +148,33 @@ let
 
   roots = hostRoots ++ userRoots;
   names = map (r: r.root) roots;
-  served = lib.concatMap (n: n.servedBy) needs;
+  servedBy =
+    need: lib.unique (need.servedBy ++ map (r: r.root) (builtins.filter (servedHere need) roots));
+  served = lib.concatMap servedBy needs;
+  parentNames = lib.unique (lib.concatMap (n: if n.partOf == null then [ ] else [ n.partOf ]) needs);
+  dangling = n: builtins.filter (s: !builtins.elem s names) n.servedBy;
+  empty = builtins.filter (
+    n: (servedBy n) == [ ] && !(builtins.elem n.name parentNames) && dangling n == [ ]
+  ) needs;
 in
 {
   roots = builtins.length roots;
   names = names;
+  needs = map (n: {
+    inherit (n) name experience partOf;
+    roots = builtins.filter (r: builtins.elem r names) (servedBy n);
+  }) needs;
   unserved = builtins.filter (r: !builtins.elem r.root served) roots;
-  lost = lib.concatMap (
-    n:
-    map (missing: {
+  lost =
+    lib.concatMap (
+      n:
+      map (missing: {
+        need = n.name;
+        inherit missing;
+      }) (dangling n)
+    ) needs
+    ++ map (n: {
       need = n.name;
-      inherit missing;
-    }) (builtins.filter (s: !builtins.elem s names) n.servedBy)
-  ) needs;
+      missing = "(no roots serve it)";
+    }) empty;
 }

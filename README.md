@@ -45,13 +45,13 @@ A NixOS or Home Manager configuration imports `nixosModules.workarounds` or `hom
 ```nix
 {
   playbook.today = inputs.self.lastModifiedDate;
-  playbook.workarounds.mealie-unstable = {
-    reason = "Stable ships an older Mealie than the database needs, so services.mealie.package tracks unstable.";
-    upstream = "https://github.com/NixOS/nixpkgs/commits/master/pkgs/by-name/me/mealie";
+  playbook.workarounds.example-unstable = {
+    reason = "Stable ships an older example than its data needs, so services.example.package tracks unstable.";
+    upstream = "https://github.com/NixOS/nixpkgs/issues/<n>";
     reviewBy = "2027-02-27";
-    breaks = "Mealie fails against the newer database schema that the stable-packaged version cannot read.";
-    undo = "Revert services.mealie.package to pkgs.mealie in this module.";
-    obsolete = lib.versionAtLeast pkgs.mealie.version "3.22.0";
+    breaks = "The example service refuses to start against data the newer version wrote.";
+    undo = "Revert services.example.package to pkgs.example in this module.";
+    obsolete = lib.versionAtLeast pkgs.example.version "2.0";
   };
 }
 ```
@@ -63,11 +63,13 @@ Every build warns once a workaround is obsolete or its review date has passed. W
 The code is the map: each template's dev shell carries its language's dependency and dead-code tools, such as `deadnix` and `nix-tree` for Nix, `vulture` and `pydeps` for Python, `deadcode` for Go and `knip` for JavaScript. They stop at a root, something nothing in the project uses because its user is outside it, and the reason a root is there usually lives only in someone's memory. A need records it where it is not obvious: the experience someone relies on, and the roots that serve it.
 
 ```nix
-playbook.needs.phone-photo-backup = {
-  experience = "Photos taken on a phone appear in the library within a minute.";
-  servedBy = [ "services.immich" ];
+playbook.needs.sign-up = {
+  experience = "A visitor signs up and gets the welcome email within a minute.";
+  servedBy = [ "services.example" ];
 };
 ```
+
+A need can cover roots by where they are declared instead of listing them: `at` takes locations as `playbook-roots` prints them after each root, such as a file, a directory or a label a module was given, and every root declared there or below serves the need. `partOf` names the need it is a part of, and `playbook-roots needs [NAME]` prints the needs as a tree, each with its experience and the roots that serve it on every host. A project whose own structure already says what each part is for can compute its needs from that structure in its own code, and keep the experience beside the part that serves it.
 
 `nixosModules.needs` and `homeManagerModules.needs` declare the option, and the workarounds module brings it along; outside the module system, a root `needs.nix` holds the same entries. `playbook-roots` lists every root no need explains: every host's and Home Manager user's services, programs, units, containers and packages from evaluation, and in code what the dead-code tool reports for Python, Go and JavaScript (other languages' map tools are run by hand). The turn check reports the roots a change adds and the needs it leaves without a root; it is a report for the person and never fails the turn. `playbook-verify` drives a need's experience when a change touches what serves it.
 
