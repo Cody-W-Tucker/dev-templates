@@ -6,7 +6,7 @@ This document provides guidance for AI agents working on the Nix flake templates
 
 `STRATEGY.md` holds the vision: this repository is growing from dev shells into the playbook, a starter template of deterministic checks and verification pipelines plus the skills that run the loop.
 If you are unsure whether a change fits, read it.
-A mechanism learned in one project is built and proven in that project first; the playbook takes only the part another project can use unchanged, never code that reads one project's layout or one framework's internals.
+A mechanism learned in one project is built and proven in that project first; the playbook takes only the part another project can use unchanged, never code that reads one project's layout or one framework's internals, and its examples use neutral names such as `example`, never one project's services or hosts.
 
 - `checks/rules/<language>/` holds the one copy of each starter check as an ast-grep rule, with its tests in `checks/tests/<language>/`; `metadata.lesson` names its lesson.
 - A template's dev shell seeds rules and tests once with `playbook-rules init <languages>`, which does nothing once `checks/sgconfig.yml` exists; an existing project brings rules in with `playbook-rules add`. Commit `checks/sgconfig.yml` to keep lint and LSP local even if the project deletes every rule. `metadata.playbook` records each copy's upstream hash, not ownership.

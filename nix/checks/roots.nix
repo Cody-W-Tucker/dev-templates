@@ -66,7 +66,7 @@ assert lib.assertMsg
 pkgs.runCommandLocal "playbook-roots" { nativeBuildInputs = [ pkgs.jq ]; } ''
   jq -rs --arg top "" -f ${../needs-tree.jq} ${./needs-tree.json} >tree
   diff -u ${./needs-tree.txt} tree
-  jq -rs --arg top media -f ${../needs-tree.jq} ${./needs-tree.json} >part
-  head -n 4 ${./needs-tree.txt} | diff -u - part
+  jq -rs --arg top site -f ${../needs-tree.jq} ${./needs-tree.json} >part
+  tail -n 4 ${./needs-tree.txt} | diff -u - part
   touch $out
 ''

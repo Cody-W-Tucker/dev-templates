@@ -45,13 +45,13 @@ A NixOS or Home Manager configuration imports `nixosModules.workarounds` or `hom
 ```nix
 {
   playbook.today = inputs.self.lastModifiedDate;
-  playbook.workarounds.mealie-unstable = {
-    reason = "Stable ships an older Mealie than the database needs, so services.mealie.package tracks unstable.";
-    upstream = "https://github.com/NixOS/nixpkgs/commits/master/pkgs/by-name/me/mealie";
+  playbook.workarounds.example-unstable = {
+    reason = "Stable ships an older example than its data needs, so services.example.package tracks unstable.";
+    upstream = "https://github.com/NixOS/nixpkgs/issues/<n>";
     reviewBy = "2027-02-27";
-    breaks = "Mealie fails against the newer database schema that the stable-packaged version cannot read.";
-    undo = "Revert services.mealie.package to pkgs.mealie in this module.";
-    obsolete = lib.versionAtLeast pkgs.mealie.version "3.22.0";
+    breaks = "The example service refuses to start against data the newer version wrote.";
+    undo = "Revert services.example.package to pkgs.example in this module.";
+    obsolete = lib.versionAtLeast pkgs.example.version "2.0";
   };
 }
 ```
@@ -63,9 +63,9 @@ Every build warns once a workaround is obsolete or its review date has passed. W
 The code is the map: each template's dev shell carries its language's dependency and dead-code tools, such as `deadnix` and `nix-tree` for Nix, `vulture` and `pydeps` for Python, `deadcode` for Go and `knip` for JavaScript. They stop at a root, something nothing in the project uses because its user is outside it, and the reason a root is there usually lives only in someone's memory. A need records it where it is not obvious: the experience someone relies on, and the roots that serve it.
 
 ```nix
-playbook.needs.phone-photo-backup = {
-  experience = "Photos taken on a phone appear in the library within a minute.";
-  servedBy = [ "services.immich" ];
+playbook.needs.sign-up = {
+  experience = "A visitor signs up and gets the welcome email within a minute.";
+  servedBy = [ "services.example" ];
 };
 ```
 

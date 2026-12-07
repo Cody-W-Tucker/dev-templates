@@ -17,12 +17,12 @@ in
           servedBy = mkOption {
             type = types.listOf types.str;
             default = [ ];
-            description = "Roots that serve it from somewhere `at` does not cover, as `playbook-roots` names them, such as \"services.immich\" or \"environment.systemPackages.ripgrep\"; in a Home Manager configuration, relative to the user.";
+            description = "Roots that serve it from somewhere `at` does not cover, as `playbook-roots` names them, such as \"services.example\" or \"environment.systemPackages.ripgrep\"; in a Home Manager configuration, relative to the user.";
           };
           at = mkOption {
             type = types.listOf types.str;
             default = [ ];
-            description = "Locations whose roots serve it, as `playbook-roots` prints them after each root: a file such as \"hosts/nas.nix\", a directory such as \"modules/media/\", or a label a module was given. A root declared at one of them, or below it, serves this need without being listed in `servedBy`.";
+            description = "Locations whose roots serve it, as `playbook-roots` prints them after each root: a file such as \"hosts/server.nix\", a directory such as \"modules/web/\", or a label a module was given. A root declared at one of them, or below it, serves this need without being listed in `servedBy`.";
           };
           partOf = mkOption {
             type = types.nullOr types.str;
