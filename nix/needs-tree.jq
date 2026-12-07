@@ -23,7 +23,8 @@ def indent($d): [range($d)] | map("  ") | join("");
         ($needs[] | select(.partOf == $n) | .name) as $c | show($c; $d + 1; $seen + [$n])
     end;
   if $top == "" then
-    ($needs[] | select(.partOf == null or $by[.partOf] == null) | .name) as $t | show($t; 0; [])
+    (([$needs[] | select(.partOf == null or $by[.partOf] == null) | .name]) as $tops
+      | (if ($tops | length) == 0 then [$needs[].name] else $tops end)[] | show(.; 0; []))
   elif $by[$top] != null then
     show($top; 0; [])
   else
