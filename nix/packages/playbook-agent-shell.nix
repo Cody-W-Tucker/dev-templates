@@ -33,10 +33,8 @@ let
         with pkgs;
         [
           coreutils
-          direnv
           findutils
           git
-          jq
         ]
       );
     };

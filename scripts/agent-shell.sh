@@ -19,11 +19,6 @@ run() {
   hand_over "$PLAYBOOK_BASH" --noprofile --norc "$@"
 }
 
-if [ -z "${NO_MISTAKES_GATE-}" ] &&
-  direnv status --json 2>/dev/null | jq -e '.state.foundRC != null' >/dev/null 2>&1; then
-  hand_over "$PLAYBOOK_DIRENV" exec . "$PLAYBOOK_BASH" --noprofile --norc "$@"
-fi
-
 root=$(git rev-parse --show-toplevel 2>/dev/null) || run "$@"
 [ -f "$root/flake.nix" ] || run "$@"
 

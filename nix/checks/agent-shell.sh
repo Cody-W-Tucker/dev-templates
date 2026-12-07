@@ -74,9 +74,8 @@ expect "a missing dev shell is remembered" 3 "$(runs)"
 unset SHELL_TEST_MODE
 git checkout -q flake.nix
 
-echo 'export FROM_ENVRC=yes' >.envrc
-status=0
-err=$("$shell" -c 'echo ran' 2>&1 >/dev/null) || status=$?
-expect "a blocked .envrc stops the command" yes "$([ "$status" -ne 0 ] && echo yes || echo no)"
-expect "direnv says why" yes "$(grep -q blocked <<<"$err" && echo yes || echo no)"
-expect "a pipeline skips .envrc and uses the dev shell" yes "$(NO_MISTAKES_GATE=1 "$shell" -c 'echo "$FROM_DEV_SHELL"')"
+printf 'touch %q\nexport FROM_ENVRC=yes\n' "$temp/envrc-ran" >.envrc
+expect "an .envrc is ignored and the dev shell loads" "ran:yes:" "$("$shell" -c 'echo "ran:$FROM_DEV_SHELL:${FROM_ENVRC-}"')"
+expect "the .envrc is never evaluated" no "$([ -e "$temp/envrc-ran" ] && echo yes || echo no)"
+(. ./.envrc)
+expect "evaluating the .envrc leaves the marker" yes "$([ -e "$temp/envrc-ran" ] && echo yes || echo no)"
