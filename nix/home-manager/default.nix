@@ -1,4 +1,8 @@
-{ packages }:
+{
+  packages,
+  llmAgents,
+  playbook,
+}:
 {
   config,
   lib,
@@ -8,9 +12,11 @@
 }:
 let
   cfg = config.programs.playbook;
-  harness = packages.${pkgs.stdenv.hostPlatform.system}.playbook-harness;
+  system = pkgs.stdenv.hostPlatform.system;
+  agents = llmAgents.${system};
+  harness = packages.${system}.playbook-harness;
   bin = lib.getExe harness;
-  agentShell = lib.getExe packages.${pkgs.stdenv.hostPlatform.system}.playbook-agent-shell;
+  agentShell = lib.getExe packages.${system}.playbook-agent-shell;
   languages = {
     nix = "nix";
     sh = "shellscript";
@@ -77,12 +83,34 @@ in
   options.programs.playbook = {
     enable = lib.mkEnableOption "the playbook in every coding agent harness: the project's end-of-turn check and its ast-grep rules as language server diagnostics";
     grok = lib.mkEnableOption "the language server in Grok, which Home Manager has no module to detect";
+    skills = lib.mkOption {
+      type = lib.types.attrsOf lib.types.path;
+      readOnly = true;
+      description = "Every skill the playbook loop runs on, by skill directory name: the playbook's own, `no-mistakes` for the pipeline `project ship` submits to, and `vision` for the Vision section of `STRATEGY.md`. The harness configuration installs them.";
+      default = playbook.skills // {
+        no-mistakes = "${agents.no-mistakes.src}/skills/no-mistakes";
+        vision = "${
+          pkgs.fetchFromGitHub {
+            owner = "kunchenguid";
+            repo = "vision";
+            rev = "acf4d656188e55ce9633774e4d0c848e9ae49a02";
+            hash = "sha256-nHweNF9lUhwbeC58XBSlgGfbVGZvJTfRoNAO/vLdkoQ=";
+          }
+        }/skills/vision";
+      };
+    };
     shell = lib.mkEnableOption "the agent shell in Claude Code, OpenCode and Pi: each command runs in the playbook's baseline runtime with the project's allowed .envrc, or else its flake's default dev shell, loaded on top, so the dev shell carries only what the project adds";
   };
 
   config = lib.mkIf cfg.enable (
     lib.mkMerge [
-      { home.packages = [ harness ]; }
+      {
+        home.packages = [
+          harness
+          agents.no-mistakes
+          packages.${system}.backpass
+        ];
+      }
       (lib.optionalAttrs (has "claude-code") {
         programs.claude-code = lib.mkIf (enabled "claude-code") {
           settings = {

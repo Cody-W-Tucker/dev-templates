@@ -1,10 +1,13 @@
 {
   description = "Ready-made templates for easily creating flake-driven environments";
 
-  inputs.nixpkgs.url = "https://flakehub.com/f/NixOS/nixpkgs/0.1";
+  inputs = {
+    nixpkgs.url = "https://flakehub.com/f/NixOS/nixpkgs/0.1";
+    llm-agents.url = "github:numtide/llm-agents.nix";
+  };
 
   outputs =
-    { nixpkgs, ... }:
+    { nixpkgs, llm-agents, ... }:
     let
       supportedSystems = [
         "x86_64-linux"
@@ -46,7 +49,11 @@
       checks = output "checks";
       skills = playbook.skills;
       homeManagerModules = {
-        default = import ./nix/home-manager { packages = output "packages"; };
+        default = import ./nix/home-manager {
+          inherit playbook;
+          packages = output "packages";
+          llmAgents = llm-agents.packages;
+        };
         workarounds = workarounds.module;
         needs = ./nix/needs.nix;
       };
