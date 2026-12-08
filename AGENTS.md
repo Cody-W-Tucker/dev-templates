@@ -28,7 +28,7 @@ A mechanism learned in one project is built and proven in that project first; th
   A need's `at` lists locations, as the report prints them, whose roots serve it without `servedBy`, and `partOf` names its whole; `playbook-roots needs [NAME]` prints them as a tree (`nix/needs-tree.jq`).
   `playbook-roots` lists the roots no need explains: for every host and Home Manager user from evaluation through `nix/roots.nix`, and in code from the dead-code tool on the dev shell for Python, Go and JavaScript (other languages' map tools are run by hand), minus the roots its needs cover. The turn check reports the roots a change adds and the needs it leaves without a root, and never fails the turn for them. Each template's dev shell carries its language's map tools and `playbook-roots`.
 - `.github/workflows/pr-gate.yml`, `update-inputs.yml` and `docs.yml` are reusable workflows a project calls at a pinned commit; `project pr-workflow`, `project update-workflow` and `project docs-workflow` print the callers.
-- `starter/` holds files a playbook tool seeds into a project once, which the project then owns: `playbook-docs init` copies `starter/docs` (the writing rules, link checker and diagram support) and prints `starter/no-mistakes-docs.yaml` for the pipeline; `playbook-docs check` builds the book and fails on a dead link.
+- `starter/` holds files a playbook tool seeds into a project once, which the project then owns: `playbook-docs init` copies `starter/docs` (the writing rules, link checker and diagram support) and prints `starter/no-mistakes-docs.yaml` for the pipeline; `playbook-docs check` builds the book and fails on a dead link. `playbook-agents init` inserts `starter/agents/AGENTS.md` into the project's `AGENTS.md` once, so the delivery route is written in one place and every template's dev shell hook carries it.
 - `playbook-doctor` reports which playbook pieces a project has wired in and how its rule copies compare, and `playbook-fit` which lessons cover its languages; both read `scripts/lib/languages.sh` and `scripts/lib/rules.sh`.
 - `lessons/` holds one JSON record per lesson, with its origin and status; `playbook-lessons` lists and checks them, here and in a project's own `lessons`.
 - `playbook-comments` inventories every comment into a ledger, with the project's own rules loaded the same way, and verifies each comment has an outcome, and each moved one a `where` that resolves and the `kept` words that `show` prints.
@@ -38,12 +38,19 @@ A mechanism learned in one project is built and proven in that project first; th
   `playbook-report-issue` (bugs) and `playbook-request-feature` (lessons worth spreading) are the skills the working agent may load itself, listed in `modelInvocableSkills` in `nix/playbook.nix`: each offers to file an issue on the playbook and sends only after the person agrees.
   `playbook-workarounds` is the third: how to declare a dated workaround for `nix/workarounds.nix` and what to do when a build warns about one.
   The flake exports them as `skills.<name>` for a harness configuration, and `playbook-skills` links the locked version into a project's `.agents/skills` and `.claude/skills`, leaving out a skill the harness already installs at the same version.
-- A template adopts the playbook by taking this repo as its `playbook` input, adding `playbook-lint` to its `checks`, running `playbook-skills` and `playbook-rules init <languages>` from its dev shell hook, declaring cache.numtide.com in its `nixConfig`, exposing `playbook-turn-check` as `packages.turn-check`, and shipping an `AGENTS.md` and `.no-mistakes.yaml`; `src/astro/` is the first.
+- A template adopts the playbook by taking this repo as its `playbook` input, adding `playbook-lint` to its `checks`, running `playbook-skills`, `playbook-agents init`, and `playbook-rules init <languages>` from its dev shell hook, declaring cache.numtide.com in its `nixConfig`, exposing `playbook-turn-check` as `packages.turn-check`, and shipping an `AGENTS.md` and `.no-mistakes.yaml`; `src/astro/` is the first.
 - The `lint` command in `.no-mistakes.yaml` is the check list for the rules, the skills, the lessons and every adopted path.
 
 ## Repository Overview
 
 This repository contains ready-made Nix flake templates for development environments. Each template lives in its own directory under `src/` (e.g., `src/python/` or `src/go/`) with a `flake.nix` file defining the dev shell.
+
+## Making changes
+
+Pick the route before writing any repository file. No explicit direct-to-main authorization means the pull request route, and its worktree is created before the first write.
+
+- **Pull request (default):** `project start <branch>` creates a worktree from the latest default branch. Do every edit and commit there, never in the primary checkout, because `project ship` refuses to run in it. Submit the committed branch with `project ship "<what the person asked for>"`, or `project ship --intent-file <path>` when the intent needs a paragraph: the request in the person's words plus the decisions made along the way. No Mistakes owns the review, the checks and the PR; an expired wait is not a failure, so reattach with `no-mistakes axi run` after `no-mistakes axi status`. Bring every `ask-user` finding back to the person and share the PR link at `checks-passed`. Merge only when they authorize it: `project finish <PR-number> <full reviewed head SHA>` squash-merges that exact head and removes the worktree.
+- **Direct to the default branch:** only when the person says so. Run the project's lint before committing, and do not push; the person runs whatever update or deploy comes next.
 
 ## Build, Lint, and Test Commands
 

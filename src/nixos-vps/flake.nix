@@ -165,6 +165,7 @@
 
             shellHook = ''
               ${inputs.playbook.packages.${system}.playbook-skills}/bin/playbook-skills
+              ${inputs.playbook.packages.${system}.playbook-agents}/bin/playbook-agents init
               ${inputs.playbook.packages.${system}.playbook-rules}/bin/playbook-rules init bash nix
               echo "Add a server: vps-add-host <name> root@<ip>"
               echo "Deploy: vps-deploy <name> <user>@<address> [build-host]"

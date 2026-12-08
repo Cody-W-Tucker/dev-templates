@@ -51,7 +51,7 @@ else
 fi
 
 shell_inputs=$(input_drvs ".#devShells.$system.default")
-for tool in playbook-lint playbook-lsp playbook-skills playbook-rules; do
+for tool in playbook-lint playbook-lsp playbook-skills playbook-rules playbook-agents; do
   if grep -q -- "-$tool\.drv$" <<<"$shell_inputs"; then
     pass "dev shell: $tool"
   else
@@ -60,6 +60,7 @@ for tool in playbook-lint playbook-lsp playbook-skills playbook-rules; do
       playbook-lsp) why="Put playbook-lsp on the default dev shell's path, so the editor shows findings while code is written." ;;
       playbook-skills) why="Run playbook-skills from the default dev shell's hook, so the skills in the project match the locked playbook version." ;;
       playbook-rules) why="Run playbook-rules init with the project's languages from the default dev shell's hook, so a fresh checkout of this kind of project starts with the playbook's rules. Once checks/sgconfig.yml is committed init does nothing, so an existing project adds rules with playbook-rules add instead of listing languages here." ;;
+      playbook-agents) why="Run playbook-agents init from the default dev shell's hook, so AGENTS.md carries the playbook's delivery route from one shared copy." ;;
     esac
     fail "dev shell: $tool" "$why"
   fi
