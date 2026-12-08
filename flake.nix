@@ -4,10 +4,16 @@
   inputs = {
     nixpkgs.url = "https://flakehub.com/f/NixOS/nixpkgs/0.1";
     llm-agents.url = "github:numtide/llm-agents.nix";
+    iets.url = "github:numtide/iets";
   };
 
   outputs =
-    { nixpkgs, llm-agents, ... }:
+    {
+      nixpkgs,
+      llm-agents,
+      iets,
+      ...
+    }:
     let
       supportedSystems = [
         "x86_64-linux"
@@ -23,6 +29,7 @@
           pkgs = nixpkgs.legacyPackages.${system};
           scope = {
             inherit pkgs playbook templates;
+            iets = iets.packages.${system}.default;
             script = import ./nix/script.nix { inherit pkgs; };
             astGrep = import ./nix/ast-grep.nix { inherit pkgs playbook; };
           };
