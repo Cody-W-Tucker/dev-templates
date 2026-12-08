@@ -6,7 +6,8 @@ project_error() {
 project_usage() {
   case "$1" in
     start) echo "Usage: project start <branch> [directory]" ;;
-    ship) echo "Usage: project ship [--] '<what the user asked for>' | project ship --intent-file <path>" ;;
+    ship) echo "Usage: project ship [--] '<what the user asked for>' | project ship --intent-file <path> | project ship (reattach to the branch's run)" ;;
+    status) echo "Usage: project status [PR number]" ;;
     finish) echo "Usage: project finish <PR number> <full reviewed head SHA>" ;;
     pr-workflow) echo "Usage: project pr-workflow <full dev-templates commit SHA>" ;;
     update-workflow) echo "Usage: project update-workflow <full dev-templates commit SHA>" ;;
@@ -42,8 +43,10 @@ project_start() {
 }
 
 project_ship() {
-  local intent root primary changes
-  if [ "${1-}" = --intent-file ]; then
+  local intent=() root primary changes branch status
+  if [ "$#" -eq 0 ]; then
+    :
+  elif [ "${1-}" = --intent-file ]; then
     [ "$#" -eq 2 ] || project_error "$(project_usage ship)"
     [ -f "$2" ] && [ -r "$2" ] || project_error "No readable intent file at $2."
     grep -q '[^[:space:]]' < "$2" || project_error "The intent file $2 is empty; write what the user asked for in it."
@@ -60,17 +63,43 @@ project_ship() {
   root=$(git rev-parse --show-toplevel)
   primary=$(project_primary)
   [ "$root" != "$primary" ] || project_error "Use project start and work in the separate working copy."
-  git symbolic-ref --quiet HEAD >/dev/null || project_error "Use a named feature branch."
-  changes=$(git status --porcelain)
-  [ -z "$changes" ] || project_error "Commit your work before submitting it."
+  branch=$(git symbolic-ref --short --quiet HEAD) || project_error "Use a named feature branch."
   command -v no-mistakes >/dev/null || project_error "Install and initialize No Mistakes first."
   cd "$root"
-  if [ "${intent[0]}" = --intent-file ]; then
-    printf 'Submitting to No Mistakes with the intent in %s\n' "${intent[1]}" >&2
+  if [ "${#intent[@]}" -eq 0 ]; then
+    printf 'Reattaching to the No Mistakes run for %s\n' "$branch" >&2
   else
-    printf 'Submitting to No Mistakes with intent: %s\n' "${intent[1]}" >&2
+    changes=$(git status --porcelain)
+    [ -z "$changes" ] || project_error "Commit your work before submitting it."
+    project_catch_up "$branch"
+    if [ "${intent[0]}" = --intent-file ]; then
+      printf 'Submitting to No Mistakes with the intent in %s\n' "${intent[1]}" >&2
+    else
+      printf 'Submitting to No Mistakes with intent: %s\n' "${intent[1]}" >&2
+    fi
   fi
-  exec no-mistakes axi run "${intent[@]}"
+  status=0
+  no-mistakes axi run "${intent[@]}" || status=$?
+  no-mistakes axi sync >/dev/null 2>&1 || true
+  return "$status"
+}
+
+project_catch_up() {
+  local branch=$1 pushed
+  pushed=$(git ls-remote origin "refs/heads/$branch" 2>/dev/null | cut -f1) || return 0
+  [ -n "$pushed" ] || return 0
+  git merge-base --is-ancestor "$pushed" HEAD 2>/dev/null && return 0
+  no-mistakes axi sync >/dev/null 2>&1 || true
+  git merge-base --is-ancestor "$pushed" HEAD 2>/dev/null && return 0
+  git fetch -q origin "refs/heads/$branch" ||
+    project_error "Could not fetch origin's $branch to bring in the commits No Mistakes pushed."
+  pushed=$(git rev-parse FETCH_HEAD)
+  if git rebase -q "$pushed" >/dev/null 2>&1; then
+    printf 'Brought in the commits on origin'\''s %s and put yours on top of them.\n' "$branch" >&2
+    return 0
+  fi
+  git rebase --abort
+  project_error "Your commits conflict with ones on origin's $branch, such as No Mistakes' own fixes, so nothing was submitted and your branch is unchanged. Run git rebase $pushed, resolve the conflicts, then ship again."
 }
 
 project_repo() {
@@ -101,23 +130,84 @@ project_finish() {
   result=$(gh api --hostname github.com --method PUT "repos/$repo/pulls/$1/merge" -f merge_method=squash -f "sha=$2")
   jq -e '.merged == true' <<<"$result" >/dev/null || project_error "GitHub did not merge the PR."
   printf 'Merged https://github.com/%s/pull/%s\n' "$repo" "$1"
-  [ "$root" != "$primary" ] || return 0
+  if [ "$root" != "$primary" ]; then
+    project_remove_worktree "$1" "$2" "$head" "$branch" "$root" "$primary"
+  fi
+  project_update_primary "$primary" "$base"
+}
+
+project_remove_worktree() {
+  local pr=$1 sha=$2 head=$3 branch=$4 root=$5 primary=$6 kept
   if [ -z "$head" ] || [ "$branch" != "$head" ]; then
     kept="it is on ${branch:-a detached HEAD}, not the PR's branch"
   elif [ -n "$(git status --porcelain)" ]; then
     kept="it has changes that were never committed"
-  elif ! git cat-file -e "$2^{commit}" 2>/dev/null &&
-    ! git fetch -q origin "refs/pull/$1/head" 2>/dev/null; then
-    kept="the merged head $2 could not be fetched to compare it with"
-  elif ! git merge-base --is-ancestor HEAD "$2"; then
+  elif ! git cat-file -e "$sha^{commit}" 2>/dev/null &&
+    ! git fetch -q origin "refs/pull/$pr/head" 2>/dev/null; then
+    kept="the merged head $sha could not be fetched to compare it with"
+  elif ! git merge-base --is-ancestor HEAD "$sha"; then
     kept="it has commits the merged PR does not contain"
   elif git -C "$primary" worktree remove -- "$root"; then
+    git -C "$primary" branch -q -D -- "$branch"
     return 0
   else
     kept="git worktree remove refused it"
   fi
-  printf 'Merged, but left the working copy at %s in place: %s. Check it, then remove it with git -C %q worktree remove %q.\n' \
+  printf 'Merged, but left the working copy at %s and its branch in place: %s. Check it, then remove it with git -C %q worktree remove %q.\n' \
     "$root" "$kept" "$primary" "$root" >&2
+}
+
+project_update_primary() {
+  local primary=$1 base=$2 current
+  current=$(git -C "$primary" symbolic-ref --short --quiet HEAD || true)
+  if [ "$current" != "$base" ]; then
+    printf 'Left the main checkout at %s on %s; switch it to %s and pull to get the merge.\n' \
+      "$primary" "${current:-a detached HEAD}" "$base" >&2
+  elif git -C "$primary" pull -q --ff-only origin "$base"; then
+    printf 'Updated %s in %s to include the merge.\n' "$base" "$primary"
+  else
+    printf 'Left %s in %s as it was, because Git could not fast-forward it (see above). Resolve that, then run git -C %q pull --ff-only.\n' \
+      "$base" "$primary" "$primary" >&2
+  fi
+}
+
+project_status() {
+  [ "$#" -le 1 ] && [[ "${1-}" =~ ^([1-9][0-9]*)?$ ]] || project_error "$(project_usage status)"
+  local repo branch number pr sha ref tip missing
+  repo=$(project_repo)
+  if [ -n "${1-}" ]; then
+    number=$1
+  else
+    branch=$(git symbolic-ref --short --quiet HEAD) || project_error "$(project_usage status)"
+    number=$(gh api --hostname github.com "repos/$repo/pulls?state=open&head=${repo%%/*}:$branch" --jq '.[0].number // empty')
+    [ -n "$number" ] || project_error "No open PR for $branch yet; submit it with project ship."
+  fi
+  pr=$(gh api --hostname github.com "repos/$repo/pulls/$number")
+  sha=$(jq -er '.head.sha' <<<"$pr")
+  ref=$(jq -er '.head.ref' <<<"$pr")
+  printf 'PR:    https://github.com/%s/pull/%s (%s)\n' "$repo" "$number" \
+    "$(jq -r 'if .merged then "merged" elif .state != "open" then .state elif .draft then "draft" else "open" end' <<<"$pr")"
+  printf 'Head:  %s\n' "$sha"
+  if tip=$(git rev-parse --verify --quiet "refs/heads/$ref^{commit}"); then
+    if ! git cat-file -e "$sha^{commit}" 2>/dev/null &&
+      ! git fetch -q origin "refs/pull/$number/head" 2>/dev/null; then
+      printf 'Could not fetch the head to compare it with the local %s.\n' "$ref"
+    else
+      missing=$(git log --format='  %h %s' "$tip..$sha")
+      if [ -n "$missing" ]; then
+        printf 'On the PR but not in the local %s; read them before merging. project ship brings them in under any new commits:\n%s\n' "$ref" "$missing"
+      fi
+      missing=$(git log --format='  %h %s' "$sha..$tip")
+      if [ -n "$missing" ]; then
+        printf 'In the local %s but not on the PR; ship them before merging:\n%s\n' "$ref" "$missing"
+      fi
+    fi
+  fi
+  if jq -e '.state == "open" and (.draft | not) and .base.ref == .base.repo.default_branch' <<<"$pr" >/dev/null; then
+    printf 'Once the person approves this head: project finish %s %s\n' "$number" "$sha"
+  else
+    printf 'Not ready to finish: the PR must be open, ready for review and aimed at the default branch.\n'
+  fi
 }
 
 project_pr_workflow() {

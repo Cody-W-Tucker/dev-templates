@@ -5,6 +5,7 @@
   mkShellNoCC,
   nix,
   nixfmt,
+  project,
   script,
   stdenv,
 }:
@@ -27,6 +28,7 @@ in
 mkShellNoCC {
   packages = [
     nixfmt
+    project
   ]
   ++ map command [
     "build"
