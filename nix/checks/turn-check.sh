@@ -3,6 +3,7 @@ set -euo pipefail
 check=$1
 with_note=$2
 with_failure=$3
+with_iets=$4
 temp=$(mktemp -d)
 trap 'rm -rf -- "$temp"' EXIT
 export HOME="$temp/home" XDG_STATE_HOME="$temp/state"
@@ -123,3 +124,37 @@ grep -q "good: services.new (modules/new.nix)" <<<"$out" || fail "the new root a
 if grep -q "services.old" <<<"$out"; then fail "a root the base already had is not new: $out"; fi
 grep -q 'good: `remote` named services.gone' <<<"$out" || fail "a need that lost its root should be reported: $out"
 grep -q "newhost: services.fresh (hosts/new.nix)" <<<"$out" || fail "a brand-new host's roots should be reported: $out"
+
+cat >"$temp/bin/iets-stub" <<STUB
+#!$BASH
+echo "\$*" >>"\$TURN_TEST_IETS_RUNS"
+case "\$*" in
+  *"git+file://"*"?rev="*)
+    echo "evaluation warning: old warning" >&2
+    echo /nix/store/base
+    ;;
+  *'"good"'*)
+    echo "evaluation warning: old warning" >&2
+    echo "evaluation warning: new warning" >&2
+    echo /nix/store/good
+    ;;
+  *)
+    echo "error: iets cannot evaluate this" >&2
+    exit 1
+    ;;
+esac
+STUB
+chmod +x "$temp/bin/iets-stub"
+export TURN_TEST_IETS="$temp/bin/iets-stub" TURN_TEST_IETS_RUNS="$temp/iets-runs"
+: >"$TURN_TEST_IETS_RUNS"
+export XDG_STATE_HOME="$temp/state-iets"
+before=$(runs)
+status=0
+out=$("$with_iets") || status=$?
+[ "$status" -eq 1 ] || fail "with iets, a broken host should still fail the turn (status $status): $out"
+grep -q "New evaluation warnings on good" <<<"$out" || fail "with iets, the new warning should be reported: $out"
+if grep -q "old warning" <<<"$out"; then fail "with iets, a warning the base already had is not new: $out"; fi
+grep -q "the bad host broke" <<<"$out" || fail "a host iets cannot evaluate should be reported from nix: $out"
+if grep -q "iets cannot evaluate" <<<"$out"; then fail "iets's own error should give way to nix's: $out"; fi
+[ "$(runs)" -eq $((before + 1)) ] || fail "nix should evaluate only the host iets could not"
+grep -q -- "--no-tracing-cache" "$TURN_TEST_IETS_RUNS" || fail "iets should run without its tracing cache, which hides warnings"

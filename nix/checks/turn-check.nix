@@ -18,11 +18,10 @@ let
       exit 1
     '';
   };
-  combined =
-    steps:
-    pkgs.lib.getExe (withSteps {
-      inherit pkgs steps;
-    });
+  iets = pkgs.writeShellScriptBin "iets" ''
+    exec "$TURN_TEST_IETS" "$@"
+  '';
+  combined = args: pkgs.lib.getExe (withSteps ({ inherit pkgs; } // args));
 in
 pkgs.runCommandLocal "playbook-turn-check"
   {
@@ -34,10 +33,15 @@ pkgs.runCommandLocal "playbook-turn-check"
   }
   ''
     bash ${./turn-check.sh} ${pkgs.lib.getExe playbook-turn-check} \
-      ${combined [ note ]} \
-      ${combined [
-        note
-        failing
-      ]}
+      ${combined { steps = [ note ]; }} \
+      ${
+        combined {
+          steps = [
+            note
+            failing
+          ];
+        }
+      } \
+      ${combined { inherit iets; }}
     touch "$out"
   ''
