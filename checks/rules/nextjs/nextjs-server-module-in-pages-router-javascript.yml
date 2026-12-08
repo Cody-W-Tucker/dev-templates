@@ -1,0 +1,38 @@
+id: nextjs-server-module-in-pages-router-javascript
+language: javascript
+severity: error
+rule:
+  all:
+    - kind: string
+      regex: '^[''"](next/headers|next/server|next/cache|server-only)[''"]$'
+    - any:
+        - inside:
+            kind: import_statement
+            field: source
+        - inside:
+            kind: export_statement
+            field: source
+        - inside:
+            kind: arguments
+            inside:
+              kind: call_expression
+              has:
+                field: function
+                regex: '^(require|import)$'
+message: >-
+  next/headers, next/server, next/cache and server-only belong to the App
+  Router and fail in a Pages Router page. Read the request in
+  getServerSideProps and use the context it passes, or move the route to
+  app/.
+metadata:
+  lesson: nextjs-router-conventions
+files:
+  - 'pages/**'
+  - 'src/pages/**'
+  - 'apps/*/pages/**'
+  - 'packages/*/pages/**'
+ignores:
+  - 'pages/api/**'
+  - 'src/pages/api/**'
+  - 'apps/*/pages/api/**'
+  - 'packages/*/pages/api/**'

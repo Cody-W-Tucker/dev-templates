@@ -1,0 +1,32 @@
+id: no-hardcoded-urls-python
+valid:
+  - |
+    API_URL = "https://api.example.com"
+  - |
+    BASE_URL: str = "https://api.example.com"
+  - |
+    URLS = {
+        "docs": "https://example.com/docs",
+    }
+  - |
+    API = os.environ.get("API", "https://api.example.com")
+  - |
+    msg = "see https://example.com for help"
+  - |
+    if url.startswith("https://"): pass
+  - |
+    ns = "http://www.w3.org/2000/svg"
+invalid:
+  - |
+    url = "https://api.example.com/v1"
+  - |
+    get('http://localhost:8000/health')
+  - |
+    url = f"https://api.example.com/users/{uid}"
+  - |
+    def f(base="https://example.com"):
+        pass
+  - |
+    def g():
+        URL = 1
+        return {"home": "https://example.com"}

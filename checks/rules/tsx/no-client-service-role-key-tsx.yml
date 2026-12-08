@@ -1,0 +1,42 @@
+id: no-client-service-role-key-tsx
+language: tsx
+severity: error
+rule:
+  kind: 'call_expression'
+  all:
+    - has:
+        field: 'function'
+        regex: '(^|\.)createClient$'
+    - has:
+        field: 'arguments'
+        regex: '(?i)service_?-?role|service_?key'
+message: >-
+  A service role key bypasses every row level access rule, and a client
+  built with it outside server code hands full database access to whoever
+  loads the bundle. Create the browser client with the public key and let
+  access rules decide; move work that needs the service role into a server
+  endpoint.
+metadata:
+  lesson: no-hardcoded-secrets
+ignores:
+  - '**/tests/**'
+  - '**/test/**'
+  - '**/fixtures/**'
+  - '**/vendor/**'
+  - '**/third_party/**'
+  - '**/vendored/**'
+  - '**/generated/**'
+  - '**/__generated__/**'
+  - '**/__tests__/**'
+  - '**/__mocks__/**'
+  - '**/*.test.*'
+  - '**/*.spec.*'
+  - '**/*.stories.*'
+  - '**/setupTests.*'
+  - '**/*.d.ts'
+  - '**/migrations/**'
+  - '**/api/**'
+  - '**/server/**'
+  - '**/backend/**'
+  - '**/functions/**'
+  - '**/scripts/**'

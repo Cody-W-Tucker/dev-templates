@@ -1,0 +1,20 @@
+id: nextjs-error-boundary-missing-use-client-typescript
+valid:
+  - |
+    'use client'
+    export default function Error() { return null }
+  - |
+    // c
+    "use client";
+    export default function Error() {}
+  - |
+    import x from 'y'
+    'use client'
+invalid:
+  - |
+    export default function Error() { return null }
+  - |
+    'use server'
+    export default function Error() {}
+  - |
+    const a = 'use client'

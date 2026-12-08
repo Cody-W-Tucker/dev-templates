@@ -1,0 +1,20 @@
+id: no-printed-tracebacks-python
+valid:
+  - |
+    logger.exception('failed')
+  - |
+    text = traceback.format_exc()
+  - |
+    self.print_exc()
+  - |
+    # traceback.print_exc()
+invalid:
+  - |
+    traceback.print_exc()
+  - |
+    traceback.print_exc(file=sys.stderr)
+  - |
+    try:
+        run()
+    except ValueError:
+        traceback.print_exc()

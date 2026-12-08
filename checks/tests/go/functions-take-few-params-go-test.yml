@@ -1,0 +1,39 @@
+id: functions-take-few-params-go
+valid:
+  - |
+    package main
+
+    func f(a, b, c, d, e, f, g int) {}
+  - |
+    package main
+
+    func (s S) f(a func(x, y, z, w int), b map[string]func(p, q int), c, d, e, f, g int) {}
+  - |
+    package main
+
+    func f() (a, b, c, d, e, f, g, h int) { return }
+  - |
+    package main
+
+    func f(
+    	a int,
+    	b int,
+    	c int,
+    	d int,
+    	e int,
+    	f int,
+    	g int,
+    ) {}
+invalid:
+  - |
+    package main
+
+    func f(a, b, c, d, e, f, g, h int) {}
+  - |
+    package main
+
+    func (s S) f(a int, b string, c func(x, y int) (int, error), d, e, f, g, h int) {}
+  - |
+    package main
+
+    var x = func(a, b, c, d int, e, f, g, h string) {}

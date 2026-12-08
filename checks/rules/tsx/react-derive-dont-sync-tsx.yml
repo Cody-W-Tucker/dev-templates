@@ -1,0 +1,57 @@
+id: react-derive-dont-sync-tsx
+language: tsx
+severity: error
+utils:
+  setter-call:
+    kind: call_expression
+    has:
+      field: function
+      kind: identifier
+      regex: ^set[A-Z]
+      not:
+        regex: ^set(Timeout|Interval|Immediate)$
+  setter-statement:
+    kind: expression_statement
+    has:
+      matches: setter-call
+rule:
+  kind: call_expression
+  all:
+    - has:
+        field: function
+        regex: ^(React\.)?useEffect$
+    - has:
+        field: arguments
+        all:
+          - has:
+              nthChild: 1
+              any:
+                - kind: arrow_function
+                - kind: function_expression
+              has:
+                field: body
+                any:
+                  - matches: setter-call
+                  - kind: statement_block
+                    has:
+                      matches: setter-statement
+                    not:
+                      has:
+                        not:
+                          any:
+                            - matches: setter-statement
+                            - kind: comment
+                            - regex: ^[{};]$
+          - not:
+              has:
+                nthChild: 2
+                kind: array
+                regex: '^\[\s*\]$'
+message: >-
+  An effect that only sets state copies one value into another a render
+  late: the screen first shows the stale value, then renders again, and
+  the two copies can disagree. Compute the value during render (memoise it
+  if costly), set it in the event handler that caused the change, or give
+  the component a `key` so it resets.
+metadata:
+  lesson: react-derive-dont-sync

@@ -1,0 +1,46 @@
+id: no-unreachable-code-go
+language: go
+severity: error
+ignores:
+  - '**/*_test.go'
+rule:
+  any:
+    - kind: expression_statement
+    - kind: short_var_declaration
+    - kind: assignment_statement
+    - kind: var_declaration
+    - kind: const_declaration
+    - kind: type_declaration
+    - kind: if_statement
+    - kind: for_statement
+    - kind: return_statement
+    - kind: break_statement
+    - kind: continue_statement
+    - kind: goto_statement
+    - kind: expression_switch_statement
+    - kind: type_switch_statement
+    - kind: select_statement
+    - kind: go_statement
+    - kind: defer_statement
+    - kind: inc_statement
+    - kind: dec_statement
+    - kind: send_statement
+    - kind: block
+  inside:
+    kind: statement_list
+  follows:
+    any:
+      - kind: return_statement
+      - kind: break_statement
+      - kind: continue_statement
+    stopBy:
+      not:
+        any:
+          - kind: comment
+          - regex: '^[;\s]*$'
+message: >-
+  This statement can never run because the one before it always leaves the
+  block, so readers trust behaviour that does not exist. Delete it, or
+  move the exit if the code was meant to run.
+metadata:
+  lesson: no-unreachable-code

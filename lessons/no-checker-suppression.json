@@ -1,0 +1,18 @@
+{
+  "id": "no-checker-suppression",
+  "status": "extracted",
+  "form": "check",
+  "when": "You are about to add a directive that tells a type checker or linter to ignore a line or a file.",
+  "notice": "The fault stays, every later fault in the silenced range is hidden with it, and a green check no longer means the code was checked.",
+  "do": "Fix what the checker reports. If a rule is wrong for the project, change it in the checker's configuration. Where a single line truly needs an exception and the language allows a coded one, name the code.",
+  "origin": "From the desloppify detectors ts_ignore, ts_nocheck and type_ignore, which flagged these in agent-written codebases, extended to linter disable comments and codeless suppressions because the comment check lets those directives through. The maintainer adopted them as proven on 2026-12-08, to be relaxed where they cause friction.",
+  "retire_when": "Agents in projects without the check stop silencing a checker to finish a task.",
+  "signals": 3,
+  "reviewed": "2026-12-08",
+  "mechanism": [
+    "checks/rules/javascript/no-checker-suppression-javascript.yml",
+    "checks/rules/python/no-blanket-suppression-python.yml",
+    "checks/rules/tsx/no-checker-suppression-tsx.yml",
+    "checks/rules/typescript/no-checker-suppression-typescript.yml"
+  ]
+}

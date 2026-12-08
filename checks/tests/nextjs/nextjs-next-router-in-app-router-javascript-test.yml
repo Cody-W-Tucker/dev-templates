@@ -1,0 +1,15 @@
+id: nextjs-next-router-in-app-router-javascript
+valid:
+  - |
+    import { useRouter } from 'next/navigation'
+  - |
+    import r from './next/router'
+  - |
+    const s = 'next/router'
+invalid:
+  - |
+    import { useRouter } from 'next/router'
+  - |
+    import Router from "next/router"
+  - |
+    const r = require('next/router')

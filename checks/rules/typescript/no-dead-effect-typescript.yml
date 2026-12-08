@@ -1,0 +1,35 @@
+id: no-dead-effect-typescript
+language: typescript
+severity: error
+ignores:
+  - '**/tests/**'
+  - '**/test/**'
+  - '**/__tests__/**'
+  - '**/*.test.*'
+  - '**/*.spec.*'
+rule:
+  kind: call_expression
+  all:
+    - has:
+        field: function
+        regex: '^(React\.)?useEffect$'
+    - has:
+        field: arguments
+        has:
+          kind: arrow_function
+          nthChild: 1
+          has:
+            field: body
+            kind: statement_block
+            not:
+              has:
+                not:
+                  any:
+                    - kind: comment
+                    - regex: '^[{}]$'
+message: >-
+  This code does nothing, yet its name and callers say it does, so readers
+  build on behaviour that is not there. Delete it with its call sites, or
+  write the behaviour it promises.
+metadata:
+  lesson: no-dead-code

@@ -1,0 +1,18 @@
+id: no-client-service-role-key-tsx
+valid:
+  - |
+    const db = createClient(url, process.env.SUPABASE_ANON_KEY);
+  - |
+    const db = createClient(url, publishableKey);
+  - |
+    const c = createClientele(serviceRoleKey);
+invalid:
+  - |
+    const db = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY);
+  - |
+    const db = createClient(url, serviceRoleKey, { auth: {} });
+  - |
+    const db = supabase.createClient(
+      url,
+      env.SERVICE_KEY,
+    );

@@ -1,0 +1,15 @@
+{
+  "id": "tests-must-assert",
+  "status": "extracted",
+  "form": "check",
+  "when": "You are about to write or keep a test that checks nothing.",
+  "notice": "It adds a green tick and coverage for code whose behaviour could be anything.",
+  "do": "Assert what the test is named for, or remove it.",
+  "origin": "Came from the desloppify detectors assertion_free_test. desloppify flagged these in agent-written codebases, and the maintainer adopted them as proven on 2026-12-08, to be relaxed where they cause friction.",
+  "retire_when": "Agents stop writing tests without assertions without the check.",
+  "signals": 1,
+  "reviewed": "2026-12-08",
+  "mechanism": [
+    "checks/rules/python/tests-must-assert-python.yml"
+  ]
+}

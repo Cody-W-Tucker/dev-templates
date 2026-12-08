@@ -1,0 +1,14 @@
+id: no-printed-tracebacks-python
+language: python
+severity: error
+ignores:
+  - '**/tests/**'
+rule:
+  pattern: traceback.print_exc($$$ARGS)
+message: >-
+  Printing the traceback writes past the program's logging, so it has no
+  level, context or destination anyone watches, and the caller carries on
+  as if nothing failed. Let the exception propagate, or record it with the
+  logger's exception call where it is actually handled.
+metadata:
+  lesson: no-debug-leftovers

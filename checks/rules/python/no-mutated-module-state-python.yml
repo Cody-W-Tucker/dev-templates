@@ -1,0 +1,98 @@
+id: no-mutated-module-state-python
+language: python
+severity: error
+rule:
+  all:
+    - any:
+        - any:
+            - kind: assignment
+            - kind: augmented_assignment
+          has:
+            field: left
+            kind: subscript
+            has:
+              field: value
+              kind: identifier
+              pattern: $N
+        - kind: call
+          has:
+            field: function
+            kind: attribute
+            all:
+              - has:
+                  field: object
+                  kind: identifier
+                  pattern: $N
+              - has:
+                  field: attribute
+                  regex: '^(append|extend|insert|pop|remove|clear|update|setdefault|add|discard)$'
+    - inside:
+        stopBy: end
+        kind: function_definition
+    - inside:
+        stopBy: end
+        kind: module
+        has:
+          kind: expression_statement
+          has:
+            kind: assignment
+            all:
+              - has:
+                  field: left
+                  pattern: $N
+              - has:
+                  field: right
+                  any:
+                    - kind: list
+                    - kind: dictionary
+                    - kind: set
+                    - kind: list_comprehension
+                    - kind: dictionary_comprehension
+                    - kind: set_comprehension
+                    - kind: call
+                      has:
+                        field: function
+                        regex: '^(collections\.)?(list|dict|set|deque|defaultdict|Counter|OrderedDict)$'
+    - not:
+        inside:
+          stopBy: end
+          kind: function_definition
+          has:
+            field: parameters
+            has:
+              any:
+                - kind: identifier
+                  pattern: $N
+                - kind: default_parameter
+                  has:
+                    field: name
+                    pattern: $N
+                - kind: typed_default_parameter
+                  has:
+                    field: name
+                    pattern: $N
+                - kind: typed_parameter
+                  has:
+                    kind: identifier
+                    pattern: $N
+    - not:
+        inside:
+          stopBy: end
+          kind: function_definition
+          has:
+            field: body
+            has:
+              stopBy:
+                kind: function_definition
+              kind: assignment
+              has:
+                field: left
+                kind: identifier
+                pattern: $N
+message: >-
+  State held in a module or global variable is changed from a distance:
+  callers cannot see it, order of use starts to matter, and one run leaks
+  into the next. Pass the value in, return the new one, or keep it on an
+  object the caller creates and owns.
+metadata:
+  lesson: no-shared-mutable-state

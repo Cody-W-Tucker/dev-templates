@@ -1,0 +1,15 @@
+{
+  "id": "no-import-time-side-effects",
+  "status": "extracted",
+  "form": "check",
+  "when": "You are about to call something at module level that changes the process: the import path, the environment or logging configuration.",
+  "notice": "Importing the module then changes behaviour for every caller, in an order nobody chose, including tests and tools that only wanted one function.",
+  "do": "Do process setup in the entry point, under the main guard or in a function the entry point calls.",
+  "origin": "Came from the desloppify detectors import_path_mutation, import_env_mutation and import_runtime_init. desloppify flagged these in agent-written codebases, and the maintainer adopted them as proven on 2026-12-08, to be relaxed where they cause friction.",
+  "retire_when": "Agents stop configuring the process from library modules without the check.",
+  "signals": 3,
+  "reviewed": "2026-12-08",
+  "mechanism": [
+    "checks/rules/python/no-import-time-side-effects-python.yml"
+  ]
+}

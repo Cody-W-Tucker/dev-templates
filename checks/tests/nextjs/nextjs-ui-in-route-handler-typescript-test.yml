@@ -1,0 +1,26 @@
+id: nextjs-ui-in-route-handler-typescript
+valid:
+  - |
+    import { NextResponse } from 'next/server'
+    export async function GET() { return NextResponse.json({}) }
+  - |
+    import { redirect, notFound } from 'next/navigation'
+    export function GET() { redirect('/a') }
+  - |
+    import { cache } from 'react'
+  - |
+    import { renderToStaticMarkup } from 'react-dom/server'
+  - |
+    import type { ReactNode } from 'react'
+invalid:
+  - |
+    'use client'
+    export function GET() {}
+  - |
+    import React from 'react'
+  - |
+    import Link from 'next/link'
+  - |
+    import { useRouter } from 'next/navigation'
+  - |
+    export function GET() { const [a] = useState(0) }

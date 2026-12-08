@@ -1,0 +1,27 @@
+id: nextjs-use-server-in-client-javascript
+valid:
+  - |
+    'use client'
+    import { save } from './actions'
+  - |
+    'use server'
+    export async function save() {}
+  - |
+    'use client'
+    export function f() {
+      async function a() {
+        'use server'
+      }
+    }
+invalid:
+  - |
+    'use client'
+    'use server'
+  - |
+    'use client'
+    import x from 'y'
+    'use server'
+  - |
+    // c
+    "use client";
+    "use server";

@@ -1,0 +1,296 @@
+id: nextjs-browser-global-without-use-client-tsx
+language: tsx
+severity: error
+rule:
+  all:
+    - any:
+        - all:
+            - any:
+                - kind: member_expression
+                - kind: subscript_expression
+            - has:
+                field: object
+                kind: identifier
+                regex: '^window$'
+            - not:
+                inside:
+                  kind: program
+                  stopBy: end
+                  has:
+                    any:
+                      - all:
+                          - kind: identifier
+                          - regex: '^window$'
+                          - any:
+                              - inside:
+                                  kind: variable_declarator
+                                  field: name
+                              - inside:
+                                  kind: formal_parameters
+                              - inside:
+                                  kind: arrow_function
+                                  field: parameter
+                              - inside:
+                                  kind: import_specifier
+                              - inside:
+                                  kind: import_clause
+                              - inside:
+                                  kind: array_pattern
+                              - inside:
+                                  kind: pair_pattern
+                                  field: value
+                              - inside:
+                                  kind: for_in_statement
+                                  field: left
+                              - inside:
+                                  kind: required_parameter
+                                  field: pattern
+                              - inside:
+                                  kind: optional_parameter
+                                  field: pattern
+                      - kind: shorthand_property_identifier_pattern
+                        regex: '^window$'
+                    stopBy: end
+        - all:
+            - any:
+                - kind: member_expression
+                - kind: subscript_expression
+            - has:
+                field: object
+                kind: identifier
+                regex: '^document$'
+            - not:
+                inside:
+                  kind: program
+                  stopBy: end
+                  has:
+                    any:
+                      - all:
+                          - kind: identifier
+                          - regex: '^document$'
+                          - any:
+                              - inside:
+                                  kind: variable_declarator
+                                  field: name
+                              - inside:
+                                  kind: formal_parameters
+                              - inside:
+                                  kind: arrow_function
+                                  field: parameter
+                              - inside:
+                                  kind: import_specifier
+                              - inside:
+                                  kind: import_clause
+                              - inside:
+                                  kind: array_pattern
+                              - inside:
+                                  kind: pair_pattern
+                                  field: value
+                              - inside:
+                                  kind: for_in_statement
+                                  field: left
+                              - inside:
+                                  kind: required_parameter
+                                  field: pattern
+                              - inside:
+                                  kind: optional_parameter
+                                  field: pattern
+                      - kind: shorthand_property_identifier_pattern
+                        regex: '^document$'
+                    stopBy: end
+        - all:
+            - any:
+                - kind: member_expression
+                - kind: subscript_expression
+            - has:
+                field: object
+                kind: identifier
+                regex: '^localStorage$'
+            - not:
+                inside:
+                  kind: program
+                  stopBy: end
+                  has:
+                    any:
+                      - all:
+                          - kind: identifier
+                          - regex: '^localStorage$'
+                          - any:
+                              - inside:
+                                  kind: variable_declarator
+                                  field: name
+                              - inside:
+                                  kind: formal_parameters
+                              - inside:
+                                  kind: arrow_function
+                                  field: parameter
+                              - inside:
+                                  kind: import_specifier
+                              - inside:
+                                  kind: import_clause
+                              - inside:
+                                  kind: array_pattern
+                              - inside:
+                                  kind: pair_pattern
+                                  field: value
+                              - inside:
+                                  kind: for_in_statement
+                                  field: left
+                              - inside:
+                                  kind: required_parameter
+                                  field: pattern
+                              - inside:
+                                  kind: optional_parameter
+                                  field: pattern
+                      - kind: shorthand_property_identifier_pattern
+                        regex: '^localStorage$'
+                    stopBy: end
+        - all:
+            - any:
+                - kind: member_expression
+                - kind: subscript_expression
+            - has:
+                field: object
+                kind: identifier
+                regex: '^sessionStorage$'
+            - not:
+                inside:
+                  kind: program
+                  stopBy: end
+                  has:
+                    any:
+                      - all:
+                          - kind: identifier
+                          - regex: '^sessionStorage$'
+                          - any:
+                              - inside:
+                                  kind: variable_declarator
+                                  field: name
+                              - inside:
+                                  kind: formal_parameters
+                              - inside:
+                                  kind: arrow_function
+                                  field: parameter
+                              - inside:
+                                  kind: import_specifier
+                              - inside:
+                                  kind: import_clause
+                              - inside:
+                                  kind: array_pattern
+                              - inside:
+                                  kind: pair_pattern
+                                  field: value
+                              - inside:
+                                  kind: for_in_statement
+                                  field: left
+                              - inside:
+                                  kind: required_parameter
+                                  field: pattern
+                              - inside:
+                                  kind: optional_parameter
+                                  field: pattern
+                      - kind: shorthand_property_identifier_pattern
+                        regex: '^sessionStorage$'
+                    stopBy: end
+        - all:
+            - any:
+                - kind: member_expression
+                - kind: subscript_expression
+            - has:
+                field: object
+                kind: identifier
+                regex: '^navigator$'
+            - not:
+                inside:
+                  kind: program
+                  stopBy: end
+                  has:
+                    any:
+                      - all:
+                          - kind: identifier
+                          - regex: '^navigator$'
+                          - any:
+                              - inside:
+                                  kind: variable_declarator
+                                  field: name
+                              - inside:
+                                  kind: formal_parameters
+                              - inside:
+                                  kind: arrow_function
+                                  field: parameter
+                              - inside:
+                                  kind: import_specifier
+                              - inside:
+                                  kind: import_clause
+                              - inside:
+                                  kind: array_pattern
+                              - inside:
+                                  kind: pair_pattern
+                                  field: value
+                              - inside:
+                                  kind: for_in_statement
+                                  field: left
+                              - inside:
+                                  kind: required_parameter
+                                  field: pattern
+                              - inside:
+                                  kind: optional_parameter
+                                  field: pattern
+                      - kind: shorthand_property_identifier_pattern
+                        regex: '^navigator$'
+                    stopBy: end
+    - not:
+        inside:
+          stopBy: end
+          any:
+            - kind: if_statement
+              has:
+                field: condition
+                regex: 'typeof\s+(window|document|localStorage|sessionStorage|navigator)\b'
+            - kind: ternary_expression
+              has:
+                field: condition
+                regex: 'typeof\s+(window|document|localStorage|sessionStorage|navigator)\b'
+            - kind: binary_expression
+              has:
+                field: left
+                regex: 'typeof\s+(window|document|localStorage|sessionStorage|navigator)\b'
+    - not:
+        inside:
+          stopBy: end
+          kind: statement_block
+          has:
+            kind: if_statement
+            all:
+              - has:
+                  field: condition
+                  regex: 'typeof\s+(window|document|localStorage|sessionStorage|navigator)\b'
+              - has:
+                  field: consequence
+                  regex: '\b(return|throw)\b'
+    - not:
+        inside:
+          kind: program
+          stopBy: end
+          has:
+            kind: expression_statement
+            has:
+              kind: string
+              regex: '^[''"]use client[''"]$'
+            stopBy: end
+message: >-
+  This module renders on the server, where window, document, navigator and
+  web storage do not exist, so the access throws. Move it into a 'use
+  client' component and read it in an effect or event handler.
+metadata:
+  lesson: nextjs-client-server-boundary
+files:
+  - 'app/**'
+  - 'src/app/**'
+  - 'apps/*/app/**'
+  - 'packages/*/app/**'
+ignores:
+  - 'app/**/route.{ts,tsx,js,jsx,mjs,cjs,mts,cts}'
+  - 'src/app/**/route.{ts,tsx,js,jsx,mjs,cjs,mts,cts}'
+  - 'apps/*/app/**/route.{ts,tsx,js,jsx,mjs,cjs,mts,cts}'
+  - 'packages/*/app/**/route.{ts,tsx,js,jsx,mjs,cjs,mts,cts}'

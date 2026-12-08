@@ -1,0 +1,26 @@
+id: no-voided-symbol-typescript
+language: typescript
+severity: error
+ignores:
+  - '**/tests/**'
+  - '**/test/**'
+  - '**/__tests__/**'
+  - '**/*.test.*'
+  - '**/*.spec.*'
+rule:
+  kind: expression_statement
+  has:
+    kind: unary_expression
+    all:
+      - has:
+          field: operator
+          regex: '^void$'
+      - has:
+          field: argument
+          kind: identifier
+message: >-
+  This code does nothing, yet its name and callers say it does, so readers
+  build on behaviour that is not there. Delete it with its call sites, or
+  write the behaviour it promises.
+metadata:
+  lesson: no-dead-code

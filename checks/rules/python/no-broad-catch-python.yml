@@ -1,0 +1,91 @@
+id: no-broad-catch-python
+language: python
+severity: error
+ignores:
+  - '**/tests/**'
+  - '**/test/**'
+  - '**/test_*.py'
+  - '**/*_test.py'
+utils:
+  broad-name:
+    any:
+      - kind: identifier
+        regex: '^(Base)?Exception$'
+      - kind: attribute
+        regex: '^builtins\.(Base)?Exception$'
+  broad-value:
+    any:
+      - matches: broad-name
+      - kind: tuple
+        has:
+          matches: broad-name
+  scope:
+    any:
+      - kind: function_definition
+      - kind: class_definition
+      - kind: lambda
+  bare-raise:
+    kind: raise_statement
+    regex: '^raise$'
+  reraises:
+    any:
+      - matches: bare-raise
+      - kind: raise_statement
+        has:
+          field: cause
+          not:
+            kind: none
+      - kind: raise_statement
+        has:
+          kind: identifier
+          regex: '^[a-z_]'
+  traceback-log:
+    kind: call
+    any:
+      - has:
+          field: function
+          regex: '(?i)(log(ger|ging)?\w*(\(.*\))?\.exception|traceback\.print_exc)$'
+      - has:
+          field: arguments
+          has:
+            kind: keyword_argument
+            regex: '^exc_info\s*='
+            not:
+              regex: '=\s*(False|None|0)$'
+rule:
+  kind: except_clause
+  any:
+    - not:
+        has:
+          field: value
+          regex: '.'
+      has:
+        kind: block
+        not:
+          has:
+            matches: bare-raise
+            stopBy:
+              matches: scope
+    - has:
+        field: value
+        any:
+          - matches: broad-value
+          - kind: as_pattern
+            has:
+              matches: broad-value
+      not:
+        has:
+          kind: block
+          has:
+            any:
+              - matches: reraises
+              - matches: traceback-log
+            stopBy:
+              matches: scope
+message: >-
+  Catching everything also catches typos, wrong types and other bugs, and
+  treats them as the failure you expected. Name the exceptions this code
+  can actually recover from and let the rest propagate; a top-level
+  boundary that must catch all re-raises or logs the traceback.
+metadata:
+  lesson: no-broad-catch

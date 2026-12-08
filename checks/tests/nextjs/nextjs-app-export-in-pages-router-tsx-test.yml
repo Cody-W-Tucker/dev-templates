@@ -1,0 +1,21 @@
+id: nextjs-app-export-in-pages-router-tsx
+valid:
+  - |
+    export const config = { runtime: 'edge' }
+  - |
+    export const runtime = 'experimental-edge'
+  - |
+    export async function getStaticProps() {
+      return { props: {}, revalidate: 60 }
+    }
+  - |
+    const metadata = {}
+invalid:
+  - |
+    export const metadata = { title: 'a' }
+  - |
+    export const dynamic = 'force-dynamic'
+  - |
+    export async function generateMetadata() {}
+  - |
+    export const runtime = 'nodejs'

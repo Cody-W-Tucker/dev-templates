@@ -1,0 +1,45 @@
+id: no-mutable-class-attributes-python
+valid:
+  - |
+    class A:
+        x: ClassVar[list] = []
+  - |
+    class A:
+        x: Final = {}
+  - |
+    class A:
+        __slots__ = []
+  - |
+    class A(BaseModel):
+        x: list = []
+  - |
+    class A(pydantic.BaseModel):
+        x: list = []
+  - |
+    @dataclass
+    class A:
+        x: list = field(default_factory=list)
+        y: dict = {}
+  - |
+    class A:
+        def __init__(self):
+            self.x = []
+  - |
+    x = []
+  - |
+    class A:
+        x = (1, 2)
+invalid:
+  - |
+    class A:
+        x = []
+  - |
+    class A:
+        x: dict[str, int] = {}
+  - |
+    class A(Base):
+        seen = set()
+  - |
+    @register
+    class A:
+        items = collections.OrderedDict()

@@ -1,0 +1,14 @@
+id: no-wildcard-imports-python
+language: python
+severity: error
+rule:
+  kind: import_from_statement
+  has:
+    kind: wildcard_import
+message: >-
+  A wildcard import brings in names nobody listed, so readers and tools
+  cannot tell where a name comes from and a new name upstream can silently
+  replace yours. Import the names you use, or import the module and
+  qualify them.
+metadata:
+  lesson: no-wildcard-imports

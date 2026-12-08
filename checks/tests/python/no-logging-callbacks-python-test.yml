@@ -1,0 +1,38 @@
+id: no-logging-callbacks-python
+valid:
+  - |
+    def f(log_func):
+        return log_func
+  - |
+    def f(callback):
+        callback('x')
+  - |
+    def f(x):
+        print_fn(x)
+  - |
+    def f(log_func):
+        self.log_func('x')
+  - |
+    def f(log_func):
+        pass
+    
+    def g():
+        log_func('x')
+  - |
+    def f(out=print_fn):
+        print_fn('x')
+invalid:
+  - |
+    def f(log_func):
+        log_func('x')
+  - |
+    def f(a, dprint=None):
+        if dprint:
+            dprint(a)
+  - |
+    def f(*, print_fn: Callable = print):
+        for x in y:
+            print_fn(x)
+  - |
+    async def f(debug_log: Callable):
+        debug_log('x')

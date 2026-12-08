@@ -1,0 +1,21 @@
+{
+  "id": "functions-stay-small",
+  "status": "extracted",
+  "form": "check",
+  "when": "You are about to add another step or branch to a function that is already long.",
+  "notice": "Nobody can hold a very long function's state in their head, no part of it can be checked alone, and each fix adds another branch to it.",
+  "do": "Extract the steps into named functions with explicit inputs and results, so the outer one reads as the sequence of them.",
+  "origin": "Taken from the desloppify detectors smells::monster_function, which flagged past 150 lines in agent-written codebases. The maintainer adopted them as proven on 2026-12-08, to be relaxed where they cause friction.",
+  "retire_when": "Agents in projects without the check stop producing this shape, so cleanup passes no longer find it.",
+  "signals": 1,
+  "reviewed": "2026-12-08",
+  "mechanism": [
+    "checks/rules/bash/functions-stay-small-bash.yml",
+    "checks/rules/elixir/functions-stay-small-elixir.yml",
+    "checks/rules/go/functions-stay-small-go.yml",
+    "checks/rules/javascript/functions-stay-small-javascript.yml",
+    "checks/rules/python/functions-stay-small-python.yml",
+    "checks/rules/tsx/functions-stay-small-tsx.yml",
+    "checks/rules/typescript/functions-stay-small-typescript.yml"
+  ]
+}

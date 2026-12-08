@@ -1,0 +1,46 @@
+id: no-logging-callbacks-python
+language: python
+severity: error
+ignores:
+  - '**/tests/**'
+rule:
+  kind: identifier
+  pattern: $CB
+  regex: ^(dprint|debug_print|debug_func|log_func|print_fn|logger_func|log_callback|print_func|debug_log|verbose_print|trace_func)$
+  any:
+    - inside:
+        kind: parameters
+    - inside:
+        any:
+          - kind: typed_parameter
+          - kind: default_parameter
+          - kind: typed_default_parameter
+        inside:
+          kind: parameters
+      not:
+        any:
+          - inside:
+              kind: default_parameter
+              field: value
+          - inside:
+              kind: typed_default_parameter
+              field: value
+  inside:
+    kind: function_definition
+    stopBy: end
+    has:
+      field: body
+      has:
+        stopBy: end
+        kind: call
+        has:
+          field: function
+          kind: identifier
+          pattern: $CB
+message: >-
+  Passing a print or log function in as a parameter is debugging plumbing
+  that spreads through every caller and leaves output nobody can filter or
+  turn off in one place. Drop the parameter and log through a module-level
+  logger.
+metadata:
+  lesson: no-debug-leftovers

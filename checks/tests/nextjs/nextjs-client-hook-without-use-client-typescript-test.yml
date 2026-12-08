@@ -1,0 +1,28 @@
+id: nextjs-client-hook-without-use-client-typescript
+valid:
+  - |
+    'use client'
+    const [a] = useState(0)
+  - |
+    const id = useId()
+    const v = useMemo(() => 1, [])
+  - |
+    const s = 'useState('
+  - |
+    store.useRefresh()
+    const a = myuseState(1)
+  - |
+    import x from 'y'
+    'use client'
+    useEffect(() => {})
+invalid:
+  - |
+    export default function P() {
+      const [a] = useState(0)
+    }
+  - |
+    React.useEffect(() => {}, [])
+  - |
+    const r = useRef(null)
+  - |
+    const [a] = useState<string>('')

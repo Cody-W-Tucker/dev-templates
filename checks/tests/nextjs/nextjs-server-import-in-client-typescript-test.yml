@@ -1,0 +1,40 @@
+id: nextjs-server-import-in-client-typescript
+valid:
+  - |
+    import fs from 'fs'
+  - |
+    'use client'
+    import Link from 'next/link'
+    import { a } from './path'
+  - |
+    'use client'
+    import p from 'path-browserify'
+    import { save } from '@/server/actions'
+  - |
+    'use client'
+    import type { NextRequest } from 'next/server'
+  - |
+    'use client'
+    export type { URL } from 'url'
+invalid:
+  - |
+    'use client'
+    import fs from 'fs'
+  - |
+    'use client'
+    import 'server-only'
+  - |
+    'use client'
+    import { cookies } from 'next/headers'
+  - |
+    'use client'
+    const c = require('node:crypto')
+  - |
+    'use client'
+    const p = await import('fs/promises')
+  - |
+    'use client'
+    export { join } from 'path'
+  - |
+    'use client'
+    import type from 'util'

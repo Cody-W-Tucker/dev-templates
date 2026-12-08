@@ -1,0 +1,32 @@
+id: no-class-in-function-python
+language: python
+severity: error
+rule:
+  kind: class_definition
+  any:
+    - inside:
+        kind: block
+        inside:
+          kind: function_definition
+    - inside:
+        kind: decorated_definition
+        inside:
+          kind: block
+          inside:
+            kind: function_definition
+message: >-
+  A class defined inside a function is rebuilt on every call, cannot be
+  imported, named in a signature or checked alone. Define it at module
+  level and pass what it captured to its constructor.
+metadata:
+  lesson: shallow-nesting
+ignores:
+  - '**/tests/**'
+  - '**/migrations/**'
+  - '**/*_pb2.py'
+  - '**/*_pb2_grpc.py'
+  - '**/vendor/**'
+  - '**/third_party/**'
+  - '**/vendored/**'
+  - '**/generated/**'
+  - '**/__generated__/**'

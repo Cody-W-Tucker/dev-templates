@@ -1,0 +1,23 @@
+id: no-unverified-jwt-decode-tsx
+valid:
+  - |
+    const bytes = atob(imageData);
+  - |
+    const b = Buffer.from(content, 'base64');
+  - |
+    const claims = jwtVerify(token, key);
+  - |
+    const parts = name.split('.'); const bytes = atob(data);
+invalid:
+  - |
+    const p = JSON.parse(atob(token.split('.')[1]));
+  - |
+    function read(t) {
+      const part = t.split('.')[1];
+      const b64 = part.replace(/-/g, '+');
+      return atob(b64);
+    }
+  - |
+    const p = Buffer.from(jwt.split(".")[1], 'base64url').toString();
+  - |
+    const p = window.atob(accessToken);

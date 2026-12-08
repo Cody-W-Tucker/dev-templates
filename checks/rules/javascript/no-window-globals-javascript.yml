@@ -1,0 +1,34 @@
+id: no-window-globals-javascript
+language: javascript
+severity: error
+rule:
+  any:
+    - kind: assignment_expression
+    - kind: augmented_assignment_expression
+  has:
+    field: left
+    any:
+      - kind: member_expression
+        all:
+          - has:
+              field: object
+              regex: '^window$'
+          - has:
+              field: property
+              regex: '^__'
+      - kind: subscript_expression
+        all:
+          - has:
+              field: object
+              regex: '^window$'
+          - has:
+              field: index
+              kind: string
+              regex: '^.__'
+message: >-
+  State held in a module or global variable is changed from a distance:
+  callers cannot see it, order of use starts to matter, and one run leaks
+  into the next. Pass the value in, return the new one, or keep it on an
+  object the caller creates and owns.
+metadata:
+  lesson: no-shared-mutable-state

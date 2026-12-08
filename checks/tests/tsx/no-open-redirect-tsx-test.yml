@@ -1,0 +1,27 @@
+id: no-open-redirect-tsx
+valid:
+  - |
+    window.location.href = '/home';
+  - |
+    window.location.href = routes.home;
+  - |
+    window.location.href = ROUTES[plan];
+  - |
+    const next = params.next;
+  - |
+    url.replace(data.a, '');
+  - |
+    window.location.href = `/users/${id}`;
+invalid:
+  - |
+    window.location.href = data.url;
+  - |
+    window.location = response.redirect_url;
+  - |
+    location.href = params.get('next');
+  - |
+    window.location.assign(query.returnTo);
+  - |
+    document.location.href = targets[name];
+  - |
+    location.replace(searchParams.get('to'));

@@ -1,0 +1,56 @@
+id: nextjs-use-server-not-first-javascript
+language: javascript
+severity: error
+rule:
+  all:
+    - kind: expression_statement
+      has:
+        kind: string
+        regex: '^[''"]use server[''"]$'
+    - inside:
+        kind: program
+    - not:
+        nthChild:
+          position: 1
+          ofRule:
+            not:
+              any:
+                - kind: comment
+                - kind: hash_bang_line
+    - not:
+        inside:
+          kind: program
+          stopBy: end
+          has:
+            any:
+              - all:
+                  - kind: expression_statement
+                    has:
+                      kind: string
+                      regex: '^[''"]use server[''"]$'
+                  - nthChild:
+                      position: 1
+                      ofRule:
+                        not:
+                          any:
+                            - kind: comment
+                            - kind: hash_bang_line
+              - all:
+                  - kind: expression_statement
+                    has:
+                      kind: string
+                      regex: '^[''"]use client[''"]$'
+                  - nthChild:
+                      position: 1
+                      ofRule:
+                        not:
+                          any:
+                            - kind: comment
+                            - kind: hash_bang_line
+message: >-
+  A module-level 'use server' only counts as the first statement; after an
+  import or another statement it is ignored and none of the exports become
+  server actions. Move it to the very top of the file, or put it as the
+  first line inside the one function that is the action.
+metadata:
+  lesson: nextjs-client-server-boundary

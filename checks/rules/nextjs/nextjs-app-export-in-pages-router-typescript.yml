@@ -1,0 +1,44 @@
+id: nextjs-app-export-in-pages-router-typescript
+language: typescript
+severity: error
+rule:
+  any:
+    - all:
+        - kind: variable_declarator
+          has:
+            field: name
+            regex: '^(metadata|revalidate|dynamic|runtime|fetchCache|preferredRegion|maxDuration|dynamicParams|metadataBase|viewport|experimental_ppr)$'
+        - inside:
+            any:
+              - kind: lexical_declaration
+              - kind: variable_declaration
+            inside:
+              kind: export_statement
+        - not:
+            all:
+              - kind: variable_declarator
+                has:
+                  field: name
+                  regex: '^runtime$'
+              - has:
+                  field: value
+                  regex: 'experimental-edge'
+    - all:
+        - kind: function_declaration
+          has:
+            field: name
+            regex: '^(generateMetadata|generateStaticParams|generateViewport)$'
+        - inside:
+            kind: export_statement
+message: >-
+  Metadata and segment config exports are App Router features that the
+  Pages Router ignores, so the title or caching they promise never
+  happens. Use next/head for tags, revalidate in getStaticProps, or the
+  config export, or move the route to app/.
+metadata:
+  lesson: nextjs-router-conventions
+files:
+  - 'pages/**'
+  - 'src/pages/**'
+  - 'apps/*/pages/**'
+  - 'packages/*/pages/**'

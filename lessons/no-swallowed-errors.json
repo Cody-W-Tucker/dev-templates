@@ -1,0 +1,24 @@
+{
+  "id": "no-swallowed-errors",
+  "status": "extracted",
+  "form": "check",
+  "when": "You are about to write an except or catch block, or log an error and carry on.",
+  "notice": "A handler that ignores, only logs, or substitutes empty values turns a failure into a wrong result. The code carries on as if the work was done and the cause surfaces later somewhere unrelated.",
+  "do": "Let the error propagate. Where it must be handled here, return or raise something the caller has to deal with, or show the failure to the user. A loop that handles items one at a time is the exception: when the try is the loop body, logging the failed item and moving to the next is how it handles the failure.",
+  "origin": "Ported from the desloppify detectors empty_except/silent_except, swallowed_error, empty_catch, catch_return_default, console_error_no_throw and the shared smells::empty_catch, which flagged these patterns in agent-written codebases. The maintainer adopted them as proven on 2026-12-08, to be relaxed where they cause friction.",
+  "retire_when": "Agents working without the check stop producing the pattern, or the check mostly fires on code that is right as written.",
+  "signals": 5,
+  "reviewed": "2026-12-08",
+  "mechanism": [
+    "checks/rules/javascript/no-default-on-error-javascript.yml",
+    "checks/rules/javascript/no-log-and-continue-javascript.yml",
+    "checks/rules/javascript/no-swallowed-errors-javascript.yml",
+    "checks/rules/python/no-swallowed-errors-python.yml",
+    "checks/rules/tsx/no-default-on-error-tsx.yml",
+    "checks/rules/tsx/no-log-and-continue-tsx.yml",
+    "checks/rules/tsx/no-swallowed-errors-tsx.yml",
+    "checks/rules/typescript/no-default-on-error-typescript.yml",
+    "checks/rules/typescript/no-log-and-continue-typescript.yml",
+    "checks/rules/typescript/no-swallowed-errors-typescript.yml"
+  ]
+}

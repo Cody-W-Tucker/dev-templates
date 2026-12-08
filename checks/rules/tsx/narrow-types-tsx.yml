@@ -1,0 +1,39 @@
+id: narrow-types-tsx
+language: tsx
+severity: error
+rule:
+  all:
+    - any:
+        - kind: interface_body
+          inside:
+            kind: interface_declaration
+            has:
+              field: name
+              regex: '(Props|Context|State)'
+        - kind: object_type
+          inside:
+            kind: type_alias_declaration
+            field: value
+            has:
+              field: name
+              regex: '(Props|Context|State)'
+    - has:
+        nthChild:
+          position: 15
+          ofRule:
+            not:
+              kind: comment
+message: >-
+  This props, context or state type has more than fourteen members, so
+  whatever receives it depends on all of them and changes with any of
+  them. Split it into smaller types by concern and compose, or hand each
+  consumer only the part it uses.
+metadata:
+  lesson: focused-modules
+ignores:
+  - '**/migrations/**'
+  - '**/vendor/**'
+  - '**/third_party/**'
+  - '**/vendored/**'
+  - '**/generated/**'
+  - '**/__generated__/**'

@@ -1,0 +1,15 @@
+{
+  "id": "atomic-file-writes",
+  "status": "extracted",
+  "form": "check",
+  "when": "You are about to write a file by overwriting it in place.",
+  "notice": "A crash, a full disk or a concurrent reader leaves or sees a partial file, and the previous content is already gone.",
+  "do": "Write to a temporary file beside the target and replace the target in one step.",
+  "origin": "Came from the desloppify detectors unsafe_file_write. desloppify flagged these in agent-written codebases, and the maintainer adopted them as proven on 2026-12-08, to be relaxed where they cause friction.",
+  "retire_when": "The project's file writes go through a helper or library that is atomic by construction.",
+  "signals": 1,
+  "reviewed": "2026-12-08",
+  "mechanism": [
+    "checks/rules/python/atomic-file-writes-python.yml"
+  ]
+}

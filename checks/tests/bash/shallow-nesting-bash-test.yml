@@ -1,0 +1,63 @@
+id: shallow-nesting-bash
+valid:
+  - |
+    if a; then
+      for x in y; do
+        while b; do
+          if c; then d; fi
+        done
+      done
+    fi
+  - |
+    if a; then b
+    elif c; then d
+    elif e; then f
+    elif g; then h
+    elif i; then
+      if j; then k; fi
+    fi
+  - |
+    if a; then
+     if b; then
+      f() {
+       if c; then
+        if d; then
+         if e; then g; fi
+        fi
+       fi
+      }
+     fi
+    fi
+invalid:
+  - |
+    if a; then
+     for x in y; do
+      while b; do
+       if c; then
+        if d; then e; fi
+       fi
+      done
+     done
+    fi
+  - |
+    while a; do
+     case $b in
+      c) for ((i=0;i<1;i++)); do
+           if d; then
+             until e; do f; done
+           fi
+         done ;;
+     esac
+    done
+  - |
+    f() {
+     if a; then
+      if b; then
+       if c; then
+        if d; then
+         if e; then g; fi
+        fi
+       fi
+      fi
+     fi
+    }

@@ -1,0 +1,55 @@
+id: no-dynamic-code-execution-tsx
+language: tsx
+severity: error
+rule:
+  any:
+    - kind: 'call_expression'
+      has:
+        field: 'function'
+        regex: '^((window|globalThis)\.)?(eval|Function)$'
+    - kind: 'new_expression'
+      has:
+        field: 'constructor'
+        regex: '^((window|globalThis)\.)?Function$'
+    - kind: 'call_expression'
+      all:
+        - has:
+            field: 'function'
+            regex: '^((window|globalThis)\.)?set(Timeout|Interval)$'
+        - has:
+            field: 'arguments'
+            has:
+              nthChild: 1
+              any:
+                - kind: 'string'
+                - kind: 'template_string'
+                - kind: 'binary_expression'
+                  has:
+                    any:
+                      - kind: 'string'
+                      - kind: 'template_string'
+message: >-
+  Running text as code gives whoever can influence that text the full
+  rights of this program, and nothing can check, type or search code that
+  only exists at runtime. Call a function directly, pick behaviour from a
+  map of named functions, and parse data with a data parser such as JSON
+  or literal_eval.
+metadata:
+  lesson: no-dynamic-code-execution
+ignores:
+  - '**/tests/**'
+  - '**/test/**'
+  - '**/fixtures/**'
+  - '**/vendor/**'
+  - '**/third_party/**'
+  - '**/vendored/**'
+  - '**/generated/**'
+  - '**/__generated__/**'
+  - '**/__tests__/**'
+  - '**/__mocks__/**'
+  - '**/*.test.*'
+  - '**/*.spec.*'
+  - '**/*.stories.*'
+  - '**/setupTests.*'
+  - '**/*.d.ts'
+  - '**/migrations/**'

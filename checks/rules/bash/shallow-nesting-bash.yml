@@ -1,0 +1,71 @@
+id: shallow-nesting-bash
+language: bash
+severity: error
+utils:
+  control:
+    any:
+      - kind: if_statement
+      - kind: for_statement
+      - kind: c_style_for_statement
+      - kind: while_statement
+      - kind: case_statement
+  level1:
+    matches: control
+  level2:
+    all:
+      - matches: control
+      - inside:
+          stopBy:
+            any:
+              - kind: function_definition
+          matches: level1
+  level3:
+    all:
+      - matches: control
+      - inside:
+          stopBy:
+            any:
+              - kind: function_definition
+          matches: level2
+  level4:
+    all:
+      - matches: control
+      - inside:
+          stopBy:
+            any:
+              - kind: function_definition
+          matches: level3
+  level5:
+    all:
+      - matches: control
+      - inside:
+          stopBy:
+            any:
+              - kind: function_definition
+          matches: level4
+  level6:
+    all:
+      - matches: control
+      - inside:
+          stopBy:
+            any:
+              - kind: function_definition
+          matches: level5
+rule:
+  all:
+    - matches: level5
+    - not:
+        matches: level6
+message: >-
+  Control flow here is more than four levels deep, so reaching a line
+  means remembering every condition above it. Return or continue early for
+  the cases that cannot proceed, and move the inner loop or branch into a
+  named function.
+metadata:
+  lesson: shallow-nesting
+ignores:
+  - '**/vendor/**'
+  - '**/third_party/**'
+  - '**/vendored/**'
+  - '**/generated/**'
+  - '**/__generated__/**'

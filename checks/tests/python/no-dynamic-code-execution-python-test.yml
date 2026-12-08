@@ -1,0 +1,21 @@
+id: no-dynamic-code-execution-python
+valid:
+  - |
+    model.eval()
+  - |
+    ast.literal_eval(text)
+  - |
+    cursor.exec(query)
+  - |
+    evaluate(x)
+  - |
+    text = "eval(x)"
+invalid:
+  - |
+    eval(user_input)
+  - |
+    exec(code, namespace)
+  - |
+    result = eval(
+        expr
+    )

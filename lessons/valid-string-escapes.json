@@ -1,0 +1,15 @@
+{
+  "id": "valid-string-escapes",
+  "status": "extracted",
+  "form": "check",
+  "when": "You are about to write a backslash in a string that is not raw.",
+  "notice": "An unknown escape is kept literally by chance, which hides typos, and the language is moving to reject it.",
+  "do": "Use a raw string or double the backslash.",
+  "origin": "Came from the desloppify detectors invalid_escape. desloppify flagged these in agent-written codebases, and the maintainer adopted them as proven on 2026-12-08, to be relaxed where they cause friction.",
+  "retire_when": "The language rejects unknown escapes.",
+  "signals": 1,
+  "reviewed": "2026-12-08",
+  "mechanism": [
+    "checks/rules/python/valid-string-escapes-python.yml"
+  ]
+}

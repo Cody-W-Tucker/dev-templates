@@ -1,0 +1,34 @@
+id: no-bare-container-returns-python
+valid:
+  - |
+    def f() -> list[int]:
+        pass
+  - |
+    def f() -> dict[str, int]:
+        pass
+  - |
+    def _f() -> list:
+        pass
+  - |
+    def test_f() -> list:
+        pass
+  - |
+    def f() -> int:
+        pass
+  - |
+    def f() -> Settings:
+        pass
+invalid:
+  - |
+    def f() -> list:
+        pass
+  - |
+    def f() -> Dict:
+        pass
+  - |
+    async def f() -> typing.Tuple:
+        pass
+  - |
+    class A:
+        def __enter__(self) -> set:
+            pass

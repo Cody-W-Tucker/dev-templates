@@ -1,0 +1,27 @@
+id: no-bare-callable-params-python
+valid:
+  - |
+    def f(g: Callable[[int], str]):
+        pass
+  - |
+    def _f(g: Callable):
+        pass
+  - |
+    def f(g: CallableThing):
+        pass
+  - |
+    def f(*g: Callable):
+        pass
+  - |
+    g: Callable
+invalid:
+  - |
+    def f(g: Callable):
+        pass
+  - |
+    def f(a, g: typing.Callable = None):
+        pass
+  - |
+    class A:
+        def run(self, *, hook: Callable):
+            pass

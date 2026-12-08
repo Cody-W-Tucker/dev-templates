@@ -1,0 +1,29 @@
+id: exhaustive-branching-javascript
+language: javascript
+severity: error
+ignores:
+  - '**/tests/**'
+  - '**/test/**'
+  - '**/__tests__/**'
+  - '**/*.test.*'
+  - '**/*.spec.*'
+rule:
+  kind: switch_statement
+  has:
+    field: body
+    has:
+      kind: switch_case
+      nthChild:
+        position: n+2
+        ofRule:
+          kind: switch_case
+    not:
+      has:
+        kind: switch_default
+message: >-
+  A switch without a default does nothing for a value nobody listed, so a
+  new case fails silently. Add a default that handles the rest, or one
+  that throws and, with a closed set of values, assigns the value to never
+  so the compiler reports a missing case.
+metadata:
+  lesson: exhaustive-branching

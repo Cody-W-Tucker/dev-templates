@@ -1,0 +1,21 @@
+{
+  "id": "files-stay-small",
+  "status": "extracted",
+  "form": "check",
+  "when": "You are about to add to a file that is already long, or write one that will be.",
+  "notice": "A long file mixes several jobs. Every change means reading far more than it touches, parallel edits collide, and the next addition lands there because everything else already did.",
+  "do": "Split by responsibility into modules named for what each one does, before adding to the file.",
+  "origin": "Taken from the desloppify detectors structural::large, which flagged past 500 lines in agent-written codebases. The maintainer adopted them as proven on 2026-12-08, to be relaxed where they cause friction.",
+  "retire_when": "Agents in projects without the check stop producing this shape, so cleanup passes no longer find it.",
+  "signals": 1,
+  "reviewed": "2026-12-08",
+  "mechanism": [
+    "checks/rules/bash/files-stay-small-bash.yml",
+    "checks/rules/elixir/files-stay-small-elixir.yml",
+    "checks/rules/go/files-stay-small-go.yml",
+    "checks/rules/javascript/files-stay-small-javascript.yml",
+    "checks/rules/python/files-stay-small-python.yml",
+    "checks/rules/tsx/files-stay-small-tsx.yml",
+    "checks/rules/typescript/files-stay-small-typescript.yml"
+  ]
+}

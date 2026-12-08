@@ -1,0 +1,28 @@
+id: no-mutable-defaults-python
+language: python
+severity: error
+rule:
+  any:
+    - kind: default_parameter
+    - kind: typed_default_parameter
+  has:
+    field: value
+    any:
+      - kind: list
+      - kind: dictionary
+      - kind: set
+      - kind: list_comprehension
+      - kind: dictionary_comprehension
+      - kind: set_comprehension
+      - kind: call
+        has:
+          field: function
+          regex: '^(collections\.)?(list|dict|set|deque|defaultdict|Counter|OrderedDict)$'
+message: >-
+  A list, dict or set written here is built once and shared by every call
+  or instance, so what one caller adds, the next one sees. Default to None
+  and build the value inside the function, create it in __init__ or with a
+  field factory, or use a tuple, frozenset or ClassVar when it really is a
+  constant.
+metadata:
+  lesson: no-mutable-defaults

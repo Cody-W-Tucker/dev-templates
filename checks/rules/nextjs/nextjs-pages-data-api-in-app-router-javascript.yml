@@ -1,0 +1,36 @@
+id: nextjs-pages-data-api-in-app-router-javascript
+language: javascript
+severity: error
+rule:
+  any:
+    - all:
+        - kind: function_declaration
+          has:
+            field: name
+            regex: '^(getServerSideProps|getStaticProps|getStaticPaths|getInitialProps)$'
+        - inside:
+            kind: export_statement
+    - kind: variable_declarator
+      has:
+        field: name
+        regex: '^(getServerSideProps|getStaticProps|getStaticPaths|getInitialProps)$'
+    - kind: export_specifier
+      has:
+        field: name
+        regex: '^(getServerSideProps|getStaticProps|getStaticPaths|getInitialProps)$'
+    - kind: assignment_expression
+      has:
+        field: left
+        regex: '(^|\.)(getServerSideProps|getStaticProps|getStaticPaths|getInitialProps)$'
+message: >-
+  The App Router never calls getServerSideProps, getStaticProps,
+  getStaticPaths or getInitialProps, so the data silently never loads.
+  Fetch in the async Server Component itself, use generateStaticParams for
+  static paths, and set caching with fetch options or segment config.
+metadata:
+  lesson: nextjs-router-conventions
+files:
+  - 'app/**'
+  - 'src/app/**'
+  - 'apps/*/app/**'
+  - 'packages/*/app/**'

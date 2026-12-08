@@ -1,0 +1,53 @@
+id: no-nested-ternaries-javascript
+language: javascript
+severity: error
+utils:
+  control:
+    kind: ternary_expression
+  level1:
+    matches: control
+  level2:
+    all:
+      - matches: control
+      - inside:
+          stopBy:
+            any:
+              - kind: function_declaration
+              - kind: generator_function_declaration
+              - kind: function_expression
+              - kind: generator_function
+              - kind: arrow_function
+              - kind: method_definition
+          matches: level1
+  level3:
+    all:
+      - matches: control
+      - inside:
+          stopBy:
+            any:
+              - kind: function_declaration
+              - kind: generator_function_declaration
+              - kind: function_expression
+              - kind: generator_function
+              - kind: arrow_function
+              - kind: method_definition
+          matches: level2
+rule:
+  all:
+    - matches: level2
+    - not:
+        matches: level3
+message: >-
+  A conditional expression inside another one hides which condition
+  produces which value and is easy to misread. Use early returns, an if
+  chain or a lookup table, or give the inner choice a named value of its
+  own.
+metadata:
+  lesson: shallow-nesting
+ignores:
+  - '**/migrations/**'
+  - '**/vendor/**'
+  - '**/third_party/**'
+  - '**/vendored/**'
+  - '**/generated/**'
+  - '**/__generated__/**'

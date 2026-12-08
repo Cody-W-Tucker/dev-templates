@@ -1,0 +1,20 @@
+id: nextjs-pages-data-api-in-app-router-javascript
+valid:
+  - |
+    export async function generateStaticParams() {}
+  - |
+    const s = 'getServerSideProps'
+  - |
+    if (a.getInitialProps === undefined) {}
+  - |
+    export async function getStaticPropsForCard() {}
+invalid:
+  - |
+    export async function getServerSideProps() {}
+  - |
+    export const getStaticProps = async () => ({ props: {} })
+  - |
+    Page.getInitialProps = async () => ({})
+  - |
+    async function getStaticPaths() {}
+    export { getStaticPaths }

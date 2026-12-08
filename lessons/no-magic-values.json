@@ -1,0 +1,22 @@
+{
+  "id": "no-magic-values",
+  "status": "extracted",
+  "form": "check",
+  "when": "You are about to type a large number into a condition or calculation, or a URL where it is used.",
+  "notice": "The value carries no meaning or unit, gets retyped elsewhere, and changing it means finding every copy.",
+  "do": "Name it once as an upper-case constant, or read it from configuration when it differs between environments.",
+  "origin": "From the desloppify detectors magic_number and hardcoded_url, which flagged these in agent-written codebases. Tests are left alone because fixture values are the point there, and configuration files may hold addresses. The maintainer adopted them as proven on 2026-12-08, to be relaxed where they cause friction.",
+  "retire_when": "Agents in projects without the check name their limits and addresses without being told.",
+  "signals": 2,
+  "reviewed": "2026-12-08",
+  "mechanism": [
+    "checks/rules/javascript/no-hardcoded-urls-javascript.yml",
+    "checks/rules/javascript/no-magic-numbers-javascript.yml",
+    "checks/rules/python/no-hardcoded-urls-python.yml",
+    "checks/rules/python/no-magic-numbers-python.yml",
+    "checks/rules/tsx/no-hardcoded-urls-tsx.yml",
+    "checks/rules/tsx/no-magic-numbers-tsx.yml",
+    "checks/rules/typescript/no-hardcoded-urls-typescript.yml",
+    "checks/rules/typescript/no-magic-numbers-typescript.yml"
+  ]
+}

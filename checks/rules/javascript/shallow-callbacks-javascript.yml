@@ -1,0 +1,54 @@
+id: shallow-callbacks-javascript
+language: javascript
+severity: error
+utils:
+  control:
+    any:
+      - kind: arrow_function
+      - kind: function_expression
+      - kind: generator_function
+  level1:
+    matches: control
+  level2:
+    all:
+      - matches: control
+      - inside:
+          stopBy: end
+          matches: level1
+  level3:
+    all:
+      - matches: control
+      - inside:
+          stopBy: end
+          matches: level2
+  level4:
+    all:
+      - matches: control
+      - inside:
+          stopBy: end
+          matches: level3
+  level5:
+    all:
+      - matches: control
+      - inside:
+          stopBy: end
+          matches: level4
+rule:
+  all:
+    - matches: level4
+    - not:
+        matches: level5
+message: >-
+  Functions are nested too deep inside one another, so the inner one
+  silently depends on variables from every level above and cannot be
+  reused or checked alone. Lift it out into a named function that takes
+  what it needs as parameters, or flatten the chain with sequential steps.
+metadata:
+  lesson: shallow-nesting
+ignores:
+  - '**/migrations/**'
+  - '**/vendor/**'
+  - '**/third_party/**'
+  - '**/vendored/**'
+  - '**/generated/**'
+  - '**/__generated__/**'

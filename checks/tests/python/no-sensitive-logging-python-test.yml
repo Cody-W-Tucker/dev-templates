@@ -1,0 +1,39 @@
+id: no-sensitive-logging-python
+valid:
+  - |
+    print("Enter your password")
+  - |
+    logger.info("Token expired for %s", user_id)
+  - |
+    print(token_count)
+  - |
+    logger.debug(f"used {usage.total_tokens} tokens")
+  - |
+    print(len(password))
+  - |
+    print(f"configured: {bool(api_key)}")
+  - |
+    logger.info("secret file: %s", secret_path)
+  - |
+    store(password)
+  - |
+    print(token is None)
+  - |
+    print(tokenizer.name)
+invalid:
+  - |
+    print(password)
+  - |
+    logger.info(f"token={token}")
+  - |
+    logging.debug("auth %s", headers["Authorization"])
+  - |
+    self.logger.warning(user.api_key)
+  - |
+    print("API key:", key)
+  - |
+    log.error({'creds': credentials})
+  - |
+    print(token[:8])
+  - |
+    logger.exception(client_secret)

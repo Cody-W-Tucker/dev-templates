@@ -1,0 +1,15 @@
+{
+  "id": "no-hardcoded-path-separators",
+  "status": "extracted",
+  "form": "check",
+  "when": "You are about to split or prefix-match a filesystem path as a plain string.",
+  "notice": "The code assumes one separator and exact spelling, so it fails on other platforms and matches sibling directories by accident.",
+  "do": "Use path operations on a path type.",
+  "origin": "Came from the desloppify detectors hardcoded_path_sep. desloppify flagged these in agent-written codebases, and the maintainer adopted them as proven on 2026-12-08, to be relaxed where they cause friction.",
+  "retire_when": "Agents stop treating paths as plain strings without the check.",
+  "signals": 1,
+  "reviewed": "2026-12-08",
+  "mechanism": [
+    "checks/rules/python/no-hardcoded-path-separators-python.yml"
+  ]
+}

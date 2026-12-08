@@ -1,0 +1,25 @@
+id: no-disabled-tls-verification-python
+valid:
+  - |
+    requests.get(url, verify=True)
+  - |
+    requests.get(url, verify=ca_bundle)
+  - |
+    verify = False
+  - |
+    ctx = ssl.create_default_context()
+  - |
+    check(verify_signature=False)
+invalid:
+  - |
+    requests.get(url, verify=False)
+  - |
+    httpx.Client(
+        verify = False,
+    )
+  - |
+    session.verify = False
+  - |
+    ctx = ssl._create_unverified_context()
+  - |
+    ssl._create_default_https_context = ssl._create_unverified_context

@@ -1,0 +1,55 @@
+id: no-unreachable-code-python
+valid:
+  - |
+    def f():
+        if a:
+            return
+        g()
+  - |
+    def f():
+        return 1
+        # trailing note
+  - |
+    def f():
+        raise NotImplementedError
+        yield
+  - |
+    def f():
+        return
+        yield
+  - |
+    for x in y:
+        if x:
+            continue
+        else:
+            break
+  - |
+    def f():
+        try:
+            return g()
+        except E:
+            raise
+        finally:
+            done()
+invalid:
+  - |
+    def f():
+        return 1
+        g()
+  - |
+    def f():
+        raise E()
+        # why
+        cleanup()
+  - |
+    for x in y:
+        break
+        use(x)
+  - |
+    def f():
+        return
+        yield item
+  - |
+    while a:
+        continue
+        a = False

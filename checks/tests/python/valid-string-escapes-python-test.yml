@@ -1,0 +1,30 @@
+id: valid-string-escapes-python
+valid:
+  - |
+    x = r'\d+'
+  - |
+    x = rb'\d+'
+  - |
+    x = '\n\t\\d'
+  - |
+    x = '\x41\u0041\N{BULLET}\0'
+  - |
+    x = Rf'\s{a}'
+  - |
+    x = 'a \
+    b'
+  - |
+    x = '\'\"'
+invalid:
+  - |
+    x = '\d+'
+  - |
+    x = b'\.'
+  - |
+    x = f'{a}\s'
+  - |
+    x = '\\\d'
+  - |
+    x = """
+    \_ art
+    """

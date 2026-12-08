@@ -1,0 +1,16 @@
+{
+  "id": "no-unused-bindings",
+  "status": "extracted",
+  "form": "check",
+  "when": "You are about to bind a loop variable you will not read, or delete a parameter to show it is unused.",
+  "notice": "Readers assume the name matters, and a deleted parameter keeps every caller supplying a value that is thrown away.",
+  "do": "Name the unused loop variable _, and take the unused parameter out of the signature and the call sites.",
+  "origin": "Came from the desloppify detectors unused_loop_var and del_param. desloppify flagged these in agent-written codebases, and the maintainer adopted them as proven on 2026-12-08, to be relaxed where they cause friction.",
+  "retire_when": "Agents stop leaving vestigial names and parameters behind without the check.",
+  "signals": 2,
+  "reviewed": "2026-12-08",
+  "mechanism": [
+    "checks/rules/python/no-deleted-parameters-python.yml",
+    "checks/rules/python/no-unused-loop-variables-python.yml"
+  ]
+}

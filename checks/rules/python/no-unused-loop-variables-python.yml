@@ -1,0 +1,33 @@
+id: no-unused-loop-variables-python
+language: python
+severity: error
+rule:
+  kind: for_statement
+  all:
+    - has:
+        field: left
+        kind: identifier
+        pattern: $V
+        not:
+          regex: '^_'
+    - not:
+        has:
+          field: body
+          has:
+            stopBy: end
+            kind: identifier
+            pattern: $V
+    - not:
+        precedes:
+          stopBy: end
+          has:
+            stopBy: end
+            kind: identifier
+            pattern: $V
+message: >-
+  A name that is bound and never used tells the reader it matters when it
+  does not, and often marks a half-finished change. Name an unused loop
+  variable _ and remove an unused parameter from the signature and its
+  callers instead of deleting it in the body.
+metadata:
+  lesson: no-unused-bindings

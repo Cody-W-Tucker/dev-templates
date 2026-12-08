@@ -1,0 +1,70 @@
+id: no-open-redirect-typescript
+language: typescript
+severity: error
+rule:
+  any:
+    - kind: 'assignment_expression'
+      all:
+        - has:
+            field: 'left'
+            regex: '^((window|document|globalThis)\.)?location(\.href)?$'
+        - has:
+            field: 'right'
+            any:
+              - all:
+                  - any:
+                      - kind: 'member_expression'
+                      - kind: 'call_expression'
+                      - kind: 'subscript_expression'
+                  - regex: '^(data|response|params|query|searchParams)\??\.'
+              - kind: 'subscript_expression'
+                has:
+                  field: 'object'
+                  kind: 'identifier'
+                  regex: '[a-z]'
+    - kind: 'call_expression'
+      all:
+        - has:
+            field: 'function'
+            regex: '^((window|document|globalThis)\.)?location\.(assign|replace)$'
+        - has:
+            field: 'arguments'
+            has:
+              nthChild: 1
+              any:
+                - all:
+                    - any:
+                        - kind: 'member_expression'
+                        - kind: 'call_expression'
+                        - kind: 'subscript_expression'
+                    - regex: '^(data|response|params|query|searchParams)\??\.'
+                - kind: 'subscript_expression'
+                  has:
+                    field: 'object'
+                    kind: 'identifier'
+                    regex: '[a-z]'
+message: >-
+  A destination taken from a response, the query string or a lookup by
+  outside input lets an attacker send a user from this trusted page to
+  theirs, or run a javascript: URL here. Check it against a fixed list of
+  allowed paths or origins before navigating, or navigate to a route this
+  code builds itself.
+metadata:
+  lesson: validate-untrusted-input
+ignores:
+  - '**/tests/**'
+  - '**/test/**'
+  - '**/fixtures/**'
+  - '**/vendor/**'
+  - '**/third_party/**'
+  - '**/vendored/**'
+  - '**/generated/**'
+  - '**/__generated__/**'
+  - '**/__tests__/**'
+  - '**/__mocks__/**'
+  - '**/*.test.*'
+  - '**/*.spec.*'
+  - '**/*.stories.*'
+  - '**/setupTests.*'
+  - '**/*.d.ts'
+  - '**/migrations/**'

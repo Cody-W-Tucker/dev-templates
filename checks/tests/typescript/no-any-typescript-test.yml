@@ -1,0 +1,24 @@
+id: no-any-typescript
+valid:
+  - |
+    const a: unknown = input;
+  - |
+    const anyValue: string = 'any';
+  - |
+    type Many = Company<string>;
+  - |
+    if (list.some(any)) run(any);
+invalid:
+  - |
+    const a: any = input;
+  - |
+    const b = input as any;
+  - |
+    const c = new Map<string, any>();
+  - |
+    function f(...args: any[]) {}
+  - |
+    type R = Record<
+      string,
+      any
+    >;

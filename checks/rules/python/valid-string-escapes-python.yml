@@ -1,0 +1,18 @@
+id: valid-string-escapes-python
+language: python
+severity: error
+rule:
+  kind: string_content
+  regex: '(^|[^\\])(\\\\)*\\[^\n\r\\''"abfnrtv0-7xNuU]'
+  inside:
+    kind: string
+    not:
+      has:
+        kind: string_start
+        regex: '^[A-Za-z]*[rR]'
+message: >-
+  This backslash is not an escape the language knows, so it stays in the
+  string by accident, warns today and will become an error. Use a raw
+  string for patterns and paths, or double the backslash.
+metadata:
+  lesson: valid-string-escapes

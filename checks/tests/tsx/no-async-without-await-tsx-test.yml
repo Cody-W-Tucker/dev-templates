@@ -1,0 +1,31 @@
+id: no-async-without-await-tsx
+valid:
+  - |
+    async function load() { return await fetch(u); }
+  - |
+    const f = async () => { await g(); };
+  - |
+    function plain() { return 1; }
+  - |
+    const f = async () => await g();
+  - |
+    async function f() { for await (const x of y) { use(x); } }
+  - |
+    async function* pages() { yield 1; }
+  - |
+    class A { async *items() { yield 1; } }
+  - |
+    class A { async save() { try { await this.db.put(); } finally { done(); } } }
+invalid:
+  - |
+    async function load() { return 1; }
+  - |
+    const f = async () => { return g(); };
+  - |
+    async function outer() { const inner = async () => { await g(); }; }
+  - |
+    class A { async save() { this.put(); } }
+  - |
+    items.map(async (x) => x.id);
+  - |
+    const f = async function () { for (const x of y) use(x); };

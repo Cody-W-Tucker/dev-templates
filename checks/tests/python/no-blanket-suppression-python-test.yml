@@ -1,0 +1,53 @@
+id: no-blanket-suppression-python
+valid:
+  - |
+    x = f()  # type: ignore[attr-defined]
+  - |
+    x = f()  # type: ignore [arg-type]
+  - |
+    import os  # noqa: F401
+  - |
+    import os  # NOQA:F401,E402 re-export
+  - |
+    # ruff: noqa: E501
+  - |
+    x = f()  # pyright: ignore[reportAttributeAccessIssue]
+  - |
+    x = []  # type: list[str]
+  - |
+    s = "# noqa"
+  - |
+    # ruff: noqa: F401, E402
+  - |
+    s = "# nosec"
+  - |
+    x = 1  # nosecond pass
+invalid:
+  - |
+    x = f()  # type: ignore
+  - |
+    x = f()  # type:ignore  # legacy
+  - |
+    import os  # noqa
+  - |
+    import os  # noqa - re-export
+  - |
+    # ruff: noqa
+  - |
+    # flake8: noqa
+  - |
+    x = f()  # pyright: ignore
+  - |
+    x = f()  # type: ignore[]
+  - |
+    x = 1  # noqa:
+  - |
+    run(cmd, shell=True)  # nosec
+  - |
+    run(cmd, shell=True)  # nosec B602
+  - |
+    x = f()  #nosec: B602
+  - |
+    #!/usr/bin/env python3
+    # ruff: noqa
+    import os

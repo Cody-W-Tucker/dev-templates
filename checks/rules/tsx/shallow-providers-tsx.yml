@@ -1,0 +1,68 @@
+id: shallow-providers-tsx
+language: tsx
+severity: error
+utils:
+  control:
+    kind: jsx_element
+    has:
+      field: open_tag
+      has:
+        field: name
+        regex: 'Provider$'
+  level1:
+    matches: control
+  level2:
+    all:
+      - matches: control
+      - inside:
+          stopBy: end
+          matches: level1
+  level3:
+    all:
+      - matches: control
+      - inside:
+          stopBy: end
+          matches: level2
+  level4:
+    all:
+      - matches: control
+      - inside:
+          stopBy: end
+          matches: level3
+  level5:
+    all:
+      - matches: control
+      - inside:
+          stopBy: end
+          matches: level4
+  level6:
+    all:
+      - matches: control
+      - inside:
+          stopBy: end
+          matches: level5
+  level7:
+    all:
+      - matches: control
+      - inside:
+          stopBy: end
+          matches: level6
+rule:
+  all:
+    - matches: level6
+    - not:
+        matches: level7
+message: >-
+  Providers are stacked more than five deep, which buries the tree they
+  wrap and hides which of them depends on which. Compose them in one
+  dedicated component from a list, merge the contexts that change
+  together, or move state that few consumers need closer to them.
+metadata:
+  lesson: shallow-nesting
+ignores:
+  - '**/migrations/**'
+  - '**/vendor/**'
+  - '**/third_party/**'
+  - '**/vendored/**'
+  - '**/generated/**'
+  - '**/__generated__/**'

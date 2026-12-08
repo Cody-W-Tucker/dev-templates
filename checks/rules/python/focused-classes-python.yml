@@ -1,0 +1,46 @@
+id: focused-classes-python
+language: python
+severity: error
+rule:
+  all:
+    - any:
+        - kind: function_definition
+        - kind: decorated_definition
+          has:
+            kind: function_definition
+    - nthChild:
+        position: 15
+        ofRule:
+          any:
+            - kind: function_definition
+            - kind: decorated_definition
+              has:
+                kind: function_definition
+    - inside:
+        kind: block
+        inside:
+          kind: class_definition
+          not:
+            has:
+              field: name
+              regex: '^Test'
+message: >-
+  This class has fifteen or more methods, so it owns several
+  responsibilities that share state by accident. Split out the groups of
+  methods that work on the same data into their own classes or plain
+  functions.
+metadata:
+  lesson: focused-modules
+ignores:
+  - '**/tests/**'
+  - '**/test_*.py'
+  - '**/*_test.py'
+  - '**/conftest.py'
+  - '**/migrations/**'
+  - '**/*_pb2.py'
+  - '**/*_pb2_grpc.py'
+  - '**/vendor/**'
+  - '**/third_party/**'
+  - '**/vendored/**'
+  - '**/generated/**'
+  - '**/__generated__/**'

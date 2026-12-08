@@ -1,0 +1,29 @@
+id: nextjs-async-client-component-tsx
+valid:
+  - |
+    export default async function Page() {}
+  - |
+    'use client'
+    export default function Page() {
+      const load = async () => {}
+    }
+  - |
+    'use client'
+    export async function helper() {}
+  - |
+    'use client'
+    export default asyncThing(Page)
+invalid:
+  - |
+    'use client'
+    export default async function Page() {}
+  - |
+    'use client'
+    export default async () => null
+  - |
+    'use client'
+    export default async function () {}
+  - |
+    'use client'
+    export default
+      async function Page() {}

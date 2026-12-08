@@ -11,7 +11,7 @@ function check(directory) {
   })
 }
 
-async function setup(ctx) {
+function setup(ctx) {
   const stop = new AbortController()
   const loop = (async () => {
     const events = ctx.event.subscribe({ types: ["session.execution.succeeded"], signal: stop.signal })

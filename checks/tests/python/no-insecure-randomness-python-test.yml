@@ -1,0 +1,30 @@
+id: no-insecure-randomness-python
+valid:
+  - |
+    delay = random.random()
+  - |
+    token = secrets.token_hex(16)
+  - |
+    author = random.choice(authors)
+  - |
+    items.sort(key=lambda x: random.random())
+  - |
+    def authenticate():
+        jitter = random.random()
+        return jitter
+  - |
+    keyword = random.choice(words)
+invalid:
+  - |
+    token = random.randint(100000, 999999)
+  - |
+    session_id = ''.join(random.choice(alphabet) for _ in range(32))
+  - |
+    self.salt = str(random.random())
+  - |
+    login(password=random.choice(words))
+  - |
+    data = {'nonce': random.getrandbits(64)}
+  - |
+    def make_otp():
+        return random.randrange(10**6)

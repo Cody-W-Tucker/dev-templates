@@ -1,0 +1,33 @@
+id: nextjs-use-server-not-first-javascript
+valid:
+  - |
+    'use server'
+    import x from 'y'
+  - |
+    // header
+    'use server';
+    export async function save() {}
+  - |
+    import x from 'y'
+    export async function save() {
+      'use server'
+    }
+  - |
+    import x from 'y'
+    export async function save() {
+    'use server'
+    }
+  - |
+    'use client'
+    'use server'
+invalid:
+  - |
+    import x from 'y'
+    'use server'
+  - |
+    'use strict'
+    'use server'
+  - |
+    const a = 1
+    "use server";
+    export async function save() {}

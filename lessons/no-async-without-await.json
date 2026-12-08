@@ -1,0 +1,17 @@
+{
+  "id": "no-async-without-await",
+  "status": "extracted",
+  "form": "check",
+  "when": "You are about to mark a function async, or you removed its last await.",
+  "notice": "The function still returns a promise, so every caller has to await it and a throw becomes a rejection that can go unseen.",
+  "do": "Make it a plain function and update the callers, or await the work it is meant to wait for.",
+  "origin": "Ported from the desloppify detectors async_no_await, which flagged these patterns in agent-written codebases. The maintainer adopted them as proven on 2026-12-08, to be relaxed where they cause friction.",
+  "retire_when": "Agents working without the check stop producing the pattern, or the check mostly fires on code that is right as written.",
+  "signals": 1,
+  "reviewed": "2026-12-08",
+  "mechanism": [
+    "checks/rules/javascript/no-async-without-await-javascript.yml",
+    "checks/rules/tsx/no-async-without-await-tsx.yml",
+    "checks/rules/typescript/no-async-without-await-typescript.yml"
+  ]
+}

@@ -1,0 +1,29 @@
+id: explicit-sort-order-typescript
+language: typescript
+severity: error
+ignores:
+  - '**/*.d.ts'
+rule:
+  kind: call_expression
+  all:
+    - has:
+        field: function
+        kind: member_expression
+        all:
+          - has:
+              field: property
+              regex: ^sort$
+          - not:
+              has:
+                field: object
+                regex: '([sS]earchParams|URLSearchParams\([\s\S]*\))$'
+    - has:
+        field: arguments
+        regex: '^\(\s*\)$'
+message: >-
+  Sorting without a comparator compares items as text, so 10 comes before
+  9 and objects do not move at all, and it passes until the data changes.
+  Pass the order you mean, such as `(a, b) => a - b` for numbers or `(a,
+  b) => a.localeCompare(b)` for strings.
+metadata:
+  lesson: explicit-sort-order

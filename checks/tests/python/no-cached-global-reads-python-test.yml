@@ -1,0 +1,52 @@
+id: no-cached-global-reads-python
+valid:
+  - |
+    t = (1, 2)
+    @lru_cache
+    def f(k):
+        return t[k]
+  - |
+    t = {}
+    def f(k):
+        return t[k]
+  - |
+    t = {}
+    @lru_cache
+    def f(t):
+        return t
+  - |
+    t = {}
+    @cache
+    def f(o):
+        return o.t
+  - |
+    log = logging.getLogger()
+    @cache
+    def f():
+        log.info('x')
+  - |
+    t = {}
+    @other
+    def f(k):
+        return t[k]
+  - |
+    NAMES = ['a']
+    @cache
+    def f():
+        return tuple(NAMES)
+invalid:
+  - |
+    t = {}
+    @lru_cache
+    def f(k):
+        return t[k]
+  - |
+    t = []
+    @functools.lru_cache(maxsize=8)
+    def f():
+        return len(t)
+  - |
+    t = dict()
+    @cache
+    def f(k):
+        return t.get(k)

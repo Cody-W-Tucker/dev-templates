@@ -1,0 +1,100 @@
+id: no-broad-catch-python
+valid:
+  - |
+    try:
+        run()
+    except ValueError:
+        pass
+  - |
+    try:
+        run()
+    except:
+        cleanup()
+        raise
+  - |
+    try:
+        run()
+    except Exception:
+        rollback()
+        raise
+  - |
+    try:
+        run()
+    except Exception as e:
+        raise Failed() from e
+  - |
+    try:
+        run()
+    except Exception as e:
+        record(e)
+        raise e
+  - |
+    try:
+        run()
+    except Exception:
+        logger.exception("failed")
+  - |
+    try:
+        run()
+    except Exception:
+        self._log.exception("failed")
+  - |
+    try:
+        run()
+    except Exception:
+        logging.error("failed", exc_info=True)
+  - |
+    try:
+        run()
+    except (OSError, KeyError) as e:
+        report(e)
+  - |
+    try:
+        run()
+    except ExceptionGroup:
+        report()
+  - |
+    try:
+        run()
+    except BaseException:
+        if dirty:
+            undo()
+            raise
+invalid:
+  - |
+    try:
+        run()
+    except:
+        pass
+  - |
+    try:
+        run()
+    except:
+        raise Failed("x")
+  - |
+    try:
+        run()
+    except Exception:
+        return None
+  - |
+    try:
+        run()
+    except BaseException as e:
+        logger.error("failed: %s", e)
+  - |
+    try:
+        run()
+    except (ValueError, Exception) as e:
+        report(e)
+  - |
+    try:
+        run()
+    except Exception:
+        logger.warning("x", exc_info=False)
+  - |
+    try:
+        run()
+    except Exception:
+        def later():
+            raise
+        store(later)

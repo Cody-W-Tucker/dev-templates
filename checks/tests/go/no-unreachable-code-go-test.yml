@@ -1,0 +1,79 @@
+id: no-unreachable-code-go
+valid:
+  - |
+    package a
+    func f() {
+    	if x {
+    		return
+    	}
+    	g()
+    }
+  - |
+    package a
+    func f() {
+    	panic("x")
+    	g()
+    }
+  - |
+    package a
+    func f() int {
+    	return 1
+    	// trailing note
+    }
+  - |
+    package a
+    func f() {
+    	switch x {
+    	case 1:
+    		return
+    	case 2:
+    		g()
+    	}
+    }
+  - |
+    package a
+    func f() {
+    	goto done
+    	return
+    done:
+    	g()
+    }
+  - |
+    package a
+    func f() { return; }
+invalid:
+  - |
+    package a
+    func f() {
+    	return
+    	g()
+    }
+  - |
+    package a
+    func f() {
+    	for {
+    		break
+    		g()
+    	}
+    }
+  - |
+    package a
+    func f() {
+    	for {
+    		continue
+    		// why
+    		x++
+    	}
+    }
+  - |
+    package a
+    func f() { return; g() }
+  - |
+    package a
+    func f() {
+    	switch x {
+    	case 1:
+    		return
+    		g()
+    	}
+    }

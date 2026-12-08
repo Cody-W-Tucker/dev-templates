@@ -1,0 +1,28 @@
+id: nextjs-client-layout-javascript
+language: javascript
+severity: error
+rule:
+  all:
+    - kind: expression_statement
+      has:
+        kind: string
+        regex: '^[''"]use client[''"]$'
+    - nthChild:
+        position: 1
+        ofRule:
+          not:
+            any:
+              - kind: comment
+              - kind: hash_bang_line
+message: >-
+  'use client' on a layout pulls the layout and everything it imports into
+  the browser bundle and gives up server data fetching and metadata for
+  that whole subtree. Keep the layout a Server Component and move only the
+  interactive piece into its own client component.
+metadata:
+  lesson: nextjs-client-server-boundary
+files:
+  - 'app/**/layout.{ts,tsx,js,jsx}'
+  - 'src/app/**/layout.{ts,tsx,js,jsx}'
+  - 'apps/*/app/**/layout.{ts,tsx,js,jsx}'
+  - 'packages/*/app/**/layout.{ts,tsx,js,jsx}'

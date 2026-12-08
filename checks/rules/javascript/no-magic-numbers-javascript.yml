@@ -1,0 +1,37 @@
+id: no-magic-numbers-javascript
+language: javascript
+severity: error
+ignores:
+  - '**/tests/**'
+  - '**/test/**'
+  - '**/__tests__/**'
+  - '**/*.test.*'
+  - '**/*.spec.*'
+rule:
+  kind: number
+  regex: '^([0-9]_?){4}'
+  inside:
+    kind: binary_expression
+    has:
+      field: operator
+      regex: ^(===?|!==?|>=?|<=?|[-+*/])$
+  not:
+    inside:
+      kind: variable_declarator
+      has:
+        field: name
+        regex: '^_*[A-Z][A-Z0-9_]*$'
+      stopBy:
+        any:
+          - kind: arrow_function
+          - kind: function_expression
+          - kind: function_declaration
+          - kind: method_definition
+          - kind: variable_declarator
+message: >-
+  A bare number in a comparison or calculation does not say what it limits
+  or what unit it is in, and the same value gets retyped elsewhere and
+  drifts. Give it a name that states meaning and unit, as a constant or a
+  setting, and use the name here.
+metadata:
+  lesson: no-magic-values

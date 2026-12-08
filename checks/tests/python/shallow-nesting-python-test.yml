@@ -1,0 +1,57 @@
+id: shallow-nesting-python
+valid:
+  - |
+    def f():
+        if a:
+            for x in y:
+                while b:
+                    with c:
+                        pass
+  - |
+    if a:
+        pass
+    elif b:
+        pass
+    elif c:
+        pass
+    elif d:
+        pass
+    elif e:
+        for x in y:
+            if x:
+                while x:
+                    pass
+  - |
+    if a:
+        if b:
+            def f():
+                if c:
+                    if d:
+                        if e:
+                            pass
+invalid:
+  - |
+    if a:
+        for x in y:
+            while b:
+                with c:
+                    if d:
+                        pass
+  - |
+    def f():
+        for a in b:
+            for c in d:
+                for e in f:
+                    for g in h:
+                        for i in j:
+                            pass
+  - |
+    if a:
+        if b:
+            if c:
+                try:
+                    pass
+                except E:
+                    if d:
+                        if e:
+                            pass

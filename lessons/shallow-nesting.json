@@ -1,0 +1,32 @@
+{
+  "id": "shallow-nesting",
+  "status": "extracted",
+  "form": "check",
+  "when": "You are about to put another condition, loop, function or wrapper inside one that is already nested.",
+  "notice": "Each level is context the reader has to carry, and deeply nested code depends silently on everything above it, so it cannot be reused or checked alone.",
+  "do": "Leave early for the cases that cannot proceed, lift inner blocks into named functions with parameters, and compose wrappers from a list.",
+  "origin": "Taken from the desloppify detectors complexity::nesting_depth, complexity::callback_depth, smells::nested_closure, smells::inline_class, nested_ternary, nested_comprehensions, context_nesting, which flagged nesting past these limits in agent-written codebases. The maintainer adopted them as proven on 2026-12-08, to be relaxed where they cause friction.",
+  "retire_when": "Agents in projects without the check stop producing this shape, so cleanup passes no longer find it.",
+  "signals": 7,
+  "reviewed": "2026-12-08",
+  "mechanism": [
+    "checks/rules/bash/shallow-nesting-bash.yml",
+    "checks/rules/elixir/shallow-callbacks-elixir.yml",
+    "checks/rules/go/shallow-nesting-go.yml",
+    "checks/rules/javascript/no-nested-ternaries-javascript.yml",
+    "checks/rules/javascript/shallow-callbacks-javascript.yml",
+    "checks/rules/javascript/shallow-nesting-javascript.yml",
+    "checks/rules/javascript/shallow-providers-javascript.yml",
+    "checks/rules/python/no-class-in-function-python.yml",
+    "checks/rules/python/shallow-callbacks-python.yml",
+    "checks/rules/python/shallow-nesting-python.yml",
+    "checks/rules/python/single-loop-comprehensions-python.yml",
+    "checks/rules/tsx/no-nested-ternaries-tsx.yml",
+    "checks/rules/tsx/shallow-callbacks-tsx.yml",
+    "checks/rules/tsx/shallow-nesting-tsx.yml",
+    "checks/rules/tsx/shallow-providers-tsx.yml",
+    "checks/rules/typescript/no-nested-ternaries-typescript.yml",
+    "checks/rules/typescript/shallow-callbacks-typescript.yml",
+    "checks/rules/typescript/shallow-nesting-typescript.yml"
+  ]
+}

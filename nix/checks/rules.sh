@@ -32,6 +32,31 @@ test ! -e checks/rules
 playbook-lint probe.nix
 
 cd "$TMPDIR"
+git init -q plain
+(
+  cd plain
+  printf 'export const a = 1;\n' >a.ts
+  git add a.ts
+  playbook-rules init typescript
+  test ! -e checks/rules/nextjs
+  test -n "$(find checks/rules/typescript -name '*.yml')"
+  if playbook-rules status --tsv | grep -q $'\tnextjs-'; then
+    echo "playbook-rules offered framework rules to a project that never named the framework" >&2
+    exit 1
+  fi
+  playbook-rules add nextjs
+  test -n "$(find checks/rules/nextjs -name '*-typescript.yml')"
+  test -z "$(find checks/rules/nextjs -name '*-tsx.yml')"
+)
+git init -q framework
+(
+  cd framework
+  playbook-rules init typescript nextjs
+  test -n "$(find checks/rules/nextjs -name '*-typescript.yml')"
+  test -z "$(find checks/rules/nextjs -name '*-tsx.yml')"
+)
+
+cd "$TMPDIR"
 git init -q fit
 cd fit
 mkdir -p checks/rules checks/tests docs vendored .agents/skills/demo

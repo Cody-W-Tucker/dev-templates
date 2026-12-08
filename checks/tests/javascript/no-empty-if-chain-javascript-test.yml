@@ -1,0 +1,29 @@
+id: no-empty-if-chain-javascript
+valid:
+  - |
+    if (a) { f(); }
+  - |
+    if (a) {} else { f(); }
+  - |
+    if (a) {} else if (b) { f(); }
+  - |
+    if (a) {} else if (b) {} else { f(); }
+  - |
+    if (a) { f(); } else if (b) {}
+  - |
+    if (a) return;
+invalid:
+  - |
+    if (a) {}
+  - |
+    if (a && (b || c)) {
+    }
+  - |
+    if (a) {
+    } else if (b) {
+    } else {
+    }
+  - |
+    if (a) {
+      // nothing yet
+    } else {}

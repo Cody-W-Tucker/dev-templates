@@ -1,0 +1,34 @@
+id: narrow-destructuring-javascript
+language: javascript
+severity: error
+rule:
+  kind: object_pattern
+  inside:
+    any:
+      - kind: formal_parameters
+      - kind: assignment_pattern
+        inside:
+          kind: formal_parameters
+  has:
+    nthChild:
+      position: 9
+      ofRule:
+        not:
+          any:
+            - kind: comment
+            - kind: rest_pattern
+message: >-
+  This signature takes too many separate inputs. Callers mix them up, most
+  of them travel together anyway, and every new option widens the
+  signature again. Group the inputs that belong together into a named type
+  and pass that, or split the function so each part needs only its own
+  few.
+metadata:
+  lesson: functions-take-few-params
+ignores:
+  - '**/migrations/**'
+  - '**/vendor/**'
+  - '**/third_party/**'
+  - '**/vendored/**'
+  - '**/generated/**'
+  - '**/__generated__/**'

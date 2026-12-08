@@ -1,0 +1,29 @@
+id: no-disabled-tls-verification-bash
+valid:
+  - |
+    curl -fsSL https://example.com
+  - |
+    curl -K config.txt https://example.com
+  - |
+    sort -k 2 file
+  - |
+    NODE_TLS_REJECT_UNAUTHORIZED=1 node app.js
+  - |
+    curl --key client.key https://example.com
+  - |
+    echo curl -k
+invalid:
+  - |
+    curl -k https://example.com
+  - |
+    curl -fsSLk https://example.com
+  - |
+    x=$(curl --insecure -s "$url")
+  - |
+    /usr/bin/curl -sk "$url"
+  - |
+    export NODE_TLS_REJECT_UNAUTHORIZED=0
+  - |
+    NODE_TLS_REJECT_UNAUTHORIZED='0' node app.js
+  - |
+    env NODE_TLS_REJECT_UNAUTHORIZED=0 node app.js

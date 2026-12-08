@@ -1,0 +1,41 @@
+id: no-redos-regex-python
+valid:
+  - |
+    re.compile(r"\d+(?:\.\d+)*")
+  - |
+    re.match(r"([^,]+,)*", s)
+  - |
+    re.search(r"(abc)+", s)
+  - |
+    re.compile(r"(a+)?")
+  - |
+    re.sub(r"([+*])+", "", s)
+  - |
+    re.compile(r"(?:public|private|async\s+)*x")
+  - |
+    re.match(r"(?:\s+\w+)*$", s)
+  - |
+    re.search(r"(?:[dhms]\d+)*", s)
+  - |
+    re.compile(r"\(a+\)+")
+  - |
+    re.compile(r"a+b*")
+  - |
+    text = "(a+)+"
+invalid:
+  - |
+    re.compile(r"(a+)+$")
+  - |
+    re.match(r"(\w*)*", s)
+  - |
+    re.search(r"^(?:\d+)*x", s)
+  - |
+    re.fullmatch(r"([a-z]+)+@", s)
+  - |
+    re.sub(r"(\d+\.?)*x", "", s)
+  - |
+    re.sub(r"(\s*\w+\s*)*;", "", s)
+  - |
+    re.match(r"(?:ab|c+)+d", s)
+  - |
+    re.findall(r"(.*)*;", s, re.S)

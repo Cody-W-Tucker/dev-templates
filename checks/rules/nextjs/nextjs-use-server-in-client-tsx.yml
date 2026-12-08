@@ -1,0 +1,34 @@
+id: nextjs-use-server-in-client-tsx
+language: tsx
+severity: error
+rule:
+  all:
+    - kind: expression_statement
+      has:
+        kind: string
+        regex: '^[''"]use server[''"]$'
+    - inside:
+        kind: program
+    - inside:
+        kind: program
+        stopBy: end
+        has:
+          all:
+            - kind: expression_statement
+              has:
+                kind: string
+                regex: '^[''"]use client[''"]$'
+            - nthChild:
+                position: 1
+                ofRule:
+                  not:
+                    any:
+                      - kind: comment
+                      - kind: hash_bang_line
+message: >-
+  A module cannot be both a client module and a server action module, so a
+  top-level 'use server' under 'use client' breaks the build. Move the
+  actions into their own file that starts with 'use server' and import
+  them here.
+metadata:
+  lesson: nextjs-client-server-boundary

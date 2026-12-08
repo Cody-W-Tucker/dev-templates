@@ -1,0 +1,52 @@
+id: no-mutable-class-attributes-python
+language: python
+severity: error
+rule:
+  kind: assignment
+  all:
+    - has:
+        field: right
+        any:
+          - kind: list
+          - kind: dictionary
+          - kind: set
+          - kind: list_comprehension
+          - kind: dictionary_comprehension
+          - kind: set_comprehension
+          - kind: call
+            has:
+              field: function
+              regex: '^(collections\.)?(list|dict|set|deque|defaultdict|Counter|OrderedDict)$'
+    - has:
+        field: left
+        kind: identifier
+        not:
+          regex: '^__\w+__$'
+    - not:
+        has:
+          field: type
+          regex: '\b(ClassVar|Final)\b'
+    - inside:
+        kind: expression_statement
+        inside:
+          kind: block
+          inside:
+            kind: class_definition
+            not:
+              any:
+                - has:
+                    field: superclasses
+                    regex: '\b(BaseModel|BaseSettings|TypedDict|NamedTuple|\w*Enum|\w*Flag)\b'
+                - inside:
+                    kind: decorated_definition
+                    has:
+                      kind: decorator
+                      regex: '^@(\w+\.)?dataclass\b'
+message: >-
+  A list, dict or set written here is built once and shared by every call
+  or instance, so what one caller adds, the next one sees. Default to None
+  and build the value inside the function, create it in __init__ or with a
+  field factory, or use a tuple, frozenset or ClassVar when it really is a
+  constant.
+metadata:
+  lesson: no-mutable-defaults

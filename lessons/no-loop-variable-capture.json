@@ -1,0 +1,15 @@
+{
+  "id": "no-loop-variable-capture",
+  "status": "extracted",
+  "form": "check",
+  "when": "You are about to define a function or lambda inside a loop that uses the loop variable.",
+  "notice": "Closures look the variable up when called, so all of them act on the last item while the code reads as if each kept its own.",
+  "do": "Bind the current value as a parameter default or partial argument, or make the function in a factory that receives it.",
+  "origin": "Came from the desloppify detectors func_in_loop. desloppify flagged these in agent-written codebases, and the maintainer adopted them as proven on 2026-12-08, to be relaxed where they cause friction.",
+  "retire_when": "The language binds loop variables per iteration, or agents stop capturing them without the check.",
+  "signals": 1,
+  "reviewed": "2026-12-08",
+  "mechanism": [
+    "checks/rules/python/no-loop-variable-capture-python.yml"
+  ]
+}

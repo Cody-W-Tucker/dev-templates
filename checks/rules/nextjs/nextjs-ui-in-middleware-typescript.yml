@@ -1,0 +1,115 @@
+id: nextjs-ui-in-middleware-typescript
+language: typescript
+severity: error
+rule:
+  any:
+    - all:
+        - kind: expression_statement
+          has:
+            kind: string
+            regex: '^[''"]use client[''"]$'
+        - nthChild:
+            position: 1
+            ofRule:
+              not:
+                any:
+                  - kind: comment
+                  - kind: hash_bang_line
+    - all:
+        - kind: string
+          regex: '^[''"](react)[''"]$'
+        - any:
+            - inside:
+                kind: import_statement
+                field: source
+            - inside:
+                kind: export_statement
+                field: source
+            - inside:
+                kind: arguments
+                inside:
+                  kind: call_expression
+                  has:
+                    field: function
+                    regex: '^(require|import)$'
+            - inside:
+                kind: import_require_clause
+        - not:
+            inside:
+              any:
+                - kind: import_statement
+                  regex: '^import\s+type(\s*[{*]|\s+[A-Za-z_$][\w$]*\s+from\b)'
+                - kind: export_statement
+                  regex: '^export\s+type\b'
+        - not:
+            inside:
+              kind: import_statement
+              regex: '^import\s*\{\s*cache\s*\}'
+    - all:
+        - kind: string
+          regex: '^[''"](next/link|next/image|next/head|next/script)[''"]$'
+        - any:
+            - inside:
+                kind: import_statement
+                field: source
+            - inside:
+                kind: export_statement
+                field: source
+            - inside:
+                kind: arguments
+                inside:
+                  kind: call_expression
+                  has:
+                    field: function
+                    regex: '^(require|import)$'
+            - inside:
+                kind: import_require_clause
+        - not:
+            inside:
+              any:
+                - kind: import_statement
+                  regex: '^import\s+type(\s*[{*]|\s+[A-Za-z_$][\w$]*\s+from\b)'
+                - kind: export_statement
+                  regex: '^export\s+type\b'
+    - kind: call_expression
+      has:
+        field: function
+        regex: '^((React\.)?(useState|useEffect|useLayoutEffect|useReducer|useRef|useContext|useTransition|useDeferredValue|useImperativeHandle|useSyncExternalStore|useInsertionEffect|useMemo|useCallback|useId))$'
+    - all:
+        - kind: string
+          regex: '^[''"](next/navigation)[''"]$'
+        - any:
+            - inside:
+                kind: import_statement
+                field: source
+            - inside:
+                kind: export_statement
+                field: source
+            - inside:
+                kind: arguments
+                inside:
+                  kind: call_expression
+                  has:
+                    field: function
+                    regex: '^(require|import)$'
+            - inside:
+                kind: import_require_clause
+        - not:
+            inside:
+              any:
+                - kind: import_statement
+                  regex: '^import\s+type(\s*[{*]|\s+[A-Za-z_$][\w$]*\s+from\b)'
+                - kind: export_statement
+                  regex: '^export\s+type\b'
+message: >-
+  Route handlers and middleware run per request on the server and return a
+  Response; nothing here renders, hydrates or holds UI state, so client
+  directives, React, hooks, JSX and UI or navigation-hook modules do
+  nothing or break the build. Keep the handler to request and response
+  work (NextResponse, next/headers) and move the UI into a page or
+  component.
+metadata:
+  lesson: nextjs-router-conventions
+files:
+  - 'middleware.{ts,tsx,js,jsx,mjs,cjs,mts,cts}'
+  - 'src/middleware.{ts,tsx,js,jsx,mjs,cjs,mts,cts}'

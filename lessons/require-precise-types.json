@@ -1,0 +1,17 @@
+{
+  "id": "require-precise-types",
+  "status": "extracted",
+  "form": "check",
+  "when": "You are about to annotate with a bare container or callable, or write a long public function without a return type.",
+  "notice": "The signature promises nothing, so the next change has to read the body, and type checking lets wrong uses through.",
+  "do": "Spell out element, key, value, parameter and result types, and annotate the return of every public function of any size.",
+  "origin": "Came from the desloppify detectors annotation_quality (bare container returns, bare Callable parameters and missing return types). desloppify flagged these in agent-written codebases, and the maintainer adopted them as proven on 2026-12-08, to be relaxed where they cause friction.",
+  "retire_when": "The project runs a strict type checker that already rejects these.",
+  "signals": 1,
+  "reviewed": "2026-12-08",
+  "mechanism": [
+    "checks/rules/python/no-bare-callable-params-python.yml",
+    "checks/rules/python/no-bare-container-returns-python.yml",
+    "checks/rules/python/require-return-annotations-python.yml"
+  ]
+}

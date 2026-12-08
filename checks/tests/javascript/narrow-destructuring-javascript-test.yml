@@ -1,0 +1,27 @@
+id: narrow-destructuring-javascript
+valid:
+  - |
+    function f({ a, b, c, d, e, f, g, h }) {}
+  - |
+    const { a, b, c, d, e, f, g, h, i } = props;
+  - |
+    import { a, b, c, d, e, f, g, h, i } from 'x';
+  - |
+    function f({ a, b, c, d, e, f, g, h, ...rest }) {}
+invalid:
+  - |
+    function f({ a, b, c, d, e, f, g, h, i }) {}
+  - |
+    const f = ({ a, b = 1, c: d, e, f, g, h, i, j }) => a;
+  - |
+    export default function C({
+      a,
+      b,
+      c,
+      d,
+      e,
+      f,
+      g,
+      h,
+      i,
+    } = {}) {}

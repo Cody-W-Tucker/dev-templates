@@ -1,0 +1,42 @@
+id: no-empty-if-chain-typescript
+language: typescript
+severity: error
+ignores:
+  - '**/tests/**'
+  - '**/test/**'
+  - '**/__tests__/**'
+  - '**/*.test.*'
+  - '**/*.spec.*'
+utils:
+  empty-block:
+    kind: statement_block
+    not:
+      has:
+        not:
+          any:
+            - kind: comment
+            - regex: '^[{}]$'
+  empty-if:
+    kind: if_statement
+    has:
+      field: consequence
+      matches: empty-block
+    not:
+      has:
+        field: alternative
+        not:
+          has:
+            any:
+              - matches: empty-block
+              - matches: empty-if
+rule:
+  matches: empty-if
+  not:
+    inside:
+      kind: else_clause
+message: >-
+  This code does nothing, yet its name and callers say it does, so readers
+  build on behaviour that is not there. Delete it with its call sites, or
+  write the behaviour it promises.
+metadata:
+  lesson: no-dead-code

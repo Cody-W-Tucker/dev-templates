@@ -1,0 +1,18 @@
+id: nextjs-node-builtin-in-middleware-tsx
+valid:
+  - |
+    import { NextResponse } from 'next/server'
+  - |
+    import fs from 'fs'
+    export const config = { runtime: 'nodejs' }
+  - |
+    import p from 'path-to-regexp'
+  - |
+    import type { IncomingMessage } from 'http'
+invalid:
+  - |
+    import fs from 'fs'
+  - |
+    import { createHash } from 'node:crypto'
+  - |
+    const p = require('path')

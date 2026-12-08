@@ -1,0 +1,17 @@
+{
+  "id": "explicit-sort-order",
+  "status": "extracted",
+  "form": "check",
+  "when": "You are about to sort a list without saying how its items compare.",
+  "notice": "The default order compares items as text, so numbers come out wrong and records not at all, and small test data often hides it.",
+  "do": "Pass a comparator that states the order: numeric difference, locale comparison for strings, or the field that decides.",
+  "origin": "From the desloppify detector sort_no_comparator, which flagged it in agent-written codebases. The maintainer adopted it as proven on 2026-12-08, to be relaxed where it causes friction.",
+  "retire_when": "The language's default sort orders values by their own type, or agents stop relying on the text order.",
+  "signals": 1,
+  "reviewed": "2026-12-08",
+  "mechanism": [
+    "checks/rules/javascript/explicit-sort-order-javascript.yml",
+    "checks/rules/tsx/explicit-sort-order-tsx.yml",
+    "checks/rules/typescript/explicit-sort-order-typescript.yml"
+  ]
+}

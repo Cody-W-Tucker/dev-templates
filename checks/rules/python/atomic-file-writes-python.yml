@@ -1,0 +1,54 @@
+id: atomic-file-writes-python
+language: python
+severity: error
+rule:
+  kind: call
+  all:
+    - has:
+        field: function
+        kind: attribute
+        has:
+          field: attribute
+          regex: '^write_(text|bytes)$'
+    - inside:
+        stopBy: end
+        kind: function_definition
+    - not:
+        inside:
+          stopBy: end
+          kind: function_definition
+          has:
+            stopBy: end
+            kind: call
+            any:
+              - has:
+                  field: function
+                  regex: '^(os\.(replace|rename)|shutil\.move)$'
+              - all:
+                  - has:
+                      field: function
+                      kind: attribute
+                      has:
+                        field: attribute
+                        regex: '^(replace|rename)$'
+                  - has:
+                      field: arguments
+                      all:
+                        - has:
+                            nthChild: 1
+                            not:
+                              any:
+                                - kind: keyword_argument
+                                - kind: dictionary
+                        - not:
+                            has:
+                              nthChild: 2
+message: >-
+  Writing straight over a file leaves it truncated or half written if the
+  process stops or a reader arrives mid-write. Write to a temporary file
+  in the same directory and move it over the target in one replace,
+  preferably through one helper the project shares.
+metadata:
+  lesson: atomic-file-writes
+ignores:
+  - "**/tests/**"

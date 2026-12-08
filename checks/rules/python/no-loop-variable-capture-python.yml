@@ -1,0 +1,95 @@
+id: no-loop-variable-capture-python
+language: python
+severity: error
+rule:
+  kind: identifier
+  pattern: $V
+  all:
+    - not:
+        inside:
+          kind: attribute
+          field: attribute
+    - not:
+        inside:
+          kind: keyword_argument
+          field: name
+    - inside:
+        stopBy: end
+        field: body
+        any:
+          - kind: lambda
+          - kind: function_definition
+        all:
+          - not:
+              has:
+                field: parameters
+                has:
+                  any:
+                    - kind: identifier
+                      pattern: $V
+                    - kind: default_parameter
+                      has:
+                        field: name
+                        pattern: $V
+                    - kind: typed_default_parameter
+                      has:
+                        field: name
+                        pattern: $V
+                    - kind: typed_parameter
+                      has:
+                        kind: identifier
+                        pattern: $V
+          - not:
+              has:
+                field: body
+                any:
+                  - has:
+                      stopBy: end
+                      any:
+                        - kind: assignment
+                        - kind: for_statement
+                        - kind: for_in_clause
+                      has:
+                        field: left
+                        any:
+                          - pattern: $V
+                          - has:
+                              stopBy: end
+                              kind: identifier
+                              pattern: $V
+          - not:
+              inside:
+                kind: return_statement
+          - not:
+              inside:
+                kind: keyword_argument
+                has:
+                  field: name
+                  regex: '^key$'
+          - not:
+              inside:
+                kind: argument_list
+                inside:
+                  kind: call
+                  has:
+                    field: function
+                    regex: '^(map|filter|sorted|min|max|(functools\.)?reduce)$'
+          - inside:
+              stopBy: end
+              kind: for_statement
+              has:
+                field: left
+                any:
+                  - kind: identifier
+                    pattern: $V
+                  - has:
+                      stopBy: end
+                      kind: identifier
+                      pattern: $V
+message: >-
+  A function made inside a loop reads the loop variable when it runs, not
+  when it was made, so every one of them sees the last value. Bind the
+  value as a parameter default, pass it with a partial application, or
+  build the function in a factory that takes it as an argument.
+metadata:
+  lesson: no-loop-variable-capture

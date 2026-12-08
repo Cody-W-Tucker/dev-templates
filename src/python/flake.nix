@@ -82,7 +82,7 @@
             postShellHook = ''
               ${inputs.playbook.packages.${system}.playbook-skills}/bin/playbook-skills
               ${inputs.playbook.packages.${system}.playbook-agents}/bin/playbook-agents init
-              ${inputs.playbook.packages.${system}.playbook-rules}/bin/playbook-rules init bash nix
+              ${inputs.playbook.packages.${system}.playbook-rules}/bin/playbook-rules init bash nix python
               venvVersionWarn() {
               	local venvVersion
               	venvVersion="$("$venvDir/bin/python" -c 'import platform; print(platform.python_version())')"

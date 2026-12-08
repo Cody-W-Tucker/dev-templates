@@ -1,0 +1,31 @@
+id: single-loop-comprehensions-python
+language: python
+severity: error
+rule:
+  all:
+    - any:
+        - kind: list_comprehension
+        - kind: set_comprehension
+        - kind: dictionary_comprehension
+        - kind: generator_expression
+    - has:
+        nthChild:
+          position: 2
+          ofRule:
+            kind: for_in_clause
+message: >-
+  A comprehension with several for clauses reads in an order most people
+  get wrong and has no room to name the intermediate value. Write a
+  generator function with ordinary loops, or flatten the input first and
+  keep one for clause.
+metadata:
+  lesson: shallow-nesting
+ignores:
+  - '**/migrations/**'
+  - '**/*_pb2.py'
+  - '**/*_pb2_grpc.py'
+  - '**/vendor/**'
+  - '**/third_party/**'
+  - '**/vendored/**'
+  - '**/generated/**'
+  - '**/__generated__/**'

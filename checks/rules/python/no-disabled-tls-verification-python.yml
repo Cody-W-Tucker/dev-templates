@@ -1,0 +1,50 @@
+id: no-disabled-tls-verification-python
+language: python
+severity: error
+rule:
+  any:
+    - kind: 'keyword_argument'
+      all:
+        - has:
+            field: 'name'
+            regex: '^verify$'
+        - has:
+            field: 'value'
+            kind: 'false'
+    - kind: 'assignment'
+      all:
+        - has:
+            field: 'left'
+            kind: 'attribute'
+            has:
+              field: 'attribute'
+              regex: '^verify$'
+        - has:
+            field: 'right'
+            kind: 'false'
+    - kind: 'attribute'
+      regex: '^ssl\._create_unverified_context$'
+message: >-
+  With certificate verification off, the connection is encrypted to
+  whoever answers, so anyone on the path can read and change the traffic.
+  Leave verification on and fix why it failed: trust the right certificate
+  authority, issue a certificate for the real host name, or point the
+  client at the internal CA file.
+metadata:
+  lesson: no-disabled-tls-verification
+ignores:
+  - '**/tests/**'
+  - '**/test/**'
+  - '**/fixtures/**'
+  - '**/vendor/**'
+  - '**/third_party/**'
+  - '**/vendored/**'
+  - '**/generated/**'
+  - '**/__generated__/**'
+  - '**/test_*.py'
+  - '**/*_test.py'
+  - '**/conftest.py'
+  - '**/factories/**'
+  - '**/migrations/**'
+  - '**/*_pb2.py'
+  - '**/*_pb2_grpc.py'

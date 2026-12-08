@@ -1,0 +1,17 @@
+id: nextjs-route-handler-in-pages-api-typescript
+valid:
+  - |
+    export default function handler(req, res) {}
+  - |
+    function GET() {}
+  - |
+    export function getUser() {}
+  - |
+    export const config = { api: { bodyParser: false } }
+invalid:
+  - |
+    export async function GET() {}
+  - |
+    export function POST(req) {}
+  - |
+    export const DELETE = async () => {}

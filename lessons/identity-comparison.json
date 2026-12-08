@@ -1,0 +1,15 @@
+{
+  "id": "identity-comparison",
+  "status": "extracted",
+  "form": "check",
+  "when": "You are about to compare a value to None, True or False with == or !=.",
+  "notice": "Equality can be overridden and treats 1 and 0 as booleans, so the test can answer something other than what it reads as.",
+  "do": "Use identity tests for None and plain truth tests for booleans.",
+  "origin": "Came from the desloppify detectors none_comparison and bool_comparison. desloppify flagged these in agent-written codebases, and the maintainer adopted them as proven on 2026-12-08, to be relaxed where they cause friction.",
+  "retire_when": "Agents stop writing equality tests against these constants without the check.",
+  "signals": 2,
+  "reviewed": "2026-12-08",
+  "mechanism": [
+    "checks/rules/python/identity-comparison-python.yml"
+  ]
+}

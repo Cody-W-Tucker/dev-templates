@@ -1,0 +1,15 @@
+{
+  "id": "no-redos-regex",
+  "status": "extracted",
+  "form": "check",
+  "when": "You are about to write a regular expression with a repetition inside a repeated group.",
+  "notice": "It works on the examples and then hangs on one long input that almost matches, because the engine tries every way of splitting it.",
+  "do": "Make each character consumable in one way only, with a required separator, a negated class, or no outer repetition.",
+  "origin": "desloppify flagged regex_backtrack in agent-written codebases. The maintainer adopted them as proven on 2026-12-08, to be relaxed where they cause friction.",
+  "retire_when": "Agents in projects without the check stop writing this pattern, so reviews and scans no longer find it.",
+  "signals": 1,
+  "reviewed": "2026-12-08",
+  "mechanism": [
+    "checks/rules/python/no-redos-regex-python.yml"
+  ]
+}

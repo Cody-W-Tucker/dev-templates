@@ -1,0 +1,27 @@
+id: explicit-sort-order-typescript
+valid:
+  - |
+    list.sort((a, b) => a - b);
+  - |
+    list.sort(byName);
+  - |
+    url.searchParams.sort();
+  - |
+    new URLSearchParams(query).sort();
+  - |
+    sort();
+  - |
+    list.sorted();
+invalid:
+  - |
+    list.sort();
+  - |
+    Object.keys(map).sort();
+  - |
+    const a = [...ids].sort( );
+  - |
+    items
+      .map(toId)
+      .sort();
+  - |
+    rows?.sort();

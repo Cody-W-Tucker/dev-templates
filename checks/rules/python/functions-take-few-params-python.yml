@@ -1,0 +1,44 @@
+id: functions-take-few-params-python
+language: python
+severity: error
+rule:
+  kind: parameters
+  inside:
+    kind: function_definition
+  has:
+    nthChild:
+      position: 8
+      ofRule:
+        not:
+          any:
+            - kind: comment
+            - kind: keyword_separator
+            - kind: positional_separator
+            - kind: list_splat_pattern
+            - kind: dictionary_splat_pattern
+            - kind: typed_parameter
+              has:
+                any:
+                  - kind: list_splat_pattern
+                  - kind: dictionary_splat_pattern
+            - any:
+                - kind: identifier
+                - kind: typed_parameter
+              regex: '^(self|cls)\b'
+message: >-
+  This signature takes too many separate inputs. Callers mix them up, most
+  of them travel together anyway, and every new option widens the
+  signature again. Group the inputs that belong together into a named type
+  and pass that, or split the function so each part needs only its own
+  few.
+metadata:
+  lesson: functions-take-few-params
+ignores:
+  - '**/migrations/**'
+  - '**/*_pb2.py'
+  - '**/*_pb2_grpc.py'
+  - '**/vendor/**'
+  - '**/third_party/**'
+  - '**/vendored/**'
+  - '**/generated/**'
+  - '**/__generated__/**'

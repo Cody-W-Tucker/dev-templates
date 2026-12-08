@@ -1,0 +1,41 @@
+id: nextjs-next-head-in-app-router-tsx
+language: tsx
+severity: error
+rule:
+  all:
+    - kind: string
+      regex: '^[''"](next/head)[''"]$'
+    - any:
+        - inside:
+            kind: import_statement
+            field: source
+        - inside:
+            kind: export_statement
+            field: source
+        - inside:
+            kind: arguments
+            inside:
+              kind: call_expression
+              has:
+                field: function
+                regex: '^(require|import)$'
+        - inside:
+            kind: import_require_clause
+    - not:
+        inside:
+          any:
+            - kind: import_statement
+              regex: '^import\s+type(\s*[{*]|\s+[A-Za-z_$][\w$]*\s+from\b)'
+            - kind: export_statement
+              regex: '^export\s+type\b'
+message: >-
+  next/head does nothing in the App Router, so titles and meta tags
+  written with it never reach the page. Export metadata or
+  generateMetadata from the page or layout.
+metadata:
+  lesson: nextjs-router-conventions
+files:
+  - 'app/**'
+  - 'src/app/**'
+  - 'apps/*/app/**'
+  - 'packages/*/app/**'

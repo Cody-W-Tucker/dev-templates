@@ -1,0 +1,25 @@
+id: require-return-annotations-python
+language: python
+severity: error
+rule:
+  kind: function_definition
+  regex: '^([^\n]*\n){9}'
+  all:
+    - not:
+        has:
+          field: return_type
+          regex: '.'
+    - not:
+        has:
+          field: name
+          regex: '^(_|test_)'
+message: >-
+  An annotation that says only list, dict or function, or a long public
+  function with no return type, leaves callers to read the body to learn
+  what they get and lets wrong uses pass type checking. Name the element,
+  key and value types, give a callable its parameters and result, and
+  annotate what the function returns.
+metadata:
+  lesson: require-precise-types
+ignores:
+  - "**/tests/**"

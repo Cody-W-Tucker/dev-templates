@@ -1,0 +1,17 @@
+id: nextjs-next-router-in-app-router-tsx
+valid:
+  - |
+    import { useRouter } from 'next/navigation'
+  - |
+    import r from './next/router'
+  - |
+    const s = 'next/router'
+  - |
+    import type { NextRouter } from 'next/router'
+invalid:
+  - |
+    import { useRouter } from 'next/router'
+  - |
+    import Router from "next/router"
+  - |
+    const r = require('next/router')

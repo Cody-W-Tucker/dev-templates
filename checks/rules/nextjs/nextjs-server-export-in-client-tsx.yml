@@ -1,0 +1,56 @@
+id: nextjs-server-export-in-client-tsx
+language: tsx
+severity: error
+rule:
+  all:
+    - any:
+        - all:
+            - kind: variable_declarator
+              has:
+                field: name
+                regex: '^(metadata|revalidate|dynamic|runtime|fetchCache|preferredRegion|maxDuration|dynamicParams|metadataBase|viewport|experimental_ppr)$'
+            - inside:
+                any:
+                  - kind: lexical_declaration
+                  - kind: variable_declaration
+                inside:
+                  kind: export_statement
+            - not:
+                all:
+                  - kind: variable_declarator
+                    has:
+                      field: name
+                      regex: '^runtime$'
+                  - has:
+                      field: value
+                      regex: 'experimental-edge'
+        - all:
+            - kind: function_declaration
+              has:
+                field: name
+                regex: '^(generateMetadata|generateStaticParams|generateViewport)$'
+            - inside:
+                kind: export_statement
+    - inside:
+        kind: program
+        stopBy: end
+        has:
+          all:
+            - kind: expression_statement
+              has:
+                kind: string
+                regex: '^[''"]use client[''"]$'
+            - nthChild:
+                position: 1
+                ofRule:
+                  not:
+                    any:
+                      - kind: comment
+                      - kind: hash_bang_line
+message: >-
+  Metadata and route segment config are read on the server and are
+  rejected or ignored in a 'use client' module. Export them from the page
+  or layout that stays a Server Component and render the client component
+  from there.
+metadata:
+  lesson: nextjs-client-server-boundary

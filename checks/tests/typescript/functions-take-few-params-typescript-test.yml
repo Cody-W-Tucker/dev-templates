@@ -1,0 +1,21 @@
+id: functions-take-few-params-typescript
+valid:
+  - |
+    function f(a, b, c, d, e, f, g) {}
+  - |
+    f(a, b, c, d, e, f, g, h, i);
+  - |
+    const f = ({ a, b, c, d, e, f, g, h }, i) => a;
+  - |
+    function f(this: Window, a, b, c, d, e, f, g) {}
+  - |
+    type F = (a: 1, b: 1, c: 1, d: 1, e: 1, f: 1, g: 1, h: 1) => void;
+invalid:
+  - |
+    function f(a: number, b, c, d, e, f, g, h) {}
+  - |
+    const f = (a, b, c, d, e = 1, f = 2, g = 3, ...rest) => a;
+  - |
+    class A {
+      constructor(a, b, c, d, e, f, g, h) {}
+    }

@@ -1,0 +1,23 @@
+id: files-stay-small-python
+language: python
+severity: error
+rule:
+  kind: module
+  regex: '\A(?:[^\n]*\n){500}(?s:.)'
+message: >-
+  This file has grown past 500 lines. Every change now means reading far
+  more than it touches, unrelated edits collide, and the next addition
+  lands here because everything else already did. Split it by
+  responsibility into modules named for what each one does, and move
+  callers to them.
+metadata:
+  lesson: files-stay-small
+ignores:
+  - '**/migrations/**'
+  - '**/*_pb2.py'
+  - '**/*_pb2_grpc.py'
+  - '**/vendor/**'
+  - '**/third_party/**'
+  - '**/vendored/**'
+  - '**/generated/**'
+  - '**/__generated__/**'

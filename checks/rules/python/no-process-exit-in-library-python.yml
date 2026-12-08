@@ -1,0 +1,36 @@
+id: no-process-exit-in-library-python
+language: python
+severity: error
+rule:
+  kind: call
+  all:
+    - has:
+        field: function
+        regex: '^(sys\.exit|exit|quit)$'
+    - not:
+        inside:
+          stopBy: end
+          any:
+            - kind: if_statement
+              has:
+                field: condition
+                regex: '__name__\s*==\s*.__main__.|.__main__.\s*==\s*__name__'
+            - kind: function_definition
+              has:
+                field: name
+                regex: '^main$'
+message: >-
+  Exiting here ends the whole process from inside code that others call,
+  so they cannot handle the failure, clean up or test it. Raise an
+  exception or return a result, and let the command line entry point
+  decide the exit status.
+metadata:
+  lesson: no-process-exit-in-library
+ignores:
+  - "**/tests/**"
+  - "**/cli.py"
+  - "**/__main__.py"
+  - "**/manage.py"
+  - "**/setup.py"
+  - "**/commands/**"
+  - "**/management/**"

@@ -1,0 +1,36 @@
+id: functions-take-few-params-go
+language: go
+severity: error
+rule:
+  all:
+    - kind: parameter_list
+    - any:
+        - inside:
+            kind: function_declaration
+            field: parameters
+        - inside:
+            kind: method_declaration
+            field: parameters
+        - inside:
+            kind: func_literal
+            field: parameters
+    - regex: '^\((?:(?:[^,()\[\]{}]|\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)|\[(?:[^\[\]]|\[[^\[\]]*\])*\]|\{(?:[^{}]|\{[^{}]*\})*\})*,){7}\s*[^\s)]'
+message: >-
+  This signature takes too many separate inputs. Callers mix them up, most
+  of them travel together anyway, and every new option widens the
+  signature again. Group the inputs that belong together into a named type
+  and pass that, or split the function so each part needs only its own
+  few.
+metadata:
+  lesson: functions-take-few-params
+ignores:
+  - '**/*.pb.go'
+  - '**/*_gen.go'
+  - '**/*.generated.*'
+  - '**/*_string.go'
+  - '**/*_enumer.go'
+  - '**/vendor/**'
+  - '**/third_party/**'
+  - '**/vendored/**'
+  - '**/generated/**'
+  - '**/__generated__/**'

@@ -1,0 +1,22 @@
+id: nextjs-ui-in-middleware-tsx
+valid:
+  - |
+    import { NextResponse } from 'next/server'
+    export function middleware() { return NextResponse.next() }
+  - |
+    const s = 'react'
+  - |
+    import jwt from 'jose'
+invalid:
+  - |
+    'use client'
+  - |
+    import { redirect } from 'next/navigation'
+  - |
+    import React from 'react'
+  - |
+    import Image from 'next/image'
+  - |
+    export function middleware() {
+      return <div />
+    }

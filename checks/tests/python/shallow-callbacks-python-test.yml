@@ -1,0 +1,38 @@
+id: shallow-callbacks-python
+valid:
+  - |
+    def a():
+        def b():
+            pass
+  - |
+    class A:
+        def b(self):
+            def c():
+                pass
+  - |
+    def a():
+        def b():
+            pass
+        def c():
+            pass
+        def d():
+            pass
+invalid:
+  - |
+    def a():
+        def b():
+            def c():
+                pass
+  - |
+    def a():
+        if x:
+            async def b():
+                for y in z:
+                    def c():
+                        pass
+  - |
+    class A:
+        def a(self):
+            def b():
+                def c():
+                    pass

@@ -1,0 +1,55 @@
+id: no-deleted-parameters-python
+language: python
+severity: error
+rule:
+  kind: delete_statement
+  nthChild:
+    position: '-n+3'
+    ofRule:
+      not:
+        any:
+          - kind: comment
+          - kind: expression_statement
+            has:
+              kind: string
+  all:
+    - any:
+        - has:
+            kind: identifier
+            pattern: $P
+        - has:
+            kind: expression_list
+            has:
+              kind: identifier
+              pattern: $P
+    - inside:
+        kind: block
+        inside:
+          kind: function_definition
+          has:
+            field: parameters
+            has:
+              any:
+                - kind: identifier
+                  pattern: $P
+                - kind: default_parameter
+                  has:
+                    field: name
+                    pattern: $P
+                - kind: typed_default_parameter
+                  has:
+                    field: name
+                    pattern: $P
+                - kind: typed_parameter
+                  has:
+                    kind: identifier
+                    pattern: $P
+message: >-
+  A name that is bound and never used tells the reader it matters when it
+  does not, and often marks a half-finished change. Name an unused loop
+  variable _ and remove an unused parameter from the signature and its
+  callers instead of deleting it in the body.
+metadata:
+  lesson: no-unused-bindings
+ignores:
+  - "**/tests/**"

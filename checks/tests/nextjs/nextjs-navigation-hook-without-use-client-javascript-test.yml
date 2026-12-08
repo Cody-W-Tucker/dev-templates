@@ -1,0 +1,21 @@
+id: nextjs-navigation-hook-without-use-client-javascript
+valid:
+  - |
+    'use client'
+    const r = useRouter()
+  - |
+    import { redirect } from 'next/navigation'
+    redirect('/a')
+  - |
+    const s = 'usePathname()'
+invalid:
+  - |
+    const r = useRouter()
+  - |
+    const p = usePathname()
+  - |
+    export default function P() {
+      const s = useSearchParams()
+    }
+  - |
+    useSelectedLayoutSegment()

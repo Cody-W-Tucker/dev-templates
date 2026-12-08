@@ -1,0 +1,134 @@
+id: nextjs-ui-in-route-handler-javascript
+language: javascript
+severity: error
+rule:
+  any:
+    - all:
+        - kind: expression_statement
+          has:
+            kind: string
+            regex: '^[''"]use client[''"]$'
+        - nthChild:
+            position: 1
+            ofRule:
+              not:
+                any:
+                  - kind: comment
+                  - kind: hash_bang_line
+    - all:
+        - kind: string
+          regex: '^[''"](react)[''"]$'
+        - any:
+            - inside:
+                kind: import_statement
+                field: source
+            - inside:
+                kind: export_statement
+                field: source
+            - inside:
+                kind: arguments
+                inside:
+                  kind: call_expression
+                  has:
+                    field: function
+                    regex: '^(require|import)$'
+        - not:
+            inside:
+              kind: import_statement
+              regex: '^import\s*\{\s*cache\s*\}'
+    - all:
+        - kind: string
+          regex: '^[''"](next/link|next/image|next/head|next/script)[''"]$'
+        - any:
+            - inside:
+                kind: import_statement
+                field: source
+            - inside:
+                kind: export_statement
+                field: source
+            - inside:
+                kind: arguments
+                inside:
+                  kind: call_expression
+                  has:
+                    field: function
+                    regex: '^(require|import)$'
+    - kind: call_expression
+      has:
+        field: function
+        regex: '^((React\.)?(useState|useEffect|useLayoutEffect|useReducer|useRef|useContext|useTransition|useDeferredValue|useImperativeHandle|useSyncExternalStore|useInsertionEffect|useMemo|useCallback|useId))$'
+    - all:
+        - all:
+            - kind: string
+              regex: '^[''"](next/navigation)[''"]$'
+            - any:
+                - inside:
+                    kind: import_statement
+                    field: source
+                - inside:
+                    kind: export_statement
+                    field: source
+                - inside:
+                    kind: arguments
+                    inside:
+                      kind: call_expression
+                      has:
+                        field: function
+                        regex: '^(require|import)$'
+        - inside:
+            kind: import_statement
+            has:
+              kind: import_specifier
+              stopBy: end
+              has:
+                field: name
+                regex: '^use[A-Z]'
+    - all:
+        - kind: return_statement
+          has:
+            any:
+              - kind: jsx_element
+              - kind: jsx_self_closing_element
+              - kind: parenthesized_expression
+                has:
+                  any:
+                    - kind: jsx_element
+                    - kind: jsx_self_closing_element
+        - inside:
+            stopBy:
+              any:
+                - kind: function_declaration
+                - kind: function_expression
+                - kind: arrow_function
+                - kind: method_definition
+            any:
+              - kind: function_declaration
+                has:
+                  field: name
+                  regex: '^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)$'
+              - kind: arrow_function
+                inside:
+                  kind: variable_declarator
+                  has:
+                    field: name
+                    regex: '^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)$'
+              - kind: function_expression
+                inside:
+                  kind: variable_declarator
+                  has:
+                    field: name
+                    regex: '^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)$'
+message: >-
+  Route handlers and middleware run per request on the server and return a
+  Response; nothing here renders, hydrates or holds UI state, so client
+  directives, React, hooks, JSX and UI or navigation-hook modules do
+  nothing or break the build. Keep the handler to request and response
+  work (NextResponse, next/headers) and move the UI into a page or
+  component.
+metadata:
+  lesson: nextjs-router-conventions
+files:
+  - 'app/**/route.{ts,tsx,js,jsx,mjs,cjs,mts,cts}'
+  - 'src/app/**/route.{ts,tsx,js,jsx,mjs,cjs,mts,cts}'
+  - 'apps/*/app/**/route.{ts,tsx,js,jsx,mjs,cjs,mts,cts}'
+  - 'packages/*/app/**/route.{ts,tsx,js,jsx,mjs,cjs,mts,cts}'

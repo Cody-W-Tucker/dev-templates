@@ -1,0 +1,35 @@
+id: nextjs-env-leak-in-client-javascript
+valid:
+  - |
+    const k = process.env.API_KEY
+  - |
+    'use client'
+    const u = process.env.NEXT_PUBLIC_URL
+  - |
+    'use client'
+    const d = process.env.NODE_ENV !== 'production'
+  - |
+    'use client'
+    const u = process.env['NEXT_PUBLIC_URL']
+  - |
+    'use client'
+    const { NEXT_PUBLIC_URL, NODE_ENV } = process.env
+  - |
+    'use client'
+    const s = 'process.env.SECRET'
+invalid:
+  - |
+    'use client'
+    const k = process.env.API_KEY
+  - |
+    'use client'
+    const k = process.env['DATABASE_URL']
+  - |
+    'use client'
+    const { SECRET } = process.env
+  - |
+    'use client'
+    const { SECRET: s } = process.env
+  - |
+    'use client'
+    const k = process.env.NODE_ENV_EXTRA

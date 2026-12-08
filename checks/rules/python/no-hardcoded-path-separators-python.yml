@@ -1,0 +1,63 @@
+id: no-hardcoded-path-separators-python
+language: python
+severity: error
+rule:
+  kind: call
+  any:
+    - all:
+        - has:
+            field: function
+            kind: attribute
+            all:
+              - has:
+                  field: attribute
+                  regex: '^split$'
+              - has:
+                  field: object
+                  any:
+                    - regex: '(?i)^([\w.]*\.)?((filepath|file_path|filename|file_name|dirpath|dir_path|dirname|dir_name|directory|rel_path|abs_path|rel_file|rel_dir|full_path|base_path|parent_path|scan_path)|\w*(filepath|dirpath|file_path|dir_path)\w*)$'
+                    - kind: call
+                      has:
+                        field: function
+                        regex: '\.(relpath|relative_to)$'
+        - has:
+            field: arguments
+            all:
+              - has:
+                  nthChild: 1
+                  kind: string
+                  regex: '^.\/.$'
+              - not:
+                  has:
+                    nthChild: 2
+    - all:
+        - has:
+            field: function
+            kind: attribute
+            all:
+              - has:
+                  field: attribute
+                  regex: '^startswith$'
+              - has:
+                  field: object
+                  regex: '(?i)^([\w.]*\.)?((filepath|file_path|filename|file_name|dirpath|dir_path|dirname|dir_name|directory|rel_path|abs_path|rel_file|rel_dir|full_path|base_path|parent_path|scan_path)|\w*(filepath|dirpath|file_path|dir_path)\w*)$'
+        - has:
+            field: arguments
+            all:
+              - has:
+                  nthChild: 1
+                  kind: string
+                  regex: '/'
+                  not:
+                    regex: '^[a-zA-Z]*["'']+(@|http|//)'
+              - not:
+                  has:
+                    nthChild: 2
+message: >-
+  Splitting or prefix-matching a path as text with a slash breaks on other
+  separators, trailing slashes and sibling names that share a prefix. Use
+  the path type's parts, parent, relative_to or is_relative_to.
+metadata:
+  lesson: no-hardcoded-path-separators
+ignores:
+  - "**/tests/**"

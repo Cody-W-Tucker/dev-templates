@@ -1,0 +1,57 @@
+id: no-mutated-module-state-python
+valid:
+  - |
+    ITEMS = []
+    ITEMS.append(1)
+  - |
+    def f():
+        items = []
+        items.append(1)
+  - |
+    ITEMS = []
+    def f(ITEMS):
+        ITEMS.append(1)
+  - |
+    ITEMS = []
+    def f():
+        ITEMS = []
+        ITEMS.append(1)
+  - |
+    ITEMS = []
+    def f():
+        return ITEMS[0]
+  - |
+    client = Client()
+    def f():
+        client.update(1)
+  - |
+    NAMES = {}
+    def f(self):
+        self.NAMES.update(x)
+  - |
+    ITEMS = []
+    def f(other):
+        other.append(ITEMS)
+invalid:
+  - |
+    REGISTRY = {}
+    def register(k, v):
+        REGISTRY[k] = v
+  - |
+    _seen = set()
+    def f(x):
+        _seen.add(x)
+  - |
+    items: list[int] = []
+    def f():
+        def g():
+            items.append(1)
+  - |
+    counts = collections.defaultdict(int)
+    def f(k):
+        counts[k] += 1
+  - |
+    CACHE = dict()
+    class A:
+        def f(self):
+            CACHE.clear()

@@ -1,0 +1,19 @@
+id: nextjs-pages-artifact-in-app-router-typescript
+language: typescript
+severity: error
+rule:
+  kind: program
+  has:
+    not:
+      kind: comment
+message: >-
+  _app, _document and _error are Pages Router files and the app/ tree
+  never runs them. Use app/layout for the shell and document, and error
+  and not-found files for failures.
+metadata:
+  lesson: nextjs-router-conventions
+files:
+  - 'app/**{_app,_document,_error}.{ts,tsx,js,jsx}'
+  - 'src/app/**{_app,_document,_error}.{ts,tsx,js,jsx}'
+  - 'apps/*/app/**{_app,_document,_error}.{ts,tsx,js,jsx}'
+  - 'packages/*/app/**{_app,_document,_error}.{ts,tsx,js,jsx}'

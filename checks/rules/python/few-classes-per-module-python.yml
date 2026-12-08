@@ -1,0 +1,39 @@
+id: few-classes-per-module-python
+language: python
+severity: error
+rule:
+  all:
+    - any:
+        - kind: class_definition
+        - kind: decorated_definition
+          has:
+            kind: class_definition
+    - nthChild:
+        position: 4
+        ofRule:
+          any:
+            - kind: class_definition
+            - kind: decorated_definition
+              has:
+                kind: class_definition
+    - inside:
+        kind: module
+message: >-
+  This module declares more than three classes, so it has no single
+  subject and everything that needs one class loads and couples to the
+  rest. Give each responsibility its own module and import from there.
+metadata:
+  lesson: focused-modules
+ignores:
+  - '**/tests/**'
+  - '**/test_*.py'
+  - '**/*_test.py'
+  - '**/conftest.py'
+  - '**/migrations/**'
+  - '**/*_pb2.py'
+  - '**/*_pb2_grpc.py'
+  - '**/vendor/**'
+  - '**/third_party/**'
+  - '**/vendored/**'
+  - '**/generated/**'
+  - '**/__generated__/**'

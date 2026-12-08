@@ -1,0 +1,44 @@
+id: react-derive-dont-sync-tsx
+valid:
+  - |
+    useEffect(() => {
+      setMounted(true);
+    }, []);
+  - |
+    useEffect(() => {
+      setTimeout(close, 100);
+    }, [open]);
+  - |
+    useEffect(() => setInterval(tick, 100), [tick]);
+  - |
+    useEffect(() => {
+      setName(user.name);
+      track(user);
+    }, [user]);
+  - |
+    useEffect(() => {
+      if (open) setQuery('');
+    }, [open]);
+  - |
+    useEffect(() => {
+      store.setValue(value);
+    }, [value]);
+  - |
+    useEffect(() => {}, [a]);
+invalid:
+  - |
+    useEffect(() => {
+      setFull(first + last);
+    }, [first, last]);
+  - |
+    useEffect(() => {
+      // reset
+      setPage(1);
+      setQuery('');
+    }, [filter]);
+  - |
+    React.useEffect(() => setCount(items.length), [items]);
+  - |
+    useEffect(function () {
+      setValue(props.value)
+    }, [props.value]);

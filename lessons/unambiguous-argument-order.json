@@ -1,0 +1,15 @@
+{
+  "id": "unambiguous-argument-order",
+  "status": "extracted",
+  "form": "check",
+  "when": "You are about to unpack a sequence after a keyword argument in a call.",
+  "notice": "The unpacked values bind to the first positional parameters, which can collide with the keyword or shift values without anyone noticing.",
+  "do": "Write positional and unpacked arguments first, keyword arguments after.",
+  "origin": "Came from the desloppify detectors star_after_keyword. desloppify flagged these in agent-written codebases, and the maintainer adopted them as proven on 2026-12-08, to be relaxed where they cause friction.",
+  "retire_when": "The language rejects the form.",
+  "signals": 1,
+  "reviewed": "2026-12-08",
+  "mechanism": [
+    "checks/rules/python/unambiguous-argument-order-python.yml"
+  ]
+}

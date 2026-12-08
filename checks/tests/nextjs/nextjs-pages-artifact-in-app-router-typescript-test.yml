@@ -1,0 +1,15 @@
+id: nextjs-pages-artifact-in-app-router-typescript
+valid:
+  - |
+
+  - |
+    // moved to layout
+  - |
+    /* empty */
+invalid:
+  - |
+    export default function App() {}
+  - |
+    import x from 'y'
+  - |
+    const a = 1

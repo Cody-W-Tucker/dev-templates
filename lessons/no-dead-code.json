@@ -1,0 +1,29 @@
+{
+  "id": "no-dead-code",
+  "status": "extracted",
+  "form": "check",
+  "when": "You are about to leave an empty function, branch or effect, a result that never differs, or a statement that only silences an unused name.",
+  "notice": "The names and call sites promise behaviour that is not there, so later work is built on it.",
+  "do": "Delete it together with its callers, or write the behaviour it promises.",
+  "origin": "Ported from the desloppify detectors dead_function, noop_function, constant_return, empty_if_chain, dead_useeffect, stub_function and voided_symbol, which flagged these patterns in agent-written codebases. The maintainer adopted them as proven on 2026-12-08, to be relaxed where they cause friction.",
+  "retire_when": "Agents working without the check stop producing the pattern, or the check mostly fires on code that is right as written.",
+  "signals": 7,
+  "reviewed": "2026-12-08",
+  "mechanism": [
+    "checks/rules/javascript/no-dead-effect-javascript.yml",
+    "checks/rules/javascript/no-empty-if-chain-javascript.yml",
+    "checks/rules/javascript/no-stub-function-javascript.yml",
+    "checks/rules/javascript/no-voided-symbol-javascript.yml",
+    "checks/rules/python/no-constant-return-python.yml",
+    "checks/rules/python/no-dead-function-python.yml",
+    "checks/rules/python/no-noop-function-python.yml",
+    "checks/rules/tsx/no-dead-effect-tsx.yml",
+    "checks/rules/tsx/no-empty-if-chain-tsx.yml",
+    "checks/rules/tsx/no-stub-function-tsx.yml",
+    "checks/rules/tsx/no-voided-symbol-tsx.yml",
+    "checks/rules/typescript/no-dead-effect-typescript.yml",
+    "checks/rules/typescript/no-empty-if-chain-typescript.yml",
+    "checks/rules/typescript/no-stub-function-typescript.yml",
+    "checks/rules/typescript/no-voided-symbol-typescript.yml"
+  ]
+}

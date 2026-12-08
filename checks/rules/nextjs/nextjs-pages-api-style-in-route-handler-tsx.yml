@@ -1,0 +1,29 @@
+id: nextjs-pages-api-style-in-route-handler-tsx
+language: tsx
+severity: error
+rule:
+  any:
+    - kind: export_statement
+      regex: '^export\s+default\b'
+    - kind: export_specifier
+      has:
+        field: alias
+        regex: '^default$'
+    - kind: call_expression
+      has:
+        field: function
+        regex: '^(res\.status)$'
+    - kind: type_identifier
+      regex: '^NextApi(Request|Response)$'
+message: >-
+  An app/ route handler exports one function per HTTP method that takes a
+  Request and returns a Response; there is no default export and no res
+  object. Export GET, POST and so on, and return Response.json or
+  NextResponse with a status.
+metadata:
+  lesson: nextjs-router-conventions
+files:
+  - 'app/**/route.{ts,tsx,js,jsx,mjs,cjs,mts,cts}'
+  - 'src/app/**/route.{ts,tsx,js,jsx,mjs,cjs,mts,cts}'
+  - 'apps/*/app/**/route.{ts,tsx,js,jsx,mjs,cjs,mts,cts}'
+  - 'packages/*/app/**/route.{ts,tsx,js,jsx,mjs,cjs,mts,cts}'

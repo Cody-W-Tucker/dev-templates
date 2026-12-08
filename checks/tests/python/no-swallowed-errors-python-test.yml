@@ -1,0 +1,95 @@
+id: no-swallowed-errors-python
+valid:
+  - |
+    try:
+        run()
+    except ValueError as e:
+        raise Wrapped() from e
+  - |
+    try:
+        run()
+    except ValueError:
+        logger.warning("bad")
+        return None
+  - |
+    try:
+        run()
+    except ValueError:
+        ...
+  - |
+    try:
+        run()
+    except ValueError:
+        count += 1
+  - |
+    for item in items:
+        try:
+            run(item)
+        except ValueError:
+            logger.warning(item)
+            continue
+  - |
+    try:
+        run()
+    except ValueError:
+        report(error)
+  - |
+    try:
+        run()
+    except ValueError:
+        print("bad")
+        sys.exit(1)
+  - |
+    for item in items:
+        try:
+            handle(item)
+        except OSError as error:
+            logger.warning("skipped %s: %s", item, error)
+invalid:
+  - |
+    for item in items:
+        try:
+            handle(item)
+        except OSError:
+            continue
+  - |
+    def once():
+        try:
+            handle()
+        except OSError as error:
+            logger.warning("failed: %s", error)
+  - |
+    try:
+        run()
+    except ValueError:
+        pass
+  - |
+    for item in items:
+        try:
+            run(item)
+        except ValueError:
+            continue
+  - |
+    try:
+        run()
+    except Exception as e:
+        logger.exception(e)
+  - |
+    try:
+        run()
+    except OSError:
+        # best effort
+        pass
+  - |
+    try:
+        run()
+    except OSError as e:
+        print(
+            f"failed: {e}"
+        )
+        logging.error(e)
+  - |
+    try:
+        run()
+    except* OSError:
+        self.logger.debug('x')

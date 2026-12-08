@@ -1,0 +1,21 @@
+id: identity-comparison-python
+language: python
+severity: error
+rule:
+  kind: comparison_operator
+  all:
+    - has:
+        field: operators
+        regex: '^(==|!=)$'
+    - has:
+        any:
+          - kind: none
+          - kind: 'true'
+          - kind: 'false'
+message: >-
+  Comparing with == or != to None, True or False asks the object's own
+  equality, which a class can redefine, and it accepts values such as 1
+  for True. Use is or is not for None, test truth directly for booleans,
+  and use the query builder's own null and boolean tests inside a query.
+metadata:
+  lesson: identity-comparison

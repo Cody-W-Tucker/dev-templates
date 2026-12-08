@@ -1,0 +1,39 @@
+id: no-magic-numbers-python
+language: python
+severity: error
+ignores:
+  - '**/tests/**'
+rule:
+  any:
+    - kind: integer
+    - kind: float
+  regex: '^([0-9]_?){4}'
+  inside:
+    any:
+      - kind: binary_operator
+        regex: '[-+*/]'
+        not:
+          has:
+            field: operator
+            regex: ^(//|%|\*\*|@|\||&|\^|<<|>>)$
+      - kind: comparison_operator
+        has:
+          field: operators
+          regex: ^(==|!=|>|>=|<|<=)$
+  not:
+    inside:
+      kind: assignment
+      has:
+        field: left
+        regex: '^_*[A-Z][A-Z0-9_]*$'
+      stopBy:
+        any:
+          - kind: function_definition
+          - kind: assignment
+message: >-
+  A bare number in a comparison or calculation does not say what it limits
+  or what unit it is in, and the same value gets retyped elsewhere and
+  drifts. Give it a name that states meaning and unit, as a constant or a
+  setting, and use the name here.
+metadata:
+  lesson: no-magic-values

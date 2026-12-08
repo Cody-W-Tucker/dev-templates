@@ -1,0 +1,17 @@
+id: nextjs-client-layout-tsx
+valid:
+  - |
+    export default function Layout({ children }) { return children }
+  - |
+    import './globals.css'
+  - |
+    'use server'
+invalid:
+  - |
+    'use client'
+    export default function Layout({ children }) { return children }
+  - |
+    "use client";
+  - |
+    // c
+    'use client'

@@ -1,0 +1,36 @@
+id: nextjs-navigation-hook-without-use-client-tsx
+language: tsx
+severity: error
+rule:
+  all:
+    - kind: call_expression
+      has:
+        field: function
+        regex: '^((React\.)?(useRouter|usePathname|useSearchParams|useParams|useSelectedLayoutSegments|useSelectedLayoutSegment))$'
+    - not:
+        inside:
+          kind: program
+          stopBy: end
+          has:
+            kind: expression_statement
+            has:
+              kind: string
+              regex: '^[''"]use client[''"]$'
+            stopBy: end
+message: >-
+  Navigation hooks read the browser's router and fail in a Server
+  Component. On the server read the params and searchParams props; if the
+  component needs the hook, move it into a component file that starts with
+  'use client'.
+metadata:
+  lesson: nextjs-client-server-boundary
+files:
+  - 'app/**'
+  - 'src/app/**'
+  - 'apps/*/app/**'
+  - 'packages/*/app/**'
+ignores:
+  - 'app/**/route.{ts,tsx,js,jsx,mjs,cjs,mts,cts}'
+  - 'src/app/**/route.{ts,tsx,js,jsx,mjs,cjs,mts,cts}'
+  - 'apps/*/app/**/route.{ts,tsx,js,jsx,mjs,cjs,mts,cts}'
+  - 'packages/*/app/**/route.{ts,tsx,js,jsx,mjs,cjs,mts,cts}'

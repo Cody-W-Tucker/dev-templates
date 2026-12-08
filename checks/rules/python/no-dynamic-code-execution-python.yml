@@ -1,0 +1,23 @@
+id: no-dynamic-code-execution-python
+language: python
+severity: error
+rule:
+  kind: 'call'
+  has:
+    field: 'function'
+    kind: 'identifier'
+    regex: '^(eval|exec)$'
+message: >-
+  Running text as code gives whoever can influence that text the full
+  rights of this program, and nothing can check, type or search code that
+  only exists at runtime. Call a function directly, pick behaviour from a
+  map of named functions, and parse data with a data parser such as JSON
+  or literal_eval.
+metadata:
+  lesson: no-dynamic-code-execution
+ignores:
+  - '**/tests/**'
+  - '**/test/**'
+  - '**/test_*.py'
+  - '**/*_test.py'
+  - '**/conftest.py'

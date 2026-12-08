@@ -1,0 +1,19 @@
+id: no-nested-ternaries-typescript
+valid:
+  - |
+    const a = b ? c : d;
+  - |
+    const a = b?.c ?? d?.e;
+  - |
+    const a = b ? c.map((x) => (x ? 1 : 2)) : [];
+  - |
+    const a = [b ? 1 : 2, c ? 3 : 4];
+invalid:
+  - |
+    const a = b ? c : d ? e : f;
+  - |
+    const a = b ? (c ? d : e) : f;
+  - |
+    const a = b
+      ? g(c ? 1 : 2)
+      : 3;

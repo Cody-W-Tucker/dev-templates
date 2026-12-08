@@ -1,0 +1,24 @@
+id: no-non-null-assertion-typescript
+language: typescript
+severity: error
+ignores:
+  - '**/*.d.ts'
+rule:
+  kind: non_null_expression
+  any:
+    - inside:
+        kind: member_expression
+        field: object
+    - inside:
+        kind: subscript_expression
+        field: object
+    - inside:
+        kind: call_expression
+        field: function
+message: >-
+  The `!` asserts a value exists without checking, so when it is missing
+  the failure is a crash on this line with no explanation. Make the type
+  say it: check and handle the missing case, return or throw early with a
+  reason, or fix the source type so it cannot be absent.
+metadata:
+  lesson: no-type-escape-hatches

@@ -1,0 +1,96 @@
+id: no-cached-global-reads-python
+language: python
+severity: error
+rule:
+  kind: identifier
+  pattern: $N
+  all:
+    - not:
+        inside:
+          kind: attribute
+          field: attribute
+    - not:
+        inside:
+          kind: keyword_argument
+          field: name
+    - not:
+        regex: '^_?[A-Z][A-Z0-9_]+$'
+    - inside:
+        stopBy: end
+        kind: block
+        inside:
+          kind: function_definition
+          inside:
+            kind: decorated_definition
+            has:
+              kind: decorator
+              regex: '^@(functools\.)?(lru_cache|cache)\b'
+    - inside:
+        stopBy: end
+        kind: module
+        has:
+          kind: expression_statement
+          has:
+            kind: assignment
+            all:
+              - has:
+                  field: left
+                  pattern: $N
+              - has:
+                  field: right
+                  any:
+                    - kind: list
+                    - kind: dictionary
+                    - kind: set
+                    - kind: list_comprehension
+                    - kind: dictionary_comprehension
+                    - kind: set_comprehension
+                    - kind: call
+                      has:
+                        field: function
+                        regex: '^(collections\.)?(list|dict|set|deque|defaultdict|Counter|OrderedDict)$'
+    - not:
+        inside:
+          stopBy: end
+          kind: function_definition
+          has:
+            field: parameters
+            has:
+              any:
+                - kind: identifier
+                  pattern: $N
+                - kind: default_parameter
+                  has:
+                    field: name
+                    pattern: $N
+                - kind: typed_default_parameter
+                  has:
+                    field: name
+                    pattern: $N
+                - kind: typed_parameter
+                  has:
+                    kind: identifier
+                    pattern: $N
+    - not:
+        inside:
+          stopBy: end
+          kind: function_definition
+          has:
+            field: body
+            has:
+              stopBy:
+                kind: function_definition
+              kind: assignment
+              has:
+                field: left
+                kind: identifier
+                pattern: $N
+message: >-
+  A cached function that reads a mutable module variable keeps returning
+  the answer from the first time it ran, after the variable has changed.
+  Pass the value in as a hashable argument so it is part of the cache key,
+  or make the data immutable.
+metadata:
+  lesson: no-shared-mutable-state
+ignores:
+  - "**/tests/**"

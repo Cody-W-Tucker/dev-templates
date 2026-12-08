@@ -1,0 +1,20 @@
+{
+  "id": "no-disabled-tls-verification",
+  "status": "extracted",
+  "form": "check",
+  "when": "You are about to switch off certificate verification because a connection failed with a certificate error.",
+  "notice": "The error goes away and so does the proof of who is on the other end. The switch is rarely removed, and it travels to production with the rest of the code.",
+  "do": "Fix the trust: configure the certificate authority, use the host name on the certificate, or issue a proper certificate. Leave verification on.",
+  "origin": "desloppify flagged security::weak_crypto_tls in agent-written codebases. The Go and curl forms are new with these rules. The maintainer adopted them as proven on 2026-12-08, to be relaxed where they cause friction.",
+  "retire_when": "Agents in projects without the check stop writing this pattern, so reviews and scans no longer find it.",
+  "signals": 1,
+  "reviewed": "2026-12-08",
+  "mechanism": [
+    "checks/rules/bash/no-disabled-tls-verification-bash.yml",
+    "checks/rules/go/no-disabled-tls-verification-go.yml",
+    "checks/rules/javascript/no-disabled-tls-verification-javascript.yml",
+    "checks/rules/python/no-disabled-tls-verification-python.yml",
+    "checks/rules/tsx/no-disabled-tls-verification-tsx.yml",
+    "checks/rules/typescript/no-disabled-tls-verification-typescript.yml"
+  ]
+}

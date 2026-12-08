@@ -1,0 +1,16 @@
+id: no-debug-tags-python
+language: python
+severity: error
+ignores:
+  - '**/tests/**'
+rule:
+  kind: string
+  regex: '^[a-zA-Z]{0,2}("{1,3}|''{1,3})\[[A-Z][A-Z0-9_]{2,}\]\s'
+message: >-
+  A bracketed tag in a message is the mark of a print added while chasing
+  a bug, and it stays to bury real output. Delete it once the bug is
+  understood. A message the program must keep goes through its logger,
+  with the source and level as the logger's own fields rather than text in
+  the string.
+metadata:
+  lesson: no-debug-leftovers

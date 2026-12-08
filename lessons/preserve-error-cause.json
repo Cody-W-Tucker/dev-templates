@@ -1,0 +1,15 @@
+{
+  "id": "preserve-error-cause",
+  "status": "extracted",
+  "form": "check",
+  "when": "You are about to raise a new exception inside an except block.",
+  "notice": "Without a named cause the original reads as an unrelated second failure and callers cannot reach it.",
+  "do": "Chain the new exception from the caught one, or from None when hiding it is deliberate.",
+  "origin": "Ported from the desloppify detectors raise_without_from, which flagged these patterns in agent-written codebases. The maintainer adopted them as proven on 2026-12-08, to be relaxed where they cause friction.",
+  "retire_when": "Agents working without the check stop producing the pattern, or the check mostly fires on code that is right as written.",
+  "signals": 1,
+  "reviewed": "2026-12-08",
+  "mechanism": [
+    "checks/rules/python/preserve-error-cause-python.yml"
+  ]
+}

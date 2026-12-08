@@ -1,0 +1,23 @@
+id: imports-at-top-level-python
+language: python
+severity: error
+rule:
+  any:
+    - kind: import_statement
+    - kind: import_from_statement
+      not:
+        has:
+          field: module_name
+          regex: '^(typing|typing_extensions|__future__)$'
+  inside:
+    stopBy: end
+    kind: function_definition
+message: >-
+  An import inside a function hides what the module depends on, fails only
+  when that path runs, and usually papers over an import cycle. Move it to
+  the top of the module; if that creates a cycle, move the shared code to
+  a module both can import.
+metadata:
+  lesson: imports-at-top-level
+ignores:
+  - "**/tests/**"

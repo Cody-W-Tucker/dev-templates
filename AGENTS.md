@@ -9,6 +9,7 @@ If you are unsure whether a change fits, read it.
 A mechanism learned in one project is built and proven in that project first; the playbook takes only the part another project can use unchanged, never code that reads one project's layout or one framework's internals, and its examples use neutral names such as `example`, never one project's services or hosts.
 
 - `checks/rules/<language>/` holds the one copy of each starter check as an ast-grep rule, with its tests in `checks/tests/<language>/`; `metadata.lesson` names its lesson.
+  A framework's rules sit in their own directory, such as `checks/rules/nextjs/`, and reach only projects that name it: `playbook-rules init <languages> nextjs` or `playbook-rules add nextjs`.
 - A template's dev shell seeds rules and tests once with `playbook-rules init <languages>`, which does nothing once `checks/sgconfig.yml` exists; an existing project brings rules in with `playbook-rules add`. Commit `checks/sgconfig.yml` to keep lint and LSP local even if the project deletes every rule. `metadata.playbook` records each copy's upstream hash, not ownership.
 - `playbook-lint` runs the local tests, and a rule's snapshots when `checks/tests/__snapshots__` holds them, requires a `metadata.disabled` reason for `severity: off`, refuses `ast-grep-ignore` in any file a rule checks, and applies rule fixes with `--fix`.
 - `playbook-rules` compares the copies with the locked playbook (`status`, `diff`), brings rules in (`add`, `take`), records a reconciled copy (`keep`), and offers only what changed upstream across an update (`export`, then `update --since`).
@@ -167,7 +168,7 @@ All template `flake.nix` files should follow this structure:
 
 ### Comment Style
 
-Code carries no comments; `playbook-lint` reports any it finds in Nix, shell, TypeScript and JavaScript files.
+Code carries no comments; `playbook-lint` reports any it finds in Nix, shell, Python, Go, Elixir, TypeScript and JavaScript files.
 A reason the repo must keep goes in `STRATEGY.md` or the commit message.
 
 ### Error Handling

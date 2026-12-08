@@ -1,0 +1,80 @@
+id: no-insecure-randomness-go
+language: go
+severity: error
+rule:
+  all:
+    - all:
+        - kind: 'call_expression'
+          has:
+            field: 'function'
+            regex: '^rand\.\w+$'
+        - inside:
+            kind: 'source_file'
+            stopBy: 'end'
+            has:
+              stopBy: 'end'
+              kind: 'import_spec'
+              has:
+                field: 'path'
+                regex: '^.math/rand(/v2)?.$'
+    - any:
+        - inside:
+            stopBy:
+              kind: 'block'
+            any:
+              - kind: 'short_var_declaration'
+                has:
+                  field: 'left'
+                  regex: '(?i:token|nonce|session|salt|secret|password|csrf)|(?i:key)($|[^bfw])|(?i:auth)($|[^o]|o($|[^r]))|(^|_)(?i:otp)|Otp|OTP'
+              - kind: 'assignment_statement'
+                has:
+                  field: 'left'
+                  regex: '(?i:token|nonce|session|salt|secret|password|csrf)|(?i:key)($|[^bfw])|(?i:auth)($|[^o]|o($|[^r]))|(^|_)(?i:otp)|Otp|OTP'
+              - kind: 'var_spec'
+                has:
+                  field: 'name'
+                  regex: '(?i:token|nonce|session|salt|secret|password|csrf)|(?i:key)($|[^bfw])|(?i:auth)($|[^o]|o($|[^r]))|(^|_)(?i:otp)|Otp|OTP'
+              - kind: 'keyed_element'
+                has:
+                  nthChild: 1
+                  all:
+                    - regex: '(?i:token|nonce|session|salt|secret|password|csrf)|(?i:key)($|[^bfw])|(?i:auth)($|[^o]|o($|[^r]))|(^|_)(?i:otp)|Otp|OTP'
+                    - not:
+                        regex: '^[\"'']?keys?[\"'']?$'
+        - inside:
+            kind: 'return_statement'
+            stopBy: 'end'
+            inside:
+              stopBy: 'end'
+              any:
+                - kind: 'function_declaration'
+                  has:
+                    field: 'name'
+                    regex: '(?i:token|nonce|session|salt|secret|password|csrf)|(?i:key)($|[^bfw])|(?i:auth)($|[^o]|o($|[^r]))|(^|_)(?i:otp)|Otp|OTP'
+                - kind: 'method_declaration'
+                  has:
+                    field: 'name'
+                    regex: '(?i:token|nonce|session|salt|secret|password|csrf)|(?i:key)($|[^bfw])|(?i:auth)($|[^o]|o($|[^r]))|(^|_)(?i:otp)|Otp|OTP'
+message: >-
+  This generator is predictable: someone who sees a few outputs, or knows
+  roughly when it was seeded, can compute the others, and here the value
+  guards access. Use the cryptographic generator of the language or
+  platform instead, such as secrets in Python, crypto.randomUUID or
+  crypto.getRandomValues in JavaScript, and crypto/rand in Go.
+metadata:
+  lesson: no-insecure-randomness
+ignores:
+  - '**/tests/**'
+  - '**/test/**'
+  - '**/fixtures/**'
+  - '**/vendor/**'
+  - '**/third_party/**'
+  - '**/vendored/**'
+  - '**/generated/**'
+  - '**/__generated__/**'
+  - '**/*_test.go'
+  - '**/*.pb.go'
+  - '**/*_gen.go'
+  - '**/*.generated.*'
+  - '**/*_string.go'
+  - '**/*_enumer.go'

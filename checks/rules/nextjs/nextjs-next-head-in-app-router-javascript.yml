@@ -1,0 +1,32 @@
+id: nextjs-next-head-in-app-router-javascript
+language: javascript
+severity: error
+rule:
+  all:
+    - kind: string
+      regex: '^[''"](next/head)[''"]$'
+    - any:
+        - inside:
+            kind: import_statement
+            field: source
+        - inside:
+            kind: export_statement
+            field: source
+        - inside:
+            kind: arguments
+            inside:
+              kind: call_expression
+              has:
+                field: function
+                regex: '^(require|import)$'
+message: >-
+  next/head does nothing in the App Router, so titles and meta tags
+  written with it never reach the page. Export metadata or
+  generateMetadata from the page or layout.
+metadata:
+  lesson: nextjs-router-conventions
+files:
+  - 'app/**'
+  - 'src/app/**'
+  - 'apps/*/app/**'
+  - 'packages/*/app/**'

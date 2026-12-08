@@ -1,0 +1,40 @@
+id: nextjs-node-builtin-in-edge-route-javascript
+language: javascript
+severity: error
+rule:
+  all:
+    - all:
+        - kind: string
+          regex: '^[''"]((node:)?(assert|buffer|child_process|cluster|crypto|dgram|dns|events|fs|http|https|module|net|os|path|perf_hooks|process|stream|timers|tls|tty|url|util|vm|worker_threads|zlib)(/[^''"]*)?)[''"]$'
+        - any:
+            - inside:
+                kind: import_statement
+                field: source
+            - inside:
+                kind: export_statement
+                field: source
+            - inside:
+                kind: arguments
+                inside:
+                  kind: call_expression
+                  has:
+                    field: function
+                    regex: '^(require|import)$'
+    - inside:
+        kind: program
+        stopBy: end
+        has:
+          kind: export_statement
+          regex: '^export\s+const\s+runtime(\s*:[^=]+)?\s*=\s*[''\"]edge[''\"]'
+message: >-
+  This code runs on the edge runtime, which has no Node built-in modules,
+  so the import fails at build or on the first request. Use Web APIs
+  (fetch, Web Crypto, URL), or move the work into a route that runs on the
+  Node runtime.
+metadata:
+  lesson: nextjs-router-conventions
+files:
+  - 'app/**/route.{ts,tsx,js,jsx,mjs,cjs,mts,cts}'
+  - 'src/app/**/route.{ts,tsx,js,jsx,mjs,cjs,mts,cts}'
+  - 'apps/*/app/**/route.{ts,tsx,js,jsx,mjs,cjs,mts,cts}'
+  - 'packages/*/app/**/route.{ts,tsx,js,jsx,mjs,cjs,mts,cts}'

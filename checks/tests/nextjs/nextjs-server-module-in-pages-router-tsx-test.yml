@@ -1,0 +1,19 @@
+id: nextjs-server-module-in-pages-router-tsx
+valid:
+  - |
+    import Link from 'next/link'
+  - |
+    import x from 'next/server-utils'
+  - |
+    import fs from 'fs'
+  - |
+    import type { NextRequest } from 'next/server'
+invalid:
+  - |
+    import { cookies } from 'next/headers'
+  - |
+    import 'server-only'
+  - |
+    import { revalidatePath } from 'next/cache'
+  - |
+    const { NextResponse } = require('next/server')

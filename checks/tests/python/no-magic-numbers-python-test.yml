@@ -1,0 +1,36 @@
+id: no-magic-numbers-python
+valid:
+  - |
+    TIMEOUT_MS = 5000
+  - |
+    MAX_BYTES = 10 * 1024 * 1024
+  - |
+    SECONDS: int = 60 * 1440
+  - |
+    timeout = 5000
+  - |
+    wait(timeout=3600)
+  - |
+    wait(3600)
+  - |
+    if x > 100: pass
+  - |
+    flags = x & 0xFFFF
+  - |
+    x = y // 1000
+  - |
+    ok = code in (1000, 2000)
+invalid:
+  - |
+    if size > 5000: pass
+  - |
+    if 3600 < age: pass
+  - |
+    ms = seconds * 1000
+  - |
+    def f(n):
+        return n / 1024.0
+  - |
+    if port == 8080: pass
+  - |
+    total = base + 10_000

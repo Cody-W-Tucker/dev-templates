@@ -1,0 +1,67 @@
+id: preserve-error-cause-python
+valid:
+  - |
+    try:
+        run()
+    except KeyError as e:
+        raise Missing(name) from e
+  - |
+    try:
+        run()
+    except KeyError:
+        raise Missing(name) from None
+  - |
+    try:
+        run()
+    except KeyError:
+        raise
+  - |
+    try:
+        run()
+    except KeyError as e:
+        raise e
+  - |
+    try:
+        run()
+    except KeyError as e:
+        raise e.with_traceback(tb)
+  - |
+    try:
+        run()
+    except KeyError:
+        def fail():
+            raise Missing()
+        register(fail)
+  - |
+    if bad:
+        raise Missing("x")
+invalid:
+  - |
+    try:
+        run()
+    except KeyError:
+        raise Missing("x")
+  - |
+    try:
+        run()
+    except KeyError as e:
+        if strict:
+            raise errors.Missing(str(e))
+  - |
+    try:
+        run()
+    except KeyError:
+        raise StopIteration
+  - |
+    try:
+        run()
+    except KeyError:
+        raise errors.NotFound
+  - |
+    try:
+        run()
+    except KeyError:
+        for item in items:
+            raise Missing(
+                item,
+            )

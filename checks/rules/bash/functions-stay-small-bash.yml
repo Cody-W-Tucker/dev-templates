@@ -1,0 +1,20 @@
+id: functions-stay-small-bash
+language: bash
+severity: error
+rule:
+  kind: function_definition
+  regex: '\A(?:[^\n]*\n){150}'
+message: >-
+  This function runs past 150 lines. Nobody can hold its state in their
+  head, no part of it can be checked alone, and each fix adds another
+  branch to it. Extract the steps it goes through into named functions
+  with explicit inputs and results, so this one reads as the sequence of
+  those steps.
+metadata:
+  lesson: functions-stay-small
+ignores:
+  - '**/vendor/**'
+  - '**/third_party/**'
+  - '**/vendored/**'
+  - '**/generated/**'
+  - '**/__generated__/**'
