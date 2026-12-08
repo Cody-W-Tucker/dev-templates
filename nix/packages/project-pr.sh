@@ -43,7 +43,7 @@ project_start() {
 }
 
 project_ship() {
-  local intent root primary changes branch pushed
+  local intent root primary changes branch status
   if [ "${1-}" = --intent-file ]; then
     [ "$#" -eq 2 ] || project_error "$(project_usage ship)"
     [ -f "$2" ] && [ -r "$2" ] || project_error "No readable intent file at $2."
@@ -65,17 +65,34 @@ project_ship() {
   changes=$(git status --porcelain)
   [ -z "$changes" ] || project_error "Commit your work before submitting it."
   command -v no-mistakes >/dev/null || project_error "Install and initialize No Mistakes first."
-  pushed=$(git ls-remote origin "refs/heads/$branch" 2>/dev/null | cut -f1) || pushed=""
-  if [ -n "$pushed" ] && ! git merge-base --is-ancestor "$pushed" HEAD 2>/dev/null; then
-    project_error "origin's $branch has commits this branch lacks, such as ones No Mistakes pushed. Run no-mistakes axi sync, then ship again."
-  fi
   cd "$root"
+  project_catch_up "$branch"
   if [ "${intent[0]}" = --intent-file ]; then
     printf 'Submitting to No Mistakes with the intent in %s\n' "${intent[1]}" >&2
   else
     printf 'Submitting to No Mistakes with intent: %s\n' "${intent[1]}" >&2
   fi
-  exec no-mistakes axi run "${intent[@]}"
+  status=0
+  no-mistakes axi run "${intent[@]}" || status=$?
+  no-mistakes axi sync >/dev/null 2>&1 || true
+  return "$status"
+}
+
+project_catch_up() {
+  local branch=$1 pushed
+  pushed=$(git ls-remote origin "refs/heads/$branch" 2>/dev/null | cut -f1) || return 0
+  [ -n "$pushed" ] || return 0
+  git merge-base --is-ancestor "$pushed" HEAD 2>/dev/null && return 0
+  no-mistakes axi sync >/dev/null 2>&1 || true
+  git merge-base --is-ancestor "$pushed" HEAD 2>/dev/null && return 0
+  git fetch -q origin "refs/heads/$branch" ||
+    project_error "Could not fetch origin's $branch to bring in the commits No Mistakes pushed."
+  if git rebase -q "$pushed" >/dev/null 2>&1; then
+    printf 'Brought in the commits on origin'\''s %s and put yours on top of them.\n' "$branch" >&2
+    return 0
+  fi
+  git rebase --abort
+  project_error "Your commits conflict with ones on origin's $branch, such as No Mistakes' own fixes, so nothing was submitted and your branch is unchanged. Run git rebase $pushed, resolve the conflicts, then ship again."
 }
 
 project_repo() {
@@ -171,7 +188,7 @@ project_status() {
     else
       missing=$(git log --format='  %h %s' "$tip..$sha")
       if [ -n "$missing" ]; then
-        printf 'On the PR but not in the local %s; read them, and run no-mistakes axi sync before committing more:\n%s\n' "$ref" "$missing"
+        printf 'On the PR but not in the local %s; read them before merging. project ship brings them in under any new commits:\n%s\n' "$ref" "$missing"
       fi
       missing=$(git log --format='  %h %s' "$sha..$tip")
       if [ -n "$missing" ]; then

@@ -6,7 +6,7 @@ export GIT_AUTHOR_NAME=Test GIT_AUTHOR_EMAIL=test@example.org
 export GIT_COMMITTER_NAME=Test GIT_COMMITTER_EMAIL=test@example.org
 export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
 export PROJECT_TEST_LOG="$temp/api.log"
-export PROJECT_TEST_RUN="$temp/run.log"
+export PROJECT_TEST_RUN="$temp/run.log" PROJECT_TEST_SYNC="$temp/sync.log"
 export PROJECT_TEST_RULE="$temp/rule.json"
 export PROJECT_TEST_SETTINGS="$temp/settings.json"
 printf '{"allow_squash_merge":true,"delete_branch_on_merge":false}\n' >"$PROJECT_TEST_SETTINGS"
@@ -15,6 +15,7 @@ cli=$1
 mkdir "$temp/bin"
 {
   printf '#!%s\n' "$BASH"
+  printf '%s\n' 'if [ "$2" = sync ]; then echo sync >>"$PROJECT_TEST_SYNC"; exit 1; fi'
   printf '%s\n' 'printf "%s\n" "$@" >"$PROJECT_TEST_RUN"'
 } >"$temp/bin/no-mistakes"
 chmod +x "$temp/bin/no-mistakes"
@@ -61,7 +62,9 @@ git add untracked
 git commit -qm feature
 git remote set-url origin git@github.com:owner/demo.git
 export PROJECT_TEST_HEAD
-git commit -q --allow-empty -m "no-mistakes(document): pushed by the pipeline"
+printf 'pipeline\n' >doc.txt
+git add doc.txt
+git commit -qm "no-mistakes(document): pushed by the pipeline"
 PROJECT_TEST_HEAD=$(git rev-parse HEAD)
 git reset -q --hard HEAD~1
 for command in start ship status finish pr-workflow update-workflow docs-workflow protect; do
@@ -102,9 +105,32 @@ printf 'axi\nrun\n--intent-file\n%s\n' "$temp/intent/intent.txt" >"$temp/expecte
 cmp "$temp/expected" "$PROJECT_TEST_RUN"
 rm "$PROJECT_TEST_RUN"
 git push -q origin "$PROJECT_TEST_HEAD:refs/heads/feat/test" "$PROJECT_TEST_HEAD:refs/pull/9/head"
+feature=$(git rev-parse HEAD)
+project ship "Ship the thing"
+test "$(git rev-parse HEAD)" = "$PROJECT_TEST_HEAD"
+grep -q '^run$' "$PROJECT_TEST_RUN"
+grep -q sync "$PROJECT_TEST_SYNC"
+rm "$PROJECT_TEST_RUN"
+git reset -q --hard "$feature"
+touch follow-up
+git add follow-up
+git commit -qm follow-up
+project ship "Ship the thing" 2>"$temp/ship.err"
+grep -q "put yours on top" "$temp/ship.err"
+test "$(git rev-parse HEAD~1)" = "$PROJECT_TEST_HEAD"
+test "$(git log -1 --format=%s)" = follow-up
+rm "$PROJECT_TEST_RUN"
+git reset -q --hard "$feature"
+printf 'local\n' >doc.txt
+git add doc.txt
+git commit -qm conflicting
+conflicting=$(git rev-parse HEAD)
 refuse project ship "Ship the thing" 2>"$temp/ship.err"
-grep -q "Run no-mistakes axi sync" "$temp/ship.err"
+grep -q "conflict with ones on origin's feat/test" "$temp/ship.err"
+test "$(git rev-parse HEAD)" = "$conflicting"
+test -z "$(git status --porcelain)"
 test ! -e "$PROJECT_TEST_RUN"
+git reset -q --hard "$feature"
 
 gh() {
   local payload
