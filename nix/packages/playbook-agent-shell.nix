@@ -44,6 +44,7 @@ in
 pkgs.runCommandLocal "playbook-agent-shell"
   {
     meta.mainProgram = "bash";
+    meta.license = pkgs.lib.licenses.mpl20;
   }
   ''
     mkdir -p $out/bin
