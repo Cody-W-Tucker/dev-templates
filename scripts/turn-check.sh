@@ -57,6 +57,11 @@ warnings() {
 }
 
 evaluate() {
+  local err
+  if [ -n "${PLAYBOOK_IETS-}" ] && err=$("$PLAYBOOK_IETS" eval --no-tracing-cache --raw "$1#$2" 2>&1 >/dev/null); then
+    [ -z "$err" ] || printf '%s\n' "$err" >&2
+    return 0
+  fi
   nix eval --option warn-dirty false --raw "$1#$2" >/dev/null
 }
 
