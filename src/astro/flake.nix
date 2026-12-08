@@ -118,6 +118,7 @@
               inputs.playbook.packages.${system}.playbook-lint
               inputs.playbook.packages.${system}.playbook-lsp
               inputs.playbook.packages.${system}.playbook-roots
+              inputs.playbook.packages.${system}.project
             ];
 
             shellHook = ''
