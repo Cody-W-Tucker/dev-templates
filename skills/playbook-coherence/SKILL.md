@@ -69,4 +69,4 @@ Do not build a solver or a controlled vocabulary for the rules: tried on the pla
 ## Prove it
 
 Every confirmed fault quotes exact words at sites that open to them, and names its second confirmation.
-After the change, rerun the reference and antecedent passes over the corpus; the faults it fixed no longer appear.
+After the change, rerun every pass that confirmed a fixed fault over the corpus; the faults it fixed no longer appear.
