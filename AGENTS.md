@@ -34,6 +34,7 @@ A mechanism learned in one project is built and proven in that project first; th
 - `playbook-comments` inventories every comment into a ledger, with the project's own rules loaded the same way, and verifies each comment has an outcome, and each moved one a `where` that resolves and the `kept` words that `show` prints.
 - A change every project must act on ships a dated note in `updates/`, which `playbook-update` applies.
 - `skills/` holds the loop skills: `playbook-evaluate`, `playbook-extract`, `playbook-bootstrap` and `playbook-verify`.
+  `playbook-coherence` reads a project's rules together, the playbook's included, and finds the ones that cannot all hold, point nowhere, state facts the project no longer has, or serve no clause of the vision.
   `playbook-bootstrap` wires, fits and clears comments by the guides in its `references`, and `playbook-update` moves a project to a newer version; `playbook-bootstrap/rules` links to `checks/rules` so the lessons travel with it.
   `playbook-report-issue` (bugs) and `playbook-request-feature` (lessons worth spreading) are the skills the working agent may load itself, listed in `modelInvocableSkills` in `nix/playbook.nix`: each offers to file an issue on the playbook and sends only after the person agrees.
   `playbook-workarounds` is the third: how to declare a dated workaround for `nix/workarounds.nix` and what to do when a build warns about one.
@@ -150,7 +151,6 @@ All template `flake.nix` files should follow this structure:
 ### Input Sources
 
 - Default nixpkgs: `https://flakehub.com/f/NixOS/nixpkgs/0.1`
-- For special tooling (like Rust's fenix), follow the pattern in `rust/flake.nix`
 
 ### Adding a New Template
 
@@ -177,7 +177,7 @@ A reason the repo must keep goes in `STRATEGY.md` or the commit message.
 
 ### Git Conventions
 
-- No `.lock` files in templates (except root `flake.lock`)
+- Each template commits its `flake.lock`; no other lock files
 - Templates should not commit `result` symlinks
 - `.direnv/` directories are gitignored
 
@@ -194,9 +194,7 @@ Before submitting changes:
 ## Template-Specific Notes
 
 - **python**: Uses virtual environment with version pinning (see `version` variable)
-- **ruby-on-rails**: Uses ruby-nix for gem management; requires `gemset.nix` for gems
-- **rust**: Uses fenix for Rust toolchain; supports `rust-toolchain.toml` overrides
-- **node**: Includes npm, pnpm, yarn, and node2nix
+- **node**: Includes npm, pnpm and yarn
 
 ## Resources
 

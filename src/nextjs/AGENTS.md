@@ -6,8 +6,6 @@ Before any Next.js work, find and read the relevant doc in `node_modules/next/di
 
 <!-- END:nextjs-agent-rules -->
 
-Temporary workarounds are declared in `workarounds.nix` with a reason, upstream, reviewBy, breaks, undo and files; `nix flake check` and the turn check warn with the removal steps once one is obsolete, past its review date or its probe stops reproducing.
-
 ## Checks
 
 - The turn check runs `playbook-lint` and `npm run lint` when an agent turn ends; when it reports something, follow its message instead of working around it.
@@ -20,8 +18,8 @@ Temporary workarounds are declared in `workarounds.nix` with a reason, upstream,
 Shared settings live under `settings.systomic` in `.oxlintrc.json`: add a design-system package to `packages` and a global stylesheet to `stylesheets` when the project gains one.
 Before fixing a finding, read its rule at `https://systomic.dev/rules/<rule>.md`.
 Describe each design-system component's contract with `@systomic-allow`, `@systomic-parts` and `@systomic-overlay` (https://systomic.dev/annotations.md) so call sites are checked against it.
-A systomic annotation is the one comment the no-comments rule accepts, and only when every line of it is a `@systomic-` tag: the reason for a contract goes where this project records decisions, never beside the tags.
-When a rule disagrees with this design, tune or switch it off in `.oxlintrc.json` rather than working around it.
+A systomic annotation is the one comment the no-comments rule accepts, and only when every line of it is a `@systomic-` tag: the reason for a contract goes in `docs/decisions.md`, never beside the tags.
+When a rule disagrees with this design, tune or switch it off in `.oxlintrc.json` and record why in `docs/decisions.md`, rather than working around it.
 
 ## Map and needs
 
@@ -30,3 +28,20 @@ A root is what nothing in the project uses because its user is outside it, such 
 `playbook-roots` lists what nothing calls, minus the `servedBy` names in `needs.nix`: each is dead, so delete it, or a root whose need is undeclared.
 Declare a need in `needs.nix` only where someone outside the project relies on a root and the reason is not obvious: `<name> = { experience = "What its user sees, hears or does."; servedBy = [ "<the name playbook-roots shows>" ]; };`.
 Verify drives a need's experience when a change touches what serves it, and a workaround that protects one names it in `keeps`.
+
+## Decisions
+
+Code carries no comments.
+Record a decision the project must keep in `docs/decisions.md`, one entry per decision with its reason.
+
+## Reporting
+
+- Before you report work done, check each thing the person asked for against evidence you opened in this session.
+- Before a summary or a commit, read `git status` and the full diff of every changed path, not `--stat`, and name the files you changed.
+- Report a check as passed only from its exit status and its output. Do not pipe it through `head` or `tail`, which hide the status; a check still running has not passed.
+
+## Done
+
+A change to a page is done when it has been used in a real browser at desktop (1440) and mobile (390) widths, with keyboard focus and reduced motion.
+
+Temporary workarounds are declared in `workarounds.nix` with a reason, upstream, reviewBy, breaks, undo and files; `nix flake check` and the turn check warn with the removal steps once one is obsolete, past its review date or its probe stops reproducing.
