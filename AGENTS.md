@@ -177,7 +177,7 @@ A reason the repo must keep goes in `STRATEGY.md` or the commit message.
 
 ### Git Conventions
 
-- Each template commits its `flake.lock`; no other lock files
+- Each template that carries a lock commits its `flake.lock`; no other lock files
 - Templates should not commit `result` symlinks
 - `.direnv/` directories are gitignored
 
