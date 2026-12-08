@@ -93,6 +93,7 @@ project_catch_up() {
   git merge-base --is-ancestor "$pushed" HEAD 2>/dev/null && return 0
   git fetch -q origin "refs/heads/$branch" ||
     project_error "Could not fetch origin's $branch to bring in the commits No Mistakes pushed."
+  pushed=$(git rev-parse FETCH_HEAD)
   if git rebase -q "$pushed" >/dev/null 2>&1; then
     printf 'Brought in the commits on origin'\''s %s and put yours on top of them.\n' "$branch" >&2
     return 0
