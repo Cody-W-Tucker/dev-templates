@@ -75,7 +75,7 @@ A need can cover roots by where they are declared instead of listing them: `at` 
 
 ### Pull requests
 
-`project start feat/my-change` creates a separate worktree from the latest default branch on `origin`. It leaves your main checkout alone. In the new worktree, commit the change and run `project ship "what the user asked for"`, or `project ship --intent-file <path>` when the intent runs to a paragraph: the request in the user's words plus the decisions made along the way, so the review can tell a choice from a mistake. No Mistakes owns the checks, decision prompts and PR creation; the command doesn't approve anything for you.
+`project start feat/my-change` creates a separate worktree from the latest default branch on `origin`. It leaves your main checkout alone. In the new worktree, commit the change and run `project ship "what the user asked for"`, or `project ship --intent-file <path>` when the intent runs to a paragraph: the request in the user's words plus the decisions made along the way, so the review can tell a choice from a mistake. No Mistakes owns the pull request and its review: the checks, decision prompts and PR creation; the command doesn't approve anything for you.
 
 After reviewing the pull request, a maintainer can run `project finish <PR-number> <full-reviewed-head-SHA>`. If the PR changes after review, the merge is refused. GitHub deletes the remote branch when automatic branch deletion is enabled. The command removes a matching local worktree only if Git can remove it without forcing; it leaves the local branch intact.
 
@@ -192,6 +192,10 @@ NixOS servers on a provider's NixOS image, deployed over SSH from this machine.
 ### [`shell`](./src/shell/)
 
 - [shellcheck]
+
+## License
+
+This project is licensed under the [Mozilla Public License 2.0](./LICENSE).
 
 [bun]: https://bun.sh
 [cachix]: https://cachix.org
