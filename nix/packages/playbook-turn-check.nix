@@ -1,5 +1,6 @@
 {
   pkgs,
+  iets,
   playbook-lint,
   script,
   ...
@@ -15,7 +16,10 @@ script {
     jq
     playbook-lint
   ];
-  env.PLAYBOOK_ROOTS_NIX = "${../roots.nix}";
+  env = {
+    PLAYBOOK_ROOTS_NIX = "${../roots.nix}";
+    PLAYBOOK_IETS = pkgs.lib.optionalString (iets != null) (pkgs.lib.getExe' iets "iets");
+  };
   files = [
     ../../scripts/lib/roots.sh
     ../../scripts/turn-check.sh

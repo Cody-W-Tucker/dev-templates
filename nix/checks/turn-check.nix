@@ -4,8 +4,14 @@
   ...
 }:
 let
+  plain = playbook-turn-check.override { iets = null; };
+  withIets = playbook-turn-check.override {
+    iets = pkgs.writeShellScriptBin "iets" ''
+      exec "$TURN_TEST_IETS" "$@"
+    '';
+  };
   withSteps = import ../turn-check.nix {
-    packages.${pkgs.stdenv.hostPlatform.system} = { inherit playbook-turn-check; };
+    packages.${pkgs.stdenv.hostPlatform.system}.playbook-turn-check = plain;
   };
   note = pkgs.writeShellApplication {
     name = "note-step";
@@ -18,10 +24,11 @@ let
       exit 1
     '';
   };
-  iets = pkgs.writeShellScriptBin "iets" ''
-    exec "$TURN_TEST_IETS" "$@"
-  '';
-  combined = args: pkgs.lib.getExe (withSteps ({ inherit pkgs; } // args));
+  combined =
+    steps:
+    pkgs.lib.getExe (withSteps {
+      inherit pkgs steps;
+    });
 in
 pkgs.runCommandLocal "playbook-turn-check"
   {
@@ -32,16 +39,14 @@ pkgs.runCommandLocal "playbook-turn-check"
     ];
   }
   ''
-    bash ${./turn-check.sh} ${pkgs.lib.getExe playbook-turn-check} \
-      ${combined { steps = [ note ]; }} \
+    bash ${./turn-check.sh} ${pkgs.lib.getExe plain} \
+      ${combined [ note ]} \
       ${
-        combined {
-          steps = [
-            note
-            failing
-          ];
-        }
+        combined [
+          note
+          failing
+        ]
       } \
-      ${combined { inherit iets; }}
+      ${pkgs.lib.getExe withIets}
     touch "$out"
   ''
