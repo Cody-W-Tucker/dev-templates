@@ -9,7 +9,8 @@ show_help() {
   echo "  start <branch> [dir]  Create a worktree from origin's default branch"
   echo "  ship '<what the user asked for>'  Submit committed work to No Mistakes"
   echo "  ship --intent-file <path>          Submit it with a longer intent written to a file"
-  echo "  finish <pr> <sha>     Squash-merge the exact reviewed PR head"
+  echo "  status [pr]           Show a PR's head, what the local branch lacks, and the finish command"
+  echo "  finish <pr> <sha>     Squash-merge the exact reviewed PR head and clean up after it"
   echo "  pr-workflow <sha>     Print a caller for the pinned shared PR gate"
   echo "  update-workflow <sha> Print a caller for the pinned weekly input update"
   echo "  docs-workflow <sha>   Print a caller that builds and publishes the docs book"
@@ -47,7 +48,7 @@ case "$1" in
     echo "Created $2 project in $3"
     echo "Run: cd $3 && direnv allow"
     ;;
-  start | ship | finish | pr-workflow | update-workflow | docs-workflow | protect)
+  start | ship | status | finish | pr-workflow | update-workflow | docs-workflow | protect)
     command_name=$1
     shift
     case "${1-}" in

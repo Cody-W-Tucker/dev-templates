@@ -18,6 +18,15 @@ mkdir "$temp/bin"
   printf '%s\n' 'printf "%s\n" "$@" >"$PROJECT_TEST_RUN"'
 } >"$temp/bin/no-mistakes"
 chmod +x "$temp/bin/no-mistakes"
+{
+  printf '#!%s\n' "$BASH"
+  printf '%s\n' 'case "${!#}" in' \
+    '  git-upload-pack*) exec git-upload-pack "$PROJECT_TEST_ORIGIN" ;;' \
+    '  git-receive-pack*) exec git-receive-pack "$PROJECT_TEST_ORIGIN" ;;' \
+    'esac' 'exit 1'
+} >"$temp/bin/ssh"
+chmod +x "$temp/bin/ssh"
+export PROJECT_TEST_ORIGIN="$temp/origin.git" GIT_SSH_COMMAND="$temp/bin/ssh"
 export PATH="$temp/bin:$PATH"
 
 project() { "$cli" "$@"; }
@@ -55,7 +64,7 @@ export PROJECT_TEST_HEAD
 git commit -q --allow-empty -m "no-mistakes(document): pushed by the pipeline"
 PROJECT_TEST_HEAD=$(git rev-parse HEAD)
 git reset -q --hard HEAD~1
-for command in start ship finish pr-workflow update-workflow docs-workflow protect; do
+for command in start ship status finish pr-workflow update-workflow docs-workflow protect; do
   for flag in --help -h; do
     project "$command" "$flag" | grep -q "^Usage: project $command"
   done
@@ -91,6 +100,11 @@ mkdir sub
 rmdir sub
 printf 'axi\nrun\n--intent-file\n%s\n' "$temp/intent/intent.txt" >"$temp/expected"
 cmp "$temp/expected" "$PROJECT_TEST_RUN"
+rm "$PROJECT_TEST_RUN"
+git push -q origin "$PROJECT_TEST_HEAD:refs/heads/feat/test" "$PROJECT_TEST_HEAD:refs/pull/9/head"
+refuse project ship "Ship the thing" 2>"$temp/ship.err"
+grep -q "Run no-mistakes axi sync" "$temp/ship.err"
+test ! -e "$PROJECT_TEST_RUN"
 
 gh() {
   local payload
@@ -98,8 +112,11 @@ gh() {
   case "$*" in
     *'--method PUT repos/owner/demo/pulls/9/merge'*)
       [[ "$*" == *"merge_method=squash -f sha=$PROJECT_TEST_HEAD" ]] || return 1
+      payload=$(git --git-dir="$PROJECT_TEST_ORIGIN" commit-tree "$PROJECT_TEST_HEAD^{tree}" -p trunk -m squash)
+      git --git-dir="$PROJECT_TEST_ORIGIN" update-ref refs/heads/trunk "$payload"
       printf '{"merged":true}\n'
       ;;
+    *'repos/owner/demo/pulls?state=open&head=owner:feat/test'*) printf '9\n' ;;
     *'repos/owner/demo/pulls/9')
       jq -n --arg sha "$PROJECT_TEST_HEAD" '{
         state: "open", draft: false, base: {ref: "trunk", repo: {default_branch: "trunk"}},
@@ -142,23 +159,33 @@ project protect --apply
 jq '.enforcement = "disabled"' "$PROJECT_TEST_RULE" >"$temp/drift.json"
 mv "$temp/drift.json" "$PROJECT_TEST_RULE"
 refuse project protect --apply
+refuse project status x
+project status >"$temp/status.out"
+grep -qx "Once the person approves this head: project finish 9 $PROJECT_TEST_HEAD" "$temp/status.out"
+grep -q "no-mistakes(document): pushed by the pipeline" "$temp/status.out"
+project status 9 | cmp - "$temp/status.out"
 refuse project finish 9 "$base"
 refuse grep -q 'method PUT' "$PROJECT_TEST_LOG"
-project finish 9 "$PROJECT_TEST_HEAD"
+project finish 9 "$PROJECT_TEST_HEAD" 2>"$temp/finish.err"
 test ! -e "$worktree"
-git -C "$temp/repo" show-ref --verify --quiet refs/heads/feat/test
+refuse git -C "$temp/repo" show-ref --verify --quiet refs/heads/feat/test
+grep -q "Git could not fast-forward it" "$temp/finish.err"
 
-git -C "$temp/repo" worktree add -q "$worktree" feat/test
+git -C "$temp/repo" worktree add -q -b feat/test "$worktree" "$PROJECT_TEST_HEAD"
 cd "$worktree"
 git commit -q --allow-empty -m "never pushed"
 project finish 9 "$PROJECT_TEST_HEAD" 2>"$temp/finish.err"
 test -d "$worktree"
-grep -q "left the working copy at $worktree in place: it has commits the merged PR does not contain" "$temp/finish.err"
+grep -q "left the working copy at $worktree and its branch in place: it has commits the merged PR does not contain" "$temp/finish.err"
 git reset -q --hard HEAD~1
 touch dirty
 project finish 9 "$PROJECT_TEST_HEAD" 2>"$temp/finish.err"
 test -d "$worktree"
 grep -q "it has changes that were never committed" "$temp/finish.err"
 rm dirty
-project finish 9 "$PROJECT_TEST_HEAD"
+git -C "$temp/repo" fetch -q origin
+git -C "$temp/repo" reset -q --hard origin/trunk
+project finish 9 "$PROJECT_TEST_HEAD" | grep -q "^Updated trunk in $temp/repo"
 test ! -e "$worktree"
+cd "$temp/repo"
+test "$(git rev-parse HEAD)" = "$(git --git-dir="$temp/origin.git" rev-parse trunk)"
