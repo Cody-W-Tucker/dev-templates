@@ -182,7 +182,6 @@ NixOS servers on a provider's NixOS image, deployed over SSH from this machine.
 - [npm]
 - [pnpm]
 - [Yarn]
-- [node2nix]
 
 ### [`python`](./src/python/)
 
@@ -226,7 +225,6 @@ This project is licensed under the [Mozilla Public License 2.0](./LICENSE).
 [next.js]: https://nextjs.org
 [systomic]: https://systomic.dev
 [node]: https://nodejs.org
-[node2nix]: https://github.com/svanderburg/node2nix
 [npm]: https://npmjs.org
 [pip]: https://pypi.org/project/pip
 [pnpm]: https://pnpm.io
