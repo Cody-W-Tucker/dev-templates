@@ -9,6 +9,7 @@ show_help() {
   echo "  start <branch> [dir]  Create a worktree from origin's default branch"
   echo "  ship '<what the user asked for>'  Submit committed work to No Mistakes"
   echo "  ship --intent-file <path>          Submit it with a longer intent written to a file"
+  echo "  ship                  Reattach to the branch's run after a wait expires"
   echo "  status [pr]           Show a PR's head, what the local branch lacks, and the finish command"
   echo "  finish <pr> <sha>     Squash-merge the exact reviewed PR head and clean up after it"
   echo "  pr-workflow <sha>     Print a caller for the pinned shared PR gate"

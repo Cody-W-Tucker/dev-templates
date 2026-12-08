@@ -104,6 +104,13 @@ rmdir sub
 printf 'axi\nrun\n--intent-file\n%s\n' "$temp/intent/intent.txt" >"$temp/expected"
 cmp "$temp/expected" "$PROJECT_TEST_RUN"
 rm "$PROJECT_TEST_RUN"
+touch unsaved
+project ship
+rm unsaved
+printf 'axi\nrun\n' >"$temp/expected"
+cmp "$temp/expected" "$PROJECT_TEST_RUN"
+rm "$PROJECT_TEST_RUN"
+(cd "$temp/repo" && refuse project ship)
 git push -q origin "$PROJECT_TEST_HEAD:refs/heads/feat/test" "$PROJECT_TEST_HEAD:refs/pull/9/head"
 feature=$(git rev-parse HEAD)
 project ship "Ship the thing"
