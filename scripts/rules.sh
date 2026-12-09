@@ -55,7 +55,12 @@ declare -a languages=()
 declare -A off=()
 declare -A off_hash=()
 mapfile -t languages < <(declared_languages)
-while IFS=$'\t' read -r id reason hash; do
+while IFS= read -r line; do
+  [ -n "$line" ] || continue
+  id=${line%%$'\t'*}
+  rest=${line#*$'\t'}
+  hash=${rest##*$'\t'}
+  reason=${rest%$'\t'*}
   if [ -n "$id" ]; then
     off[$id]=$reason
     [ -n "$hash" ] && off_hash[$id]=$hash
@@ -208,7 +213,9 @@ status() {
       language=$(rule_language "${upstream[$id]}")
       if [ -f "$baseline_declaration" ] && declared "$language"; then
         if [ -n "${off[$id]+set}" ]; then
-          if [ "${off_hash[$id]:-}" = "$(rule_hash "${upstream[$id]}")" ]; then state=off; else state=off-behind; fi
+          current_hash=$(rule_hash "${upstream[$id]}")
+          recorded_hash=${off_hash[$id]:-}
+          if [ "$recorded_hash" = "$current_hash" ]; then state=off; else state="off-behind"; fi
         else state=on; fi
       elif [ -n "${off[$id]+set}" ]; then
         state=off

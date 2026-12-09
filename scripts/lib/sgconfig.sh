@@ -69,7 +69,7 @@ playbook_sgconfig() {
 }
 
 playbook_check_declaration() {
-  local root=$1 status=0 file language id reason
+  local root=$1 status=0 file language id reason line rest
   local -A upstream_ids upstream_languages upstream_language_of local_ids declared_languages_here
   [ -f "$root/checks/playbook.yml" ] || return 0
   while read -r file; do
@@ -91,7 +91,12 @@ playbook_check_declaration() {
   while read -r language; do
     [ -n "$language" ] && declared_languages_here[$language]=1
   done < <(cd "$root" && declared_languages)
-  while IFS=$'\t' read -r id reason hash; do
+  while IFS= read -r line; do
+    [ -n "$line" ] || continue
+    id=${line%%$'\t'*}
+    rest=${line#*$'\t'}
+    hash=${rest##*$'\t'}
+    reason=${rest%$'\t'*}
     [ -n "$id" ] || continue
     if [ -z "${upstream_ids[$id]:-}" ]; then
       echo "checks/playbook.yml: $id is switched off, but the locked playbook has no such rule; it was renamed or retired. Remove the line." >&2
