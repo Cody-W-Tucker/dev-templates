@@ -355,7 +355,7 @@ migrate() {
         ;;
       disabled | disabled-behind)
         off[$id]=$(rule_meta "${here[$id]}" disabled)
-        off_hash[$id]=$(rule_hash "${upstream[$id]}")
+        off_hash[$id]=$(rule_meta "${here[$id]}" playbook)
         remove_copy "$id"
         removed=$((removed + 1))
         ;;
