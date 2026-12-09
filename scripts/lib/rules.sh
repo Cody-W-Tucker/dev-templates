@@ -50,30 +50,60 @@ declared_languages() {
 declared_off() {
   [ -f "$baseline_declaration" ] || return 0
   awk '
-    /^off:/ {inside = 1; next}
-    inside && /^[^[:space:]]/ {exit}
-    inside && /^[[:space:]]+[^[:space:]]/ {
-      line = $0
-      sub(/^[[:space:]]+/, "", line)
-      id = line
-      sub(/[[:space:]]*:.*$/, "", id)
-      reason = line
-      if (reason ~ /:/) sub(/^[^:]*:[[:space:]]*/, "", reason); else reason = ""
-      sub(/[[:space:]]+$/, "", reason)
-      if (reason ~ /^".*"$/) {
-        reason = substr(reason, 2, length(reason) - 2)
-        gsub(/\\"/, "\"", reason)
-        gsub(/\\\\/, "\\", reason)
-      } else if (reason ~ /^'\''.*'\''$/) {
-        reason = substr(reason, 2, length(reason) - 2)
+    function unquote(value) {
+      if (value ~ /^".*"$/) {
+        value = substr(value, 2, length(value) - 2)
+        gsub(/\\"/, "\"", value)
+        gsub(/\\\\/, "\\", value)
+      } else if (value ~ /^'\''.*'\''$/) {
+        value = substr(value, 2, length(value) - 2)
       }
-      print id "\t" reason
-    }' "$baseline_declaration"
+      return value
+    }
+    function flush() {
+      if (pending != "") {
+        print pending "\t" reason "\t" hash
+        pending = ""
+      }
+    }
+    /^off:/ {inside = 1; next}
+    inside && /^[^[:space:]]/ {flush(); exit}
+    inside && /^[[:space:]]/ {
+      match($0, /^ */)
+      indent = RLENGTH
+      line = substr($0, indent + 1)
+      if (pending == "" || indent <= pending_indent) {
+        flush()
+        id = line
+        sub(/[[:space:]]*:.*$/, "", id)
+        value = line
+        if (value ~ /:/) sub(/^[^:]*:[[:space:]]*/, "", value); else value = ""
+        sub(/[[:space:]]+$/, "", value)
+        if (value == "") {
+          pending = id
+          pending_indent = indent
+          reason = ""
+          hash = ""
+        } else {
+          print id "\t" unquote(value) "\t"
+        }
+      } else {
+        key = line
+        sub(/:.*$/, "", key)
+        value = line
+        sub(/^[^:]*:[[:space:]]*/, "", value)
+        sub(/[[:space:]]+$/, "", value)
+        if (key == "reason") reason = unquote(value)
+        else if (key == "playbook") hash = value
+      }
+      next
+    }
+    END {flush()}' "$baseline_declaration"
 }
 
 write_declaration() {
-  local -n languages_ref=$1 off_ref=$2
-  local language id reason
+  local -n languages_ref=$1 off_ref=$2 off_hash_ref=$3
+  local language id reason hash
   mkdir -p "$(dirname "$baseline_declaration")"
   {
     echo 'languages:'
@@ -84,7 +114,13 @@ write_declaration() {
       echo 'off:'
       for id in $(printf '%s\n' "${!off_ref[@]}" | sort); do
         reason=${off_ref[$id]//\\/\\\\}
-        printf '  %s: "%s"\n' "$id" "${reason//\"/\\\"}"
+        reason=${reason//\"/\\\"}
+        hash=${off_hash_ref[$id]:-}
+        if [ -n "$hash" ]; then
+          printf '  %s:\n    reason: "%s"\n    playbook: %s\n' "$id" "$reason" "$hash"
+        else
+          printf '  %s: "%s"\n' "$id" "$reason"
+        fi
       done
     fi
   } >"$baseline_declaration"

@@ -53,9 +53,13 @@ done < <(local_rule_files)
 
 declare -a languages=()
 declare -A off=()
+declare -A off_hash=()
 mapfile -t languages < <(declared_languages)
-while IFS=$'\t' read -r id reason; do
-  [ -n "$id" ] && off[$id]=$reason
+while IFS=$'\t' read -r id reason hash; do
+  if [ -n "$id" ]; then
+    off[$id]=$reason
+    [ -n "$hash" ] && off_hash[$id]=$hash
+  fi
 done < <(declared_off)
 
 need_upstream() {
@@ -177,6 +181,7 @@ describe() {
   case "$1" in
     on) echo "runs from the locked playbook" ;;
     off) echo "off here: ${off[$2]}" ;;
+    off-behind) echo "off here, and the playbook changed it since; review the reason against the new rule, then playbook-rules on $2 and off $2 again to record this baseline" ;;
     off-retired) echo "off here, and the locked playbook no longer has it; playbook-rules on $2 removes the line" ;;
     same) echo "taken, and still matches the playbook; playbook-rules drop $2 runs the playbook's again" ;;
     modified) echo "taken and changed here; offer it home if it would help every project" ;;
@@ -202,7 +207,9 @@ status() {
       [ -z "${here[$id]:-}" ] || continue
       language=$(rule_language "${upstream[$id]}")
       if [ -f "$baseline_declaration" ] && declared "$language"; then
-        if [ -n "${off[$id]+set}" ]; then state=off; else state=on; fi
+        if [ -n "${off[$id]+set}" ]; then
+          if [ "${off_hash[$id]:-}" = "$(rule_hash "${upstream[$id]}")" ]; then state=off; else state=off-behind; fi
+        else state=on; fi
       elif [ -n "${off[$id]+set}" ]; then
         state=off
       elif [[ "$project" == *" $language "* ]]; then
@@ -250,7 +257,7 @@ add_languages() {
     [ "$unknown" -eq 0 ] || return 1
     return 0
   fi
-  write_declaration languages off
+  write_declaration languages off off_hash
   echo "$baseline_declaration takes the playbook's rules for ${added[*]}"
   [ "$unknown" -eq 0 ]
 }
@@ -273,7 +280,8 @@ switch_off() {
     exit 2
   fi
   off[$id]="$*"
-  write_declaration languages off
+  off_hash[$id]=$(rule_hash "${upstream[$id]}")
+  write_declaration languages off off_hash
   echo "switched $id off in $baseline_declaration"
 }
 
@@ -284,7 +292,8 @@ switch_on() {
     exit 1
   fi
   unset 'off[$id]'
-  write_declaration languages off
+  unset 'off_hash[$id]'
+  write_declaration languages off off_hash
   echo "switched $id back on"
 }
 
@@ -346,6 +355,7 @@ migrate() {
         ;;
       disabled | disabled-behind)
         off[$id]=$(rule_meta "${here[$id]}" disabled)
+        off_hash[$id]=$(rule_hash "${upstream[$id]}")
         remove_copy "$id"
         removed=$((removed + 1))
         ;;
@@ -363,9 +373,10 @@ migrate() {
     [ -z "${here[$id]:-}" ] || continue
     declared "$(rule_language "${upstream[$id]}")" || continue
     off[$id]="not carried when this project moved off copies of the playbook's rules"
+    off_hash[$id]=$(rule_hash "${upstream[$id]}")
     echo "switched $id off, because this project did not carry it; playbook-rules on $id turns it on"
   done
-  write_declaration languages off
+  write_declaration languages off off_hash
   if [ -f "$legacy_config" ] && [ -z "$(local_rule_files)" ] &&
     [ "$(cat "$legacy_config")" = "$(printf 'ruleDirs:\n  - rules\ntestConfigs:\n  - testDir: tests')" ]; then
     rm "$legacy_config"

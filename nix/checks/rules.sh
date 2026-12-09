@@ -55,7 +55,13 @@ git init -q project
   [[ "$output" == *'switched off without saying why'* ]]
   playbook-rules on no-comments-nix
   playbook-rules off no-comments-nix 'a "quoted" reason: kept'
-  [ "$(declared_off)" = $'no-comments-nix\ta "quoted" reason: kept' ]
+  [ "$(declared_off | cut -f1-2)" = $'no-comments-nix\ta "quoted" reason: kept' ]
+  [ -n "$(declared_off | cut -f3)" ]
+  sed -i '/^    playbook: /d' checks/playbook.yml
+  playbook-rules status --tsv | grep -q $'^off-behind\tno-comments-nix\t'
+  playbook-rules on no-comments-nix
+  playbook-rules off no-comments-nix 'a "quoted" reason: kept'
+  playbook-rules status --tsv | grep -q $'^off\tno-comments-nix\t'
   git add .
   git -c user.name=Playbook -c user.email=playbook@example.invalid commit -qm 'Keep comments'
 )
@@ -94,7 +100,7 @@ git init -q legacy
   test -f checks/sgconfig.yml
   output=$(playbook-lint probe.nix 2>&1) || true
   [ "$(findings no-comments-nix "$output")" -eq 1 ]
-  grep -q '^  no-checker-suppression-bash: "not carried when this project moved' checks/playbook.yml
+  grep -q '^    reason: "not carried when this project moved' checks/playbook.yml
 )
 
 cd "$TMPDIR"

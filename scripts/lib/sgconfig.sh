@@ -91,7 +91,7 @@ playbook_check_declaration() {
   while read -r language; do
     [ -n "$language" ] && declared_languages_here[$language]=1
   done < <(cd "$root" && declared_languages)
-  while IFS=$'\t' read -r id reason; do
+  while IFS=$'\t' read -r id reason hash; do
     [ -n "$id" ] || continue
     if [ -z "${upstream_ids[$id]:-}" ]; then
       echo "checks/playbook.yml: $id is switched off, but the locked playbook has no such rule; it was renamed or retired. Remove the line." >&2
