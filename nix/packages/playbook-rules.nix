@@ -19,7 +19,6 @@ script {
   env = {
     PLAYBOOK_RULES = "${playbook.rules}";
     PLAYBOOK_TESTS = "${playbook.tests}";
-    PLAYBOOK_PROJECT_SGCONFIG = "${../../checks/sgconfig.yml}";
   };
   files = [
     ../../scripts/lib/rules.sh

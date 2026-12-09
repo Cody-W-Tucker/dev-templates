@@ -4,11 +4,11 @@ This project started from the playbook `python` template.
 
 ## Checks
 
-- `playbook-lint` runs this project's rules, seeded from the playbook starter checks, such as no comments in Nix and shell files.
+- `playbook-lint` runs the playbook starter checks this project takes, plus its own rules, such as no comments in Nix and shell files.
   It runs when an agent turn ends and in `nix flake check`; when it reports something, follow its message instead of working around it.
-- `checks/rules` holds this project's rules, with their tests in `checks/tests`; `playbook-lint` also runs the tests.
-  The ones carrying `metadata.playbook` were copied from the locked playbook when the dev shell first opened, and this project owns them: change one, delete it with its tests, or switch it off with `severity: off` and a `metadata.disabled` reason.
-  `nix run --inputs-from . playbook#playbook-rules -- status` shows how each compares with the locked playbook.
+- `checks/playbook.yml` names the languages whose starter checks this project takes; they run from the locked playbook, so nothing of them is copied here.
+  Switch one off with `playbook-rules off <id> <reason>`, or `take <id>` to copy it into `checks/rules` and change it there; `nix run --inputs-from . playbook#playbook-rules -- status` lists every rule and how each taken copy compares with the playbook.
+- `checks/rules` holds the rules this project learned and the copies it took, with their tests in `checks/tests`; `playbook-lint` also runs the tests.
 - `ast-grep-ignore` is refused in any file a rule checks; change the code so the check passes.
 
 ## Map and needs

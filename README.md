@@ -20,7 +20,7 @@ nix run "https://flakehub.com/f/Cody-W-Tucker/dev-templates/*" -- new go my-new-
 ## The playbook
 
 These templates are becoming the starter template of the playbook described in [`STRATEGY.md`](./STRATEGY.md): deterministic checks that correct an agent in the moment instead of a growing list of instructions.
-An adopted template's first dev shell copies the starter rules and tests into `checks/`. Commit those files and `checks/sgconfig.yml`; `nix flake check` and the end-of-turn check then run the project's own rules.
+An adopted template's first dev shell writes `checks/playbook.yml`, which names the languages whose starter rules the project takes. Commit it; the rules themselves run from the locked playbook, so `nix flake check` and the end-of-turn check run them with the project's own rules in `checks/rules` without a copy in the repository.
 So far that is [`astro`](./src/astro/) and [`nixos-vps`](./src/nixos-vps/).
 The starter rules carry the playbook's taste, the stances no language or framework linter takes: no comments, no checker silenced in code, logging is not handling an error, no side effects at import time, and every subprocess wait bounded. Everything a language's own linter already checks is left to that linter. [`lessons/`](./lessons/) records where each rule came from.
 
