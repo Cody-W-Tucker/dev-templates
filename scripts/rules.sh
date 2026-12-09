@@ -253,11 +253,16 @@ add_languages() {
 }
 
 switch_off() {
-  local id=$1
+  local id=$1 language
   shift
   need_upstream "$id"
   if [ -n "${here[$id]:-}" ]; then
     echo "playbook-rules: this project carries its own copy of $id in ${here[$id]}; set severity: off with a metadata.disabled reason there, or delete the copy; playbook-rules drop deletes only a taken copy of the playbook's rule." >&2
+    exit 1
+  fi
+  language=$(rule_language "${upstream[$id]}")
+  if ! declared "$language"; then
+    echo "playbook-rules: $id is a $language rule, but $baseline_declaration does not take $language, so switching it off changes nothing; playbook-rules add $language takes it first." >&2
     exit 1
   fi
   if [ "$#" -eq 0 ] || [ -z "${*// /}" ]; then
@@ -323,10 +328,11 @@ migrate() {
   fi
   for id in "${!here[@]}"; do
     [ -n "$(rule_meta "${here[$id]}" playbook)" ] || continue
-    [ -n "${upstream[$id]:-}" ] || continue
     carried[$id]=1
-    language=$(rule_language "${upstream[$id]}")
-    declared "$language" || languages+=("$language")
+    if [ -n "${upstream[$id]:-}" ]; then
+      language=$(rule_language "${upstream[$id]}")
+      declared "$language" || languages+=("$language")
+    fi
   done
   for id in $(printf '%s\n' "${!carried[@]}" | sort); do
     state=$(state_of "$id")
@@ -339,6 +345,10 @@ migrate() {
         off[$id]=$(rule_meta "${here[$id]}" disabled)
         remove_copy "$id"
         removed=$((removed + 1))
+        ;;
+      retired)
+        echo "kept ${here[$id]}: the playbook retired it; delete it with its tests, or remove metadata.playbook to keep it as this project's own"
+        kept=$((kept + 1))
         ;;
       *)
         echo "kept ${here[$id]}: it changed here, so it stays this project's copy"
