@@ -107,7 +107,7 @@ playbook_check_declaration() {
     elif [ -z "${declared_languages_here[${upstream_language_of[$id]}]:-}" ]; then
       echo "checks/playbook.yml: $id is switched off, but this project does not take ${upstream_language_of[$id]}; playbook-rules add ${upstream_language_of[$id]} takes it first, or remove the line." >&2
       status=1
-    elif [ -z "$reason" ]; then
+    elif [ -z "${reason//[[:space:]]/}" ]; then
       echo "checks/playbook.yml: $id is switched off without saying why. Give the reason this project does not want it, so the next agent and the playbook can read the choice." >&2
       status=1
     fi

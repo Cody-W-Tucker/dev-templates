@@ -187,6 +187,8 @@ describe() {
     on) echo "runs from the locked playbook" ;;
     off) echo "off here: ${off[$2]}" ;;
     off-behind) echo "off here, and the playbook changed it since; review the reason against the new rule, then playbook-rules off $2 <reason> records it against this baseline, or playbook-rules on $2 turns it on" ;;
+    off-untaken) echo "off here, but this project does not take its language; playbook-rules add $(rule_language "${upstream[$2]}") takes it first, or playbook-rules on $2 removes the line" ;;
+    off-with-copy) echo "off here, and this project also carries its own copy in ${here[$2]}; keep one choice: playbook-rules on $2 runs the copy, or delete the copy" ;;
     off-retired) echo "off here, and the locked playbook no longer has it; playbook-rules on $2 removes the line" ;;
     same) echo "taken, and still matches the playbook; playbook-rules drop $2 runs the playbook's again" ;;
     modified) echo "taken and changed here; offer it home if it would help every project" ;;
@@ -205,6 +207,14 @@ status() {
   project=" $(project_languages | tr '\n' ' ') "
   {
     for id in "${!here[@]}"; do
+      if [ -n "${off[$id]+set}" ]; then
+        if [ -z "${upstream[$id]:-}" ]; then
+          continue
+        fi
+        state=off-with-copy
+        printf '%s\t%s\t%s\t%s\n' "$state" "$id" "${here[$id]}" "$(describe "$state" "$id")"
+        continue
+      fi
       state=$(state_of "$id")
       printf '%s\t%s\t%s\t%s\n' "$state" "$id" "${here[$id]}" "$(describe "$state" "$id")"
     done
@@ -218,7 +228,7 @@ status() {
           if [ "$recorded_hash" = "$current_hash" ]; then state=off; else state="off-behind"; fi
         else state=on; fi
       elif [ -n "${off[$id]+set}" ]; then
-        state=off
+        state=off-untaken
       elif [[ "$project" == *" $language "* ]]; then
         state=missing
       else
@@ -282,7 +292,7 @@ switch_off() {
     echo "playbook-rules: $id is a $language rule, but $baseline_declaration does not take $language, so switching it off changes nothing; playbook-rules add $language takes it first." >&2
     exit 1
   fi
-  if [ "$#" -eq 0 ] || [ -z "${*// /}" ]; then
+  if [ "$#" -eq 0 ] || [ -z "${*//[[:space:]]/}" ]; then
     echo "playbook-rules: say why $id is off here, so the next agent and the playbook can read the choice." >&2
     exit 2
   fi

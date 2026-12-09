@@ -104,7 +104,8 @@ if [ -f checks/playbook.yml ]; then
   rules_status=$(playbook-rules status --tsv)
   while IFS=$'\t' read -r state id _ detail; do
     case "$state" in
-      behind | diverged | disabled-behind) fail "rule $id" "$detail; playbook-rules diff $id shows both versions." ;;
+      behind | diverged | disabled-behind | off-with-copy) fail "rule $id" "$detail; playbook-rules diff $id shows both versions." ;;
+      off-untaken) fail "rule $id" "$detail." ;;
       off-behind) fail "rule $id" "$detail." ;;
       retired | off-retired) fail "rule $id" "$detail." ;;
       modified) note "rule $id" "$detail; playbook-rules diff $id shows the change, and playbook-request-feature sends it." ;;
