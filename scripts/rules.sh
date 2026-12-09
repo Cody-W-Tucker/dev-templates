@@ -209,6 +209,8 @@ status() {
     for id in "${!here[@]}"; do
       if [ -n "${off[$id]+set}" ]; then
         if [ -z "${upstream[$id]:-}" ]; then
+          state=$(state_of "$id")
+          printf '%s\t%s\t%s\t%s\n' "$state" "$id" "${here[$id]}" "$(describe "$state" "$id")"
           continue
         fi
         state=off-with-copy
