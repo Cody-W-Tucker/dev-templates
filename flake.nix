@@ -30,6 +30,7 @@
           scope = {
             inherit pkgs playbook templates;
             iets = iets.packages.${system}.default;
+            integrationPackages = map (name: packages.${name}) playbook.integrationPackages;
             script = import ./nix/script.nix { inherit pkgs; };
             astGrep = import ./nix/ast-grep.nix { inherit pkgs playbook; };
           };

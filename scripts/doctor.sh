@@ -1,5 +1,6 @@
 failures=0
 gaps=0
+offers=0
 
 pass() { printf 'ok    %s\n' "$1"; }
 fail() {
@@ -7,6 +8,10 @@ fail() {
   failures=$((failures + 1))
 }
 note() { printf 'note  %s\n      %s\n' "$1" "$2"; }
+offer() {
+  printf 'offer %s\n      %s\n' "$1" "$2"
+  offers=$((offers + 1))
+}
 gap() {
   printf 'gap   %s\n      %s\n' "$1" "$2"
   gaps=$((gaps + 1))
@@ -116,8 +121,24 @@ for lang in $(project_languages); do
   fi
 done
 
+while IFS= read -r file; do
+  id=$(integration_field "$file" id)
+  status=$(integration_field "$file" status)
+  package=$(integration_field "$file" package)
+  escaped=$(printf '%s' "$package" | sed 's/[^A-Za-z0-9_-]/\\&/g')
+  if grep -Eq -- "-$escaped-[0-9][^/]*\.drv$" <<<"$shell_inputs"; then
+    pass "integration $id ($status): $package is on the dev shell"
+    ready=$(integration_field "$file" ready)
+    if [ -n "$ready" ] && [ ! -e "$ready" ]; then
+      note "integration $id: not set up" "$(integration_field "$file" setup)"
+    fi
+  elif integration_applies "$file"; then
+    offer "integration $id ($status)" "$(integration_field "$file" offer) Bootstrap's Integrate step asks the person whether to take it."
+  fi
+done < <(integration_files)
+
 if [ "$failures" -gt 0 ]; then
-  printf '\n%s piece(s) to fix, %s gap(s) to report.\n' "$failures" "$gaps"
+  printf '\n%s piece(s) to fix, %s gap(s) to report, %s integration(s) to offer.\n' "$failures" "$gaps" "$offers"
   exit 1
 fi
-printf '\nWiring complete; %s gap(s) to report.\n' "$gaps"
+printf '\nWiring complete; %s gap(s) to report, %s integration(s) to offer.\n' "$gaps" "$offers"

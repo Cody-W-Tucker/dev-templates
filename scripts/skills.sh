@@ -23,4 +23,35 @@ for target in .agents/skills .claude/skills; do
   if ! grep -qxF "/$target/playbook-*" "$exclude"; then
     printf '/%s/playbook-*\n' "$target" >>"$exclude"
   fi
+  while IFS= read -r file; do
+    name=$(integration_field "$file" skill)
+    [ -n "$name" ] || continue
+    link="$root/$target/$name"
+    if [ -L "$link" ] && [[ "$(readlink "$link")" == /nix/store/* ]]; then
+      rm "$link"
+    fi
+    skill=$(integration_skill_dir "$file") || continue
+    if [ -e "$link" ]; then
+      echo "playbook-skills: $target/$name is not a link to the $name integration. Remove it so the skill matches the package on the dev shell." >&2
+      exit 1
+    fi
+    ln -s "$skill" "$link"
+    if ! grep -qxF "/$target/$name" "$exclude"; then
+      printf '/%s/%s\n' "$target" "$name" >>"$exclude"
+    fi
+  done < <(integration_files)
+  active=""
+  while IFS= read -r file; do
+    skill=$(integration_field "$file" skill)
+    [ -n "$skill" ] && active+="$skill"$'\n'
+  done < <(integration_files)
+  for link in "$root/$target"/*; do
+    [ -L "$link" ] || continue
+    case "$(readlink "$link")" in
+      /nix/store/*/share/skills/*) ;;
+      *) continue ;;
+    esac
+    name=$(basename "$link")
+    grep -qxF "$name" <<<"$active" || rm "$link"
+  done
 done
