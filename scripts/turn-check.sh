@@ -30,6 +30,11 @@ while IFS= read -r file; do
   mapfile -t args < <(integration_args "$file" check)
   [ "${#args[@]}" -gt 0 ] || continue
   program=$(integration_field "$file" program)
+  if ! command -v "$program" >/dev/null 2>&1; then
+    section "The $(integration_field "$file" id) integration's program $program was not found; add its package to the dev shell:"
+    printf '%s\n' "$program"
+    continue
+  fi
   if ! report=$("$program" "${args[@]}" 2>&1); then
     section "The $(integration_field "$file" id) integration's $program ${args[*]} found problems in $ready; fix each one with its skill:"
     printf '%s\n' "$report"

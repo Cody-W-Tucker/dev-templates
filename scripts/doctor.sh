@@ -125,7 +125,8 @@ while IFS= read -r file; do
   id=$(integration_field "$file" id)
   status=$(integration_field "$file" status)
   package=$(integration_field "$file" package)
-  if grep -Eq -- "-$package-[0-9][^/]*\.drv$" <<<"$shell_inputs"; then
+  escaped=$(printf '%s' "$package" | sed 's/[^A-Za-z0-9_-]/\\&/g')
+  if grep -Eq -- "-$escaped-[0-9][^/]*\.drv$" <<<"$shell_inputs"; then
     pass "integration $id ($status): $package is on the dev shell"
     ready=$(integration_field "$file" ready)
     if [ -n "$ready" ] && [ ! -e "$ready" ]; then
