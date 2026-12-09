@@ -296,6 +296,10 @@ switch_off() {
     echo "playbook-rules: say why $id is off here, so the next agent and the playbook can read the choice." >&2
     exit 2
   fi
+  if [[ "$*" == *$'\n'* ]]; then
+    echo "playbook-rules: say why $id is off here on one line, so every off entry keeps its own line in $baseline_declaration." >&2
+    exit 2
+  fi
   off[$id]="$*"
   off_hash[$id]=$(rule_hash "${upstream[$id]}")
   write_declaration languages off off_hash
