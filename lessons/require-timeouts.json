@@ -4,7 +4,7 @@
   "form": "check",
   "when": "You are about to start a subprocess and wait for it.",
   "notice": "Without a timeout the program waits for as long as the child stays silent, so one stuck process hangs everything with no error to act on.",
-  "do": "Pass timeout= with the longest wait the caller can accept, and handle the timeout where something useful can be done. HTTP requests are covered by the language's own linter.",
+  "do": "Pass timeout= with the longest wait the caller can accept, and handle the timeout where something useful can be done. HTTP requests are covered by the language's own linter. A call that forwards its options with ** is left to the caller that builds them.",
   "origin": "Cleanup scans of agent-written projects kept finding unbounded waits; the rule finds 6 subprocess calls without a timeout in 4 of 12 agent-written repositories. The standard linter checks HTTP calls but not subprocesses.",
   "retire_when": "Agents bound every subprocess wait, so the rule stops firing in agent turns.",
   "signals": 1,

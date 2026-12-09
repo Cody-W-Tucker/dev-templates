@@ -12,6 +12,16 @@ valid:
   - |
     subprocess.Popen(cmd)
   - |
+    subprocess.Popen(cmd).wait(timeout=30)
+  - |
+    proc = make_proc()
+    proc.wait()
+  - |
+    threading.Event().wait()
+  - |
+    async def f():
+        await cond.wait()
+  - |
     proc.wait(timeout=30)
   - |
     proc.communicate(timeout=LIMIT)
@@ -33,8 +43,10 @@ invalid:
   - |
     subprocess.run(wrap(cmd, timeout=3))
   - |
-    proc.wait()
-  - |
-    proc.communicate()
-  - |
     subprocess.Popen(cmd).wait()
+  - |
+    subprocess.Popen(cmd).communicate()
+  - |
+    subprocess.Popen(
+        cmd,
+    ).wait()

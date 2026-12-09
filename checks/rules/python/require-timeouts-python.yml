@@ -10,7 +10,7 @@ rule:
             regex: '^subprocess\.(run|call|check_call|check_output)$'
         - has:
             field: 'function'
-            regex: '\.(wait|communicate)$'
+            regex: '^subprocess\.Popen\([\s\S]*\)\.(wait|communicate)$'
     - not:
         has:
           field: 'arguments'
