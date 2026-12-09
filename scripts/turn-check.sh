@@ -52,7 +52,7 @@ evaluate() {
 }
 
 check_hosts() {
-  local base hosts host work
+  local base hosts host work key
   base=$(upstream_base) || return 0
   [ -n "$(git diff "$base" --name-only -- '*.nix' flake.lock)" ] || return 0
   work=$(mktemp -d)
@@ -71,14 +71,16 @@ check_hosts() {
   fi
 
   while IFS= read -r host; do
-    { evaluate "nixosConfigurations.\"$host\".config.system.build.toplevel.drvPath" 2>"$work/$host.err" || touch "$work/$host.failed"; } &
+    key=$(printf '%s' "$host" | sha256sum | cut -c1-16)
+    { evaluate "nixosConfigurations.\"$host\".config.system.build.toplevel.drvPath" 2>"$work/$key.err" || touch "$work/$key.failed"; } &
   done <<<"$hosts"
   wait
 
   while IFS= read -r host; do
-    [ -e "$work/$host.failed" ] || continue
+    key=$(printf '%s' "$host" | sha256sum | cut -c1-16)
+    [ -e "$work/$key.failed" ] || continue
     section "$host no longer evaluates:"
-    clean <"$work/$host.err" | last_error | sed 's/^/  /'
+    clean <"$work/$key.err" | last_error | sed 's/^/  /'
   done <<<"$hosts"
   rm -rf "$work"
 }
