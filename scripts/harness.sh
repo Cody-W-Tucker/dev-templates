@@ -8,8 +8,11 @@ Every coding agent harness calls this; the project decides what it checks.
 turn  When an agent turn ends in a flake project that differs from its
       upstream branch, run the project's own end-of-turn check with
       nix run .#turn-check and hand its report back to the agent. Each
-      unchanged state is checked once, and nothing runs inside a
-      No Mistakes pipeline or in a project without a turn-check package.
+      unchanged state is checked once, a turn that ends while a check
+      still runs starts none, a check that takes longer than
+      PLAYBOOK_TURN_TIMEOUT seconds (default 270) is stopped, and nothing
+      runs inside a No Mistakes pipeline or in a project without a
+      turn-check package.
       The check exits 1 with its report on stdout when the agent must act,
       and 0 otherwise; anything it prints on success reaches the person.
 
@@ -52,7 +55,7 @@ quiet() {
 
 answer() {
   local format=$1 problem=$2 report=$3
-  [ -n "${report//[[:space:]]/}" ] || return 0
+  [[ $report == *[![:space:]]* ]] || return 0
   if [ "$problem" = 1 ]; then
     report="The project's end-of-turn check (nix run .#turn-check) found problems. Fix them, or explain why they are expected:"$'\n\n'"$report"
     case $format in
@@ -73,7 +76,7 @@ answer() {
 }
 
 turn() {
-  local format=text dir=$PWD arg event root base changes state print work status problem report
+  local format=text dir=$PWD arg event root base changes state print work status problem report limit lock
   [ -z "${NO_MISTAKES_GATE:-}" ] || return 0
   for arg; do
     case $arg in
@@ -109,16 +112,22 @@ turn() {
 
   state=${XDG_STATE_HOME:-$HOME/.local/state}/playbook/turn/$(printf '%s' "$root" | sha256sum | cut -c1-16)
   mkdir -p "$state"
+  exec {lock}>"$state/lock"
+  flock -n "$lock" || return 0
   print=$(fingerprint "$root" "$base")
   [ "$(cat "$state/last" 2>/dev/null)" != "$print" ] || return 0
-
-  work=$(mktemp -d)
-  status=0
-  (cd "$root" && nix run --option warn-dirty false "$root#turn-check") >"$work/out" 2>"$work/err" </dev/null || status=$?
   printf '%s' "$print" >"$state/last"
 
+  limit=${PLAYBOOK_TURN_TIMEOUT:-270}
+  work=$(mktemp -d)
+  status=0
+  (cd "$root" && timeout --kill-after=10 "$limit" nix run --option warn-dirty false "$root#turn-check") >"$work/out" 2>"$work/err" </dev/null || status=$?
+  exec {lock}>&-
+
   problem=0
-  if [ "$status" -eq 0 ]; then
+  if [ "$status" -eq 124 ] || [ "$status" -eq 137 ]; then
+    report="nix run .#turn-check did not finish within ${limit}s and was stopped; this state is not checked again until the project changes."
+  elif [ "$status" -eq 0 ]; then
     report=$(cat "$work/out")
   elif [ ! -s "$work/out" ] && grep -q "does not provide attribute" "$work/err"; then
     report=""
@@ -128,7 +137,7 @@ turn() {
       cat "$work/out"
       quiet <"$work/err" | tail -n 60
     )
-    [ -n "${report//[[:space:]]/}" ] || report="nix run .#turn-check exited with status $status and printed no report."
+    [[ $report == *[![:space:]]* ]] || report="nix run .#turn-check exited with status $status and printed no report."
   fi
   rm -rf "$work"
   answer "$format" "$problem" "$report"
