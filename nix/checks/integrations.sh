@@ -1,7 +1,7 @@
 set -euo pipefail
 
 skills=$1
-turn_check=$2
+integrations=$2
 ghost=$3
 temp=$(mktemp -d)
 trap 'rm -rf -- "$temp"' EXIT
@@ -36,20 +36,34 @@ if [ -e .claude/skills/ghost ]; then
   exit 1
 fi
 
-"$turn_check"
+"$integrations" run
 
 mkdir .ghost
 echo broken >.ghost/manifest.yml
-if output=$("$turn_check"); then
-  echo "the turn check passed a ghost package whose manifest is broken" >&2
+if output=$("$integrations" run); then
+  echo "playbook-integrations run passed although ghost is not on the dev shell" >&2
+  exit 1
+fi
+if ! grep -q "program ghost was not found" <<<"$output"; then
+  echo "playbook-integrations run did not say the program is missing:" >&2
+  printf '%s\n' "$output" >&2
+  exit 1
+fi
+rm -rf .ghost
+
+export PATH="$ghost/bin:$PATH"
+mkdir .ghost
+echo broken >.ghost/manifest.yml
+if output=$("$integrations" run); then
+  echo "playbook-integrations run passed a ghost package whose manifest is broken" >&2
   exit 1
 fi
 if ! grep -q "ghost integration's ghost validate found problems" <<<"$output"; then
-  echo "the turn check did not say which integration found the problem:" >&2
+  echo "playbook-integrations run did not say which integration found the problem:" >&2
   printf '%s\n' "$output" >&2
   exit 1
 fi
 
 rm -rf .ghost
-"$ghost/bin/ghost" init >/dev/null
-"$turn_check"
+ghost init >/dev/null
+"$integrations" run

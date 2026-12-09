@@ -20,7 +20,7 @@ Find out who uses what this project produces, and how they meet it.
 
 ## Decide what proves a change right
 
-Most changes are proven by the deterministic checks that run at the end of every agent turn and in `nix flake check`; make those carry as much as they can first.
+Most changes are proven by the deterministic checks that run at the end of every agent turn (whether the project still evaluates) and in the pipeline's lint (`nix flake check`); make those carry as much as they can first.
 For the changes a user meets, name the user and the moment they meet the change; the check that proves it is the one that uses it the way that user would:
 
 - A server or system configuration: build it and boot it in a throwaway virtual machine, then use the service it runs as a client would.
@@ -30,11 +30,11 @@ For the changes a user meets, name the user and the moment they meet the change;
 
 Start from the project's needs: `playbook.needs` in a NixOS or Home Manager configuration, `needs.nix` elsewhere.
 Each names an experience someone outside the project relies on and the roots that serve it, so a change that touches those roots, or removes a workaround that `keeps` the need, is proven by driving that experience.
-Where a change adds a root, `playbook-roots` and the turn check list it; ask the person who relies on it and why, because only they know, and declare a need only where the reason is not obvious.
+Where a change adds a root, `playbook-roots added` lists it and the pipeline's review asks about it; ask the person who relies on it and why, because only they know, and declare a need only where the reason is not obvious.
 A need is not a test: drive it for the change and record the run, and delete the need once nobody relies on it.
 
 Where the project declares the system it runs on, build a copy sized for the job from that declaration; do not mock the system.
-Run these only when a change touches what the user meets, decided from the paths it changes, not on every change: a virtual machine or a browser costs minutes, and the end-of-turn checks already cover the rest.
+Run these only when a change touches what the user meets, decided from the paths it changes, not on every change: a virtual machine or a browser costs minutes, and the end-of-turn evaluation check plus the pipeline's lint already cover the rest.
 Prefer one check that drives the user's path over many agent-written tests that each prove a fragment.
 The run of the scenario is the evidence: put what was driven and what it showed in the change, and do not freeze it into a test.
 A test belongs only on a workaround, as its probe; everything else is shown by driving it.

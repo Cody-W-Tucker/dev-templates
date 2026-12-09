@@ -1,5 +1,5 @@
 usage() {
-  echo "Usage: playbook-integrations [list | json | check]" >&2
+  echo "Usage: playbook-integrations [list | json | check | run]" >&2
   exit 2
 }
 
@@ -67,6 +67,27 @@ case "$command" in
         status=1
       done <<<"$problems"
     done
+    exit "$status"
+    ;;
+  run)
+    status=0
+    while IFS= read -r file; do
+      ready=$(integration_field "$file" ready)
+      [ -n "$ready" ] && [ -e "$ready" ] || continue
+      mapfile -t args < <(integration_args "$file" check)
+      [ "${#args[@]}" -gt 0 ] || continue
+      id=$(integration_field "$file" id)
+      program=$(integration_field "$file" program)
+      if ! command -v "$program" >/dev/null 2>&1; then
+        printf "The %s integration's program %s was not found; add its package to the dev shell.\n" "$id" "$program"
+        status=1
+        continue
+      fi
+      if ! report=$("$program" "${args[@]}" 2>&1); then
+        printf "The %s integration's %s %s found problems in %s; fix each one with its skill:\n%s\n" "$id" "$program" "${args[*]}" "$ready" "$report"
+        status=1
+      fi
+    done < <(integration_files)
     exit "$status"
     ;;
   *) usage ;;

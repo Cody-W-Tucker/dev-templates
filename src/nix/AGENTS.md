@@ -5,7 +5,7 @@ This project started from the playbook `nix` template.
 ## Checks
 
 - `playbook-lint` runs the playbook starter checks this project takes, plus its own rules, such as no comments in Nix and shell files.
-  It runs when an agent turn ends and in `nix flake check`; when it reports something, follow its message instead of working around it.
+  The language server shows them while you edit, and `nix flake check` runs them in the No Mistakes lint; when it reports something, follow its message instead of working around it.
 - `checks/playbook.yml` names the languages whose starter checks this project takes; they run from the locked playbook, so nothing of them is copied here.
   Switch one off with `playbook-rules off <id> <reason>`, or `take <id>` to copy it into `checks/rules` and change it there; `nix run --inputs-from . playbook#playbook-rules -- status` lists every rule and how each taken copy compares with the playbook.
 - `checks/rules` holds the rules this project learned and the copies it took, with their tests in `checks/tests`; `playbook-lint` also runs the tests.
@@ -32,6 +32,6 @@ Record a decision the project must keep in `docs/decisions.md`, one entry per de
 
 ## Done
 
-A change is done when `nix flake check` passes and every changed output builds.
+Do not evaluate or build outputs yourself to check your work: the turn check reports untracked `.nix` files when your turn ends, and `nix flake check` and every changed output's build run in the No Mistakes pipeline.
 
-Temporary workarounds are declared in `workarounds.nix` with a reason, upstream, reviewBy, breaks, undo and files; `nix flake check` and the turn check warn with the removal steps once one is obsolete, past its review date or its probe stops reproducing.
+Temporary workarounds are declared in `workarounds.nix` with a reason, upstream, reviewBy, breaks, undo and files; `nix flake check` warns with the removal steps once one is obsolete, past its review date or its probe stops reproducing.

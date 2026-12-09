@@ -20,7 +20,7 @@ nix run "https://flakehub.com/f/Cody-W-Tucker/dev-templates/*" -- new go my-new-
 ## The playbook
 
 These templates are becoming the starter template of the playbook described in [`STRATEGY.md`](./STRATEGY.md): deterministic checks that correct an agent in the moment instead of a growing list of instructions.
-An adopted template's first dev shell writes `checks/playbook.yml`, which names the languages whose starter rules the project takes. Commit it; the rules themselves run from the locked playbook, so `nix flake check` and the end-of-turn check run them with the project's own rules in `checks/rules` without a copy in the repository.
+An adopted template's first dev shell writes `checks/playbook.yml`, which names the languages whose starter rules the project takes. Commit it; the rules themselves run from the locked playbook, so the language server shows them while the agent edits, and `nix flake check` runs them with the project's own rules in `checks/rules` in the No Mistakes pipeline without a copy in the repository.
 So far that is [`astro`](./src/astro/) and [`nixos-vps`](./src/nixos-vps/).
 The starter rules carry the playbook's taste, the stances no language or framework linter takes: no comments, no checker silenced in code, logging is not handling an error, no side effects at import time, and every subprocess wait bounded. Everything a language's own linter already checks is left to that linter. [`lessons/`](./lessons/) records where each rule came from.
 
@@ -33,7 +33,7 @@ The agents hear from those checks through `homeManagerModules.default`, enabled 
 }
 ```
 
-When a turn ends in Claude Code, Codex, OpenCode, Pi or Antigravity, it runs the project's `nix run .#turn-check` and hands the report back to the agent. In Claude Code, OpenCode and Pi (and Grok with `programs.playbook.grok`) it also shows the project's rules as language server diagnostics while the agent edits. A project without a `turn-check` package or rules gets nothing.
+When a turn ends in Claude Code, Codex, OpenCode, Pi or Antigravity, it runs the project's `nix run .#turn-check` and hands the report back to the agent. The turn check answers only whether the project still evaluates: `.nix` files git does not track, and, when a `.nix` file changed, any host that no longer evaluates. Warnings and builds come from `nix flake check` in the pipeline. Lint and the language's own linters run in the No Mistakes pipeline. In Claude Code, OpenCode and Pi (and Grok with `programs.playbook.grok`) it also shows the project's rules as language server diagnostics while the agent edits. A project without a `turn-check` package or rules gets nothing.
 
 ### Docs
 
@@ -72,7 +72,7 @@ playbook.needs.sign-up = {
 
 A need can cover roots by where they are declared instead of listing them: `at` takes locations as `playbook-roots` prints them after each root, such as a file, a directory or a label a module was given, and every root declared there or below serves the need. `partOf` names the need it is a part of, and `playbook-roots needs [NAME]` prints the needs as a tree, each with its experience and the roots that serve it on every host. A project whose own structure already says what each part is for can compute its needs from that structure in its own code, and keep the experience beside the part that serves it.
 
-`nixosModules.needs` and `homeManagerModules.needs` declare the option, and the workarounds module brings it along; outside the module system, a root `needs.nix` holds the same entries. `playbook-roots` lists every root no need explains: every host's and Home Manager user's services, programs, units, containers and packages from evaluation, and in code what the dead-code tool reports for Python, Go and JavaScript (other languages' map tools are run by hand). The turn check reports the roots a change adds and the needs it leaves without a root; it is a report for the person and never fails the turn. `playbook-verify` drives a need's experience when a change touches what serves it.
+`nixosModules.needs` and `homeManagerModules.needs` declare the option, and the workarounds module brings it along; outside the module system, a root `needs.nix` holds the same entries. `playbook-roots` lists every root no need explains: every host's and Home Manager user's services, programs, units, containers and packages from evaluation, and in code what the dead-code tool reports for Python, Go and JavaScript (other languages' map tools are run by hand). `playbook-roots added` lists the roots a change adds and the needs it leaves without a root; it is a report for the person, so the pipeline's review raises each one as an ask-user finding. `playbook-verify` drives a need's experience when a change touches what serves it.
 
 ### Pull requests
 
@@ -125,7 +125,7 @@ The sections below list what each template includes. In all cases, you're free t
 ### [`bun`](./src/bun/)
 
 - [bun]
-- [Biome] (`biome lint`, configured in `biome.json`) in the end-of-turn check
+- [Biome] (`biome lint`, configured in `biome.json`) in the No Mistakes lint (`nix run .#lint`)
 
 ### [Empty](./src/empty/)
 
@@ -142,13 +142,13 @@ A dev template that's fully customizable.
 - [inotify-tools] (Linux only)
 - [libnotify] (Linux only)
 - [terminal-notifier] (macOS only)
-- [Credo] (`mix credo --strict`, configured in `.credo.exs`) in the end-of-turn check, once the project adds it to its Mix dependencies
+- [Credo] (`mix credo --strict`, configured in `.credo.exs`) in the No Mistakes lint (`nix run .#lint`), once the project adds it to its Mix dependencies
 
 ### [`go`](./src/go/)
 
 - [Go]
 - Standard Go tools ([goimports], [godoc], and others)
-- [golangci-lint] (`golangci-lint run`, configured in `.golangci.yml`) in the end-of-turn check
+- [golangci-lint] (`golangci-lint run`, configured in `.golangci.yml`) in the No Mistakes lint (`nix run .#lint`)
 
 ### [`nix`](./src/nix/)
 
@@ -187,17 +187,17 @@ NixOS servers on a provider's NixOS image, deployed over SSH from this machine.
 - [npm]
 - [pnpm]
 - [Yarn]
-- [Biome] (`biome lint`, configured in `biome.json`) in the end-of-turn check
+- [Biome] (`biome lint`, configured in `biome.json`) in the No Mistakes lint (`nix run .#lint`)
 
 ### [`python`](./src/python/)
 
 - [Python]
 - [pip]
-- [Ruff] (`ruff check`, configured in `ruff.toml`) in the end-of-turn check
+- [Ruff] (`ruff check`, configured in `ruff.toml`) in the No Mistakes lint (`nix run .#lint`)
 
 ### [`shell`](./src/shell/)
 
-- [shellcheck] over `*.sh` and `*.bash` files (configured in `.shellcheckrc`) in the end-of-turn check
+- [shellcheck] over `*.sh` and `*.bash` files (configured in `.shellcheckrc`) in the No Mistakes lint (`nix run .#lint`)
 
 ## License
 

@@ -27,12 +27,12 @@ Sort every piece of prose before building anything:
 | --- | --- |
 | How the project thinks, and calls that need judgment | Prose in the nearest agent instruction file, or in a set-up integration whose record `holds` that kind of judgment, written through its skill |
 | A habit a capable model brings from its training that is wrong here, in code that still builds | A rule in `checks/rules` |
-| Anything that breaks the build or evaluation, or adds a warning | Nothing new: the end-of-turn check and `nix flake check` already report the whole class |
+| Anything that breaks the build or evaluation, or adds a warning | Nothing new: the end-of-turn check, `nix flake check` and the pipeline's lint already report the whole class |
 | A fact about one file or service | Where the project records decisions, not a check |
 | Behavior only a running system shows | A verification step; see `playbook-verify` |
 | A past bug | Git history, unless a training habit caused it |
 
-An instruction that says "run X after changing Y" goes where X runs by itself: in the language server while editing, in the end-of-turn check, or in the pipeline's lint or a gate.
+An instruction that says "run X after changing Y" goes where X runs by itself: in the language server while editing, in the pipeline's lint or a gate, or, when X shows whether the code still evaluates or compiles, in the end-of-turn check.
 Keep it as prose only when choosing what to run takes judgment.
 
 ## Find what can be decided
@@ -54,8 +54,8 @@ A rule that needs judgment, such as a way of speaking, stays prose.
 Pick the strongest mechanism the rule allows, in this order:
 
 1. A structure that makes the mistake impossible, such as a type, a schema or a build step.
-2. A rule in the project's `checks/rules` with a `fix`, when the right form is certain, as in `npm` to `pnpm`: `playbook-lint --fix` rewrites every case, and the end-of-turn report shows the agent the rewrite to make.
-3. A rule in the project's `checks/rules` that reports it, when the fix needs judgment; `playbook-lint`, `playbook-lsp` and the end-of-turn check run every rule there.
+2. A rule in the project's `checks/rules` with a `fix`, when the right form is certain, as in `npm` to `pnpm`: `playbook-lint --fix` rewrites every case, and the language server and the pipeline's lint show the agent the rewrite to make.
+3. A rule in the project's `checks/rules` that reports it, when the fix needs judgment; `playbook-lsp` while editing and `nix flake check` in the pipeline's lint run every rule there.
 4. A step in a verification pipeline, when the rule is about whether the change works, not how it is written.
 
 Write the mechanism without tool, product or project names where the lesson allows, so it applies to work that looks nothing like where it was learned.

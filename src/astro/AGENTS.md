@@ -5,12 +5,12 @@ This project started from the playbook `astro` template.
 ## Checks
 
 - `playbook-lint` runs the playbook starter checks this project takes, plus its own rules, such as no comments in TypeScript, JavaScript, Nix and shell files.
-  It runs when an agent turn ends and in `nix flake check`; when it reports something, follow its message instead of working around it.
+  The language server shows them while you edit, and `nix flake check` runs them in the No Mistakes lint; when it reports something, follow its message instead of working around it.
 - `checks/playbook.yml` names the languages whose starter checks this project takes; they run from the locked playbook, so nothing of them is copied here.
   Switch one off with `playbook-rules off <id> <reason>`, or `take <id>` to copy it into `checks/rules` and change it there; `nix run --inputs-from . playbook#playbook-rules -- status` lists every rule and how each taken copy compares with the playbook.
 - `checks/rules` holds the rules this project learned and the copies it took, with their tests in `checks/tests`; `playbook-lint` also runs the tests.
 - `ast-grep-ignore` is refused in any file a rule checks; change the code so the check passes.
-- The turn check also runs `npm run lint` when an agent turn ends, and fails on its errors.
+- `npm run lint` runs in the No Mistakes lint, not at the end of a turn.
 - From a clean worktree, run `sh scripts/with-check-tools.sh setup` to install from `package-lock.json`. This does not need an approved `.envrc`. No Mistakes runs setup before Test and reuses those dependencies for lint and format.
 - Run `sh scripts/with-check-tools.sh npm run lint`, `sh scripts/with-check-tools.sh npm run typecheck`, and `sh scripts/with-check-tools.sh npm run build` from the project root. A `Setup failed` message means the toolchain or dependencies failed before the check ran.
 
@@ -45,4 +45,4 @@ Record a decision the project must keep in `docs/decisions.md`, one entry per de
 
 A change to a page is done when it has been used in a real browser at desktop (1440) and mobile (390) widths, with keyboard focus and reduced motion.
 
-Temporary workarounds are declared in `workarounds.nix` with a reason, upstream, reviewBy, breaks, undo and files; `nix flake check` and the turn check warn with the removal steps once one is obsolete, past its review date or its probe stops reproducing.
+Temporary workarounds are declared in `workarounds.nix` with a reason, upstream, reviewBy, breaks, undo and files; `nix flake check` warns with the removal steps once one is obsolete, past its review date or its probe stops reproducing.

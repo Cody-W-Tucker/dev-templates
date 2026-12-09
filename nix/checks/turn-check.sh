@@ -4,6 +4,7 @@ check=$1
 with_note=$2
 with_failure=$3
 with_iets=$4
+roots=$5
 temp=$(mktemp -d)
 trap 'rm -rf -- "$temp"' EXIT
 export HOME="$temp/home" XDG_STATE_HOME="$temp/state"
@@ -19,7 +20,8 @@ cat >"$temp/bin/nix" <<STUB
 args="\$*"
 case "\$args" in
   *"--apply builtins.attrNames"*)
-    [ "\${TURN_TEST_MODE-}" != plain ] || { echo "error: no nixosConfigurations" >&2; exit 1; }
+    [ "\${TURN_TEST_MODE-}" != plain ] || { echo "error: flake 'git+file:///repo' does not provide attribute 'nixosConfigurations'" >&2; exit 1; }
+    [ "\${TURN_TEST_MODE-}" != unparsable ] || { echo "error: syntax error, unexpected ',' at /nix/store/00000000000000000000000000000000-source/modules/a.nix:1:30" >&2; exit 1; }
     if [ "\${TURN_TEST_MODE-}" = roots ]; then echo '["good","newhost"]'; else echo '["good","bad"]'; fi
     ;;
   *"flake metadata"*)
@@ -95,13 +97,24 @@ out=$("$check") || status=$?
 [ "$status" -eq 1 ] || fail "a broken host should fail the turn (status $status): $out"
 grep -q "bad no longer evaluates" <<<"$out" || fail "the broken host should be named: $out"
 grep -q "the bad host broke" <<<"$out" || fail "the evaluation error should be shown: $out"
-grep -q "New evaluation warnings on good" <<<"$out" || fail "the new warning should be reported: $out"
-grep -q "new warning" <<<"$out" || fail "the new warning text should be shown: $out"
-if grep -q "old warning" <<<"$out"; then fail "a warning the base already had is not new: $out"; fi
+if grep -q "good" <<<"$out"; then fail "a host that evaluates should not be reported: $out"; fi
+if grep -q "warning" <<<"$out"; then fail "warnings belong to the pipeline, not the turn check: $out"; fi
+if grep -q "?rev=" "$TURN_TEST_RUNS"; then fail "the merge base should not be evaluated"; fi
 
-before=$(runs)
-"$check" >/dev/null || true
-[ "$(runs)" -eq $((before + 2)) ] || fail "the base's warnings should be cached per merge base"
+status=0
+out=$(TURN_TEST_MODE=unparsable "$check") || status=$?
+[ "$status" -eq 1 ] || fail "a flake whose hosts cannot be listed should fail the turn (status $status): $out"
+grep -q "nixosConfigurations no longer evaluate" <<<"$out" || fail "the broken flake should be reported: $out"
+grep -q "modules/a.nix:1:30" <<<"$out" || fail "the parse error and its place should be shown: $out"
+
+echo '{ }' >notes.txt
+echo '{ }' >extra.nix
+status=0
+out=$(TURN_TEST_MODE=plain "$check") || status=$?
+[ "$status" -eq 1 ] || fail "an untracked .nix file should fail the turn (status $status): $out"
+grep -q "extra.nix" <<<"$out" || fail "the untracked .nix file should be named: $out"
+if grep -q "notes.txt" <<<"$out"; then fail "only untracked .nix files should be listed: $out"; fi
+rm extra.nix notes.txt
 
 TURN_TEST_MODE=plain "$check" >/dev/null || fail "a flake without nixosConfigurations should pass"
 
@@ -118,6 +131,11 @@ grep -q "routing changed" <<<"$out" || fail "every step should run: $out"
 
 status=0
 out=$(TURN_TEST_MODE=roots "$check") || status=$?
+[ "$status" -eq 0 ] || fail "a change that adds roots should pass the turn (status $status): $out"
+if grep -q "Roots this change adds" <<<"$out"; then fail "roots belong to the pipeline's review, not the turn check: $out"; fi
+
+status=0
+out=$(TURN_TEST_MODE=roots "$roots" added) || status=$?
 [ "$status" -eq 0 ] || fail "roots no need explains are a report, not a failure (status $status): $out"
 grep -q "Roots this change adds that no need explains" <<<"$out" || fail "new roots should be reported: $out"
 grep -q "good: services.new (modules/new.nix)" <<<"$out" || fail "the new root and where it is declared should be named: $out"
@@ -129,13 +147,7 @@ cat >"$temp/bin/iets-stub" <<STUB
 #!$BASH
 echo "\$*" >>"\$TURN_TEST_IETS_RUNS"
 case "\$*" in
-  *"git+file://"*"?rev="*)
-    echo "evaluation warning: old warning" >&2
-    echo /nix/store/base
-    ;;
   *'"good"'*)
-    echo "evaluation warning: old warning" >&2
-    echo "evaluation warning: new warning" >&2
     echo /nix/store/good
     ;;
   *)
@@ -147,14 +159,11 @@ STUB
 chmod +x "$temp/bin/iets-stub"
 export TURN_TEST_IETS="$temp/bin/iets-stub" TURN_TEST_IETS_RUNS="$temp/iets-runs"
 : >"$TURN_TEST_IETS_RUNS"
-export XDG_STATE_HOME="$temp/state-iets"
 before=$(runs)
 status=0
 out=$("$with_iets") || status=$?
 [ "$status" -eq 1 ] || fail "with iets, a broken host should still fail the turn (status $status): $out"
-grep -q "New evaluation warnings on good" <<<"$out" || fail "with iets, the new warning should be reported: $out"
-if grep -q "old warning" <<<"$out"; then fail "with iets, a warning the base already had is not new: $out"; fi
 grep -q "the bad host broke" <<<"$out" || fail "a host iets cannot evaluate should be reported from nix: $out"
 if grep -q "iets cannot evaluate" <<<"$out"; then fail "iets's own error should give way to nix's: $out"; fi
 [ "$(runs)" -eq $((before + 1)) ] || fail "nix should evaluate only the host iets could not"
-grep -q -- "--no-tracing-cache" "$TURN_TEST_IETS_RUNS" || fail "iets should run without its tracing cache, which hides warnings"
+if grep -q -- "--no-tracing-cache" "$TURN_TEST_IETS_RUNS"; then fail "iets should keep its tracing cache"; fi
