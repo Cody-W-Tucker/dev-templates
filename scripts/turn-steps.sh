@@ -4,7 +4,7 @@ read -ra steps <<<"$TURN_CHECK_STEPS"
 for step in "$PLAYBOOK_TURN_CHECK" "${steps[@]}"; do
   step_status=0
   report=$("$step" "$@") || step_status=$?
-  if [ -n "${report//[[:space:]]/}" ]; then
+  if [[ $report == *[![:space:]]* ]]; then
     [ "$printed" -eq 0 ] || echo
     printf '%s\n' "$report"
     printed=1

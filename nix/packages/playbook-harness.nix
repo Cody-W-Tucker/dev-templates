@@ -14,6 +14,7 @@ script {
     gnugrep
     jq
     playbook-lsp
+    util-linux
   ];
   inherit (astGrep) env;
   files = [ ../../scripts/harness.sh ];

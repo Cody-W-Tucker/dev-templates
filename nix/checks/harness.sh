@@ -31,6 +31,9 @@ case "\$HARNESS_TEST_MODE" in
     echo "routing changed"
     exit 0
     ;;
+  hang)
+    exec sleep 600
+    ;;
   *) exit 0 ;;
 esac
 EOF
@@ -119,6 +122,21 @@ expect_runs 6 "antigravity answers a model stop"
 echo gated >>flake.nix
 test -z "$(NO_MISTAKES_GATE=1 "$harness" turn)"
 expect_runs 6 "nothing runs inside a pipeline"
+
+echo hang >>flake.nix
+HARNESS_TEST_MODE=hang
+PLAYBOOK_TURN_TIMEOUT=2 "$harness" turn >"$temp/hung" &
+hung=$!
+while [ "$(runs)" -lt 7 ]; do sleep 0.1; done
+cp flake.nix "$temp/hung.nix"
+echo later >>flake.nix
+test -z "$("$harness" turn)"
+expect_runs 7 "a turn that ends while a check runs starts none"
+wait "$hung"
+expect_in "did not finish within 2s" "$(cat "$temp/hung")"
+cp "$temp/hung.nix" flake.nix
+test -z "$(PLAYBOOK_TURN_TIMEOUT=2 "$harness" turn)"
+expect_runs 7 "a state whose check was stopped is not checked again"
 
 if "$harness" turn --hook=bogus 2>/dev/null; then
   echo "Expected an unknown hook format to fail" >&2

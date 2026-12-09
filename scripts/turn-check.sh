@@ -19,9 +19,13 @@ notice() {
   printf '%s\n' "$1"
 }
 
+capped() {
+  awk -v max="$1" -v rest="$2" 'NR <= max { print } END { if (NR > max) printf rest "\n", NR - max }'
+}
+
 if ! report=$(playbook-lint 2>&1); then
   section "playbook-lint found problems; each message says what to write instead:"
-  printf '%s\n' "$report"
+  printf '%s\n' "$report" | capped 400 "... %d more lines; run playbook-lint to see them all."
 fi
 
 while IFS= read -r file; do
@@ -45,9 +49,7 @@ if [ -f flake.nix ]; then
   files=$(git ls-files --others --exclude-standard 2>/dev/null || true)
   if [ -n "$files" ]; then
     section "New files git does not track, so the flake cannot see them. git add the ones that belong to the project, and delete or ignore the rest:"
-    while IFS= read -r file; do
-      printf '  %s\n' "$file"
-    done <<<"$files"
+    printf '%s\n' "$files" | sed 's/^/  /' | capped 40 "  ... and %d more; git status lists them all."
   fi
 fi
 
