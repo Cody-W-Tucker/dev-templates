@@ -2,7 +2,7 @@
 
 ## Vision
 
-<!-- vision: author-approved 2026-12-03 -->
+<!-- vision: author-approved 2026-12-09 -->
 
 `playbook` exists so that a lesson that costs real work in one project turns into real value in all the others.
 It serves anyone who works with agents, alone or as a company, and the agents themselves.
@@ -82,6 +82,8 @@ The agent that does the work never approves it, and public copy, spending and se
 
 The playbook works on projects kept in Git on NixOS systems.
 It ships what the loop needs to reach the agent and read the work, the harness plugins, MCP servers and end-of-turn hooks, and the tracing, memory and session-search tools, as home-manager modules a system configuration installs once for every project.
+It integrates outside tools that give the loop a place it lacks, such as somewhere to keep judgment that loads only where it applies.
+Each starts on trial: a project it fits is offered it, it is set up in its own session, and once it has been used the person settles it, with what that taught about where it applies, or retires it.
 It is open and free to use; the value lies in steering a system with it, not in its code.
 It is portable: it carries mechanisms, origins told without private details, and versions any project can install.
 It holds itself to its own lessons: its skills and template pass its own checks.

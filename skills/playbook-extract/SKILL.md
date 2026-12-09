@@ -25,7 +25,7 @@ Sort every piece of prose before building anything:
 
 | What it is | Where it goes |
 | --- | --- |
-| How the project thinks, and calls that need judgment | Prose in the nearest agent instruction file |
+| How the project thinks, and calls that need judgment | Prose in the nearest agent instruction file, or in a set-up integration whose record `holds` that kind of judgment, written through its skill |
 | A habit a capable model brings from its training that is wrong here, in code that still builds | A rule in `checks/rules` |
 | Anything that breaks the build or evaluation, or adds a warning | Nothing new: the end-of-turn check and `nix flake check` already report the whole class |
 | A fact about one file or service | Where the project records decisions, not a check |

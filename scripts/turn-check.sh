@@ -24,6 +24,18 @@ if ! report=$(playbook-lint 2>&1); then
   printf '%s\n' "$report"
 fi
 
+while IFS= read -r file; do
+  ready=$(integration_field "$file" ready)
+  [ -n "$ready" ] && [ -e "$ready" ] || continue
+  mapfile -t args < <(integration_args "$file" check)
+  [ "${#args[@]}" -gt 0 ] || continue
+  program=$(integration_field "$file" program)
+  if ! report=$("$program" "${args[@]}" 2>&1); then
+    section "The $(integration_field "$file" id) integration's $program ${args[*]} found problems in $ready; fix each one with its skill:"
+    printf '%s\n' "$report"
+  fi
+done < <(integration_files)
+
 if [ -f flake.nix ]; then
   files=$(git ls-files --others --exclude-standard 2>/dev/null || true)
   if [ -n "$files" ]; then

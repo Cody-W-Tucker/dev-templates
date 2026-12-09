@@ -1,0 +1,55 @@
+set -euo pipefail
+
+skills=$1
+turn_check=$2
+ghost=$3
+temp=$(mktemp -d)
+trap 'rm -rf -- "$temp"' EXIT
+export HOME="$temp/home"
+export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+mkdir -p "$HOME"
+
+git init -q -b main "$temp/repo"
+cd "$temp/repo"
+
+"$skills"
+if [ -e .claude/skills/ghost ]; then
+  echo "the ghost skill is linked although the ghost package is not on the dev shell" >&2
+  exit 1
+fi
+
+PATH="$ghost/bin:$PATH" "$skills"
+for target in .agents/skills .claude/skills; do
+  if [ "$(readlink "$target/ghost")" != "$ghost/share/skills/ghost" ]; then
+    echo "with the ghost package on the dev shell, $target/ghost should link its skill" >&2
+    exit 1
+  fi
+done
+if ! grep -qxF /.claude/skills/ghost .git/info/exclude; then
+  echo "the linked ghost skill should be excluded from Git" >&2
+  exit 1
+fi
+
+"$skills"
+if [ -e .claude/skills/ghost ]; then
+  echo "the ghost skill should be unlinked once the package leaves the dev shell" >&2
+  exit 1
+fi
+
+"$turn_check"
+
+mkdir .ghost
+echo broken >.ghost/manifest.yml
+if output=$("$turn_check"); then
+  echo "the turn check passed a ghost package whose manifest is broken" >&2
+  exit 1
+fi
+if ! grep -q "ghost integration's ghost validate found problems" <<<"$output"; then
+  echo "the turn check did not say which integration found the problem:" >&2
+  printf '%s\n' "$output" >&2
+  exit 1
+fi
+
+rm -rf .ghost
+"$ghost/bin/ghost" init >/dev/null
+"$turn_check"

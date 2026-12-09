@@ -73,6 +73,7 @@ A lesson whose check exists but did not reach the agent is a gap for the wiring 
 ## Write the lessons
 
 Each lesson goes where the agent will meet it: the agent instruction file nearest the work it governs, or a skill when it applies only in one situation.
+When an integration this project has set up `holds` that kind of judgment, as `nix run --inputs-from . playbook#playbook-integrations -- json` shows, the lesson goes there through the integration's skill instead.
 Carry `when`, `notice` and `do`, in the fewest words that hold them; the origin stays in the record.
 
 With Backpass, shape its proposals by the causes you found, then review them through `backpass apply`, so the person accepts or rejects each edit with its evidence beside it.
@@ -109,3 +110,8 @@ For each lesson in `playbook-lessons list --dir lessons`, look at the work in th
 - Any lesson whose problem the work no longer shows, for reasons other than the lesson: set `retired`, with the evidence in the change.
 
 A lesson stays until the work shows it no longer matters, even when its payoff is too slow to measure.
+
+## Report on integrations on trial
+
+For each integration on the project's dev shell whose status in `nix run --inputs-from . playbook#playbook-integrations -- list` is `trial`, run its program with its record's `usage` arguments, and read the window's work against its `settle_when` and `retire_when`.
+Report what that shows to the person; settling or retiring it is a feature request through `playbook-request-feature`, sent only once they agree.

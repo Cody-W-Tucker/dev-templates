@@ -18,10 +18,14 @@ script {
     nix
     playbook-rules
   ];
-  env.PLAYBOOK_RULES = "${playbook.rules}";
+  env = {
+    PLAYBOOK_RULES = "${playbook.rules}";
+    PLAYBOOK_INTEGRATIONS = playbook.integrations;
+  };
   files = [
     ../../scripts/lib/rules.sh
     ../../scripts/lib/languages.sh
+    ../../scripts/lib/integrations.sh
     ../../scripts/doctor.sh
   ];
 }

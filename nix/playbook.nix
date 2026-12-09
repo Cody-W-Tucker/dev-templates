@@ -45,6 +45,16 @@ in
     "playbook-request-feature"
     "playbook-workarounds"
   ];
+  integrations = source [ ../integrations ] + "/integrations";
+  integrationPackages =
+    map (name: (builtins.fromJSON (builtins.readFile (../integrations + "/${name}"))).package)
+      (
+        lib.attrNames (
+          lib.filterAttrs (name: type: type == "regular" && lib.hasSuffix ".json" name) (
+            builtins.readDir ../integrations
+          )
+        )
+      );
   rules = ../checks/rules;
   tests = ../checks/tests;
   lessons = "${
