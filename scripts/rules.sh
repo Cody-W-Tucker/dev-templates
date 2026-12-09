@@ -213,7 +213,7 @@ status() {
           printf '%s\t%s\t%s\t%s\n' "$state" "$id" "${here[$id]}" "$(describe "$state" "$id")"
           continue
         fi
-        state=off-with-copy
+        state="off-with-copy"
         printf '%s\t%s\t%s\t%s\n' "$state" "$id" "${here[$id]}" "$(describe "$state" "$id")"
         continue
       fi
@@ -230,7 +230,7 @@ status() {
           if [ "$recorded_hash" = "$current_hash" ]; then state=off; else state="off-behind"; fi
         else state=on; fi
       elif [ -n "${off[$id]+set}" ]; then
-        state=off-untaken
+        state="off-untaken"
       elif [[ "$project" == *" $language "* ]]; then
         state=missing
       else
