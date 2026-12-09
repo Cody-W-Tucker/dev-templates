@@ -4,7 +4,7 @@ severity: error
 rule:
   kind: comment
   not:
-    regex: '^(#!|#.*-\*-\s*coding|#\s*(type:|noqa\b|nosec\b|pragma:|fmt:\s*(off|on|skip)\b|ruff:|isort:|pyright:|pylint:|mypy:))'
+    regex: '^(#!|#.*-\*-\s*coding|#\s*(type:|noqa\b|nosec\b|pragma:|fmt:\s*(off|on|skip)\b|ruff:|flake8:|isort:|pyright:|pylint:|mypy:))'
 message: >-
   A comment explains or defers a problem instead of resolving it, goes stale
   where nobody looks, and agents read it as a rule, which makes the code

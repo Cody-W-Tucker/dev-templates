@@ -18,6 +18,8 @@ invalid:
   - |
     # ruff: noqa: E501
   - |
+    # flake8: noqa
+  - |
     x = f()  # pyright: ignore[reportAttributeAccessIssue]
   - |
     import subprocess  # nosec B404

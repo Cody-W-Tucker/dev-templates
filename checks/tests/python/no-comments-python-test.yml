@@ -37,6 +37,9 @@ valid:
     # ruff: noqa: F401
     import os
   - |
+    # flake8: noqa
+    import os
+  - |
     # isort: skip_file
     import os
 invalid:
