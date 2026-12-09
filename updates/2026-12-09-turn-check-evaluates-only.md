@@ -1,12 +1,15 @@
 # The turn check only asks whether the project still evaluates
 
-The end-of-turn check no longer lints.
-It lists files git does not track, because the flake cannot see them, and in a flake with `nixosConfigurations` evaluates every host when `.nix` files or the lock changed, reporting a host that stops evaluating and new evaluation or workaround warnings.
+The end-of-turn check no longer lints or reports warnings.
+It lists `.nix` files git does not track, because no evaluation can see them, and in a flake with `nixosConfigurations` evaluates every host when `.nix` files or the lock changed, reporting the flake or any host that no longer evaluates.
+It evaluates with iets and its cache, falling back to `nix` for a host iets cannot evaluate, so agents need not evaluate hosts themselves.
+A parse error that breaks `nixosConfigurations` itself used to pass the turn silently; it is now reported with its file and line.
 Everything else moved to the No Mistakes pipeline:
 
 - `playbook-lint` runs in `nix flake check`, which the pipeline's lint runs; the language server still shows the rules while the agent edits.
 - A language's own linter (Biome, Credo, golangci-lint, Ruff, shellcheck, `npm run lint`) runs in the pipeline's lint, from the template's `packages.lint` or the project's `npm run lint`.
 - An integration's check runs through `playbook-integrations run` in the pipeline's lint.
+- Evaluation and workaround warnings, and host builds, come from `nix flake check` in the pipeline's lint.
 - The roots a change adds and the needs it leaves without a root come from `playbook-roots added`, and the pipeline's review raises each one as an ask-user finding.
 
 `lib.turnCheck { pkgs; steps; }` stays, for a compile step no language server covers.
@@ -20,4 +23,5 @@ Everything else moved to the No Mistakes pipeline:
    A project without a `.no-mistakes.yaml` takes the template's.
 4. A project with a set-up integration adds `nix develop --command nix run --inputs-from . playbook#playbook-integrations -- run` to that `lint` command.
 5. A flake with `nixosConfigurations` copies the `review.path_instructions` block from the nixos-vps template's `.no-mistakes.yaml`, so the review asks about every root a change adds. No Mistakes reads it from the default branch, so it takes effect once this change is merged.
-6. Run `nix run .#turn-check` on a change that touches a `.nix` file and confirm it reports only evaluation, then run `playbook-doctor`.
+6. Replace any instruction in the project's `AGENTS.md` that tells agents to run `nix flake check`, `nix eval` or a host build to check their own work: the turn check evaluates the hosts when the turn ends, and the pipeline runs the rest.
+7. Run `nix run .#turn-check` on a change that touches a `.nix` file and confirm it reports only evaluation, then run `playbook-doctor`.

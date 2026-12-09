@@ -19,9 +19,9 @@ capped() {
 }
 
 if [ -f flake.nix ]; then
-  files=$(git ls-files --others --exclude-standard 2>/dev/null || true)
+  files=$(git ls-files --others --exclude-standard -- '*.nix' 2>/dev/null || true)
   if [ -n "$files" ]; then
-    section "New files git does not track, so the flake cannot see them. git add the ones that belong to the project, and delete or ignore the rest:"
+    section "New .nix files git does not track, so no evaluation can see them. git add the ones that belong to the project, and delete or ignore the rest:"
     printf '%s\n' "$files" | sed 's/^/  /' | capped 40 "  ... and %d more; git status lists them all."
   fi
 fi
@@ -44,70 +44,46 @@ last_error() {
   ' | sed -n '1,40p'
 }
 
-warnings() {
-  grep -E '^(evaluation )?warning:' | grep -v 'Git tree .* is dirty' | sort -u || true
-}
-
 evaluate() {
-  local err
-  if [ -n "${PLAYBOOK_IETS-}" ] && err=$("$PLAYBOOK_IETS" eval --no-tracing-cache --raw "$1#$2" 2>&1 >/dev/null); then
-    [ -z "$err" ] || printf '%s\n' "$err" >&2
+  if [ -n "${PLAYBOOK_IETS-}" ] && "$PLAYBOOK_IETS" eval --raw "$root#$1" >/dev/null 2>&1; then
     return 0
   fi
-  nix eval --option warn-dirty false --raw "$1#$2" >/dev/null
+  nix eval --option warn-dirty false --raw "$root#$1" >/dev/null
 }
 
-targets() {
-  local system
-  nix eval --option warn-dirty false --json "$root#nixosConfigurations" --apply builtins.attrNames 2>/dev/null |
-    jq -r '.[] | "\(.)\tnixosConfigurations.\"\(.)\".config.system.build.toplevel.drvPath"' || true
-  system=$(nix eval --raw --impure --expr builtins.currentSystem 2>/dev/null) || return 0
-  if [ "$(nix eval --option warn-dirty false --json "$root#checks.$system" --apply 'c: c ? workarounds' 2>/dev/null)" = true ]; then
-    printf 'the workarounds check\tchecks.%s.workarounds.drvPath\n' "$system"
-  fi
-}
-
-check_evaluations() {
-  local base baseref list label attr key state work baseline fresh
+check_hosts() {
+  local base hosts host work
   base=$(upstream_base) || return 0
   [ -n "$(git diff "$base" --name-only -- '*.nix' flake.lock)" ] || return 0
-  list=$(targets)
-  [ -n "$list" ] || return 0
-
-  baseref="git+file://$root?rev=$base"
-  state=${XDG_STATE_HOME:-$HOME/.local/state}/playbook/hosts/$(printf '%s' "$root" | sha256sum | cut -c1-16)
-  mkdir -p "$state"
   work=$(mktemp -d)
-
-  while IFS=$'\t' read -r label attr; do
-    key=$(printf '%s' "$attr" | sha256sum | cut -c1-16)
-    { evaluate "$root" "$attr" 2>"$work/$key.err" || touch "$work/$key.failed"; } &
-    if [ ! -e "$state/warnings-$base-$key" ]; then
-      { evaluate "$baseref" "$attr" 2>&1 | clean | warnings >"$state/warnings-$base-$key.tmp" &&
-        mv "$state/warnings-$base-$key.tmp" "$state/warnings-$base-$key"; } &
+  if ! nix eval --option warn-dirty false --json "$root#nixosConfigurations" --apply builtins.attrNames >"$work/hosts" 2>"$work/hosts.err"; then
+    if ! grep -q "does not provide attribute" "$work/hosts.err"; then
+      section "The flake's nixosConfigurations no longer evaluate:"
+      clean <"$work/hosts.err" | last_error | sed 's/^/  /'
     fi
-  done <<<"$list"
+    rm -rf "$work"
+    return 0
+  fi
+  hosts=$(jq -r '.[]' "$work/hosts")
+  if [ -z "$hosts" ]; then
+    rm -rf "$work"
+    return 0
+  fi
+
+  while IFS= read -r host; do
+    { evaluate "nixosConfigurations.\"$host\".config.system.build.toplevel.drvPath" 2>"$work/$host.err" || touch "$work/$host.failed"; } &
+  done <<<"$hosts"
   wait
 
-  while IFS=$'\t' read -r label attr; do
-    key=$(printf '%s' "$attr" | sha256sum | cut -c1-16)
-    if [ -e "$work/$key.failed" ]; then
-      section "$label no longer evaluates:"
-      clean <"$work/$key.err" | last_error | sed 's/^/  /'
-      continue
-    fi
-    baseline=$state/warnings-$base-$key
-    [ -e "$baseline" ] || baseline=/dev/null
-    fresh=$(clean <"$work/$key.err" | warnings | comm -13 "$baseline" -)
-    if [ -n "$fresh" ]; then
-      section "New evaluation warnings on $label since $(git rev-parse --short "$base"):"
-      printf '%s\n' "$fresh" | sed 's/^/  /'
-    fi
-  done <<<"$list"
+  while IFS= read -r host; do
+    [ -e "$work/$host.failed" ] || continue
+    section "$host no longer evaluates:"
+    clean <"$work/$host.err" | last_error | sed 's/^/  /'
+  done <<<"$hosts"
   rm -rf "$work"
 }
 
 if [ -f flake.nix ]; then
-  check_evaluations
+  check_hosts
 fi
 exit "$status"

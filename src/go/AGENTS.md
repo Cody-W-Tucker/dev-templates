@@ -34,4 +34,4 @@ Record a decision the project must keep in `docs/decisions.md`, one entry per de
 
 A change is done when `nix flake check`, `go vet ./...` and `go test ./...` pass.
 
-Temporary workarounds are declared in `workarounds.nix` with a reason, upstream, reviewBy, breaks, undo and files; `nix flake check` and the turn check warn with the removal steps once one is obsolete, past its review date or its probe stops reproducing.
+Temporary workarounds are declared in `workarounds.nix` with a reason, upstream, reviewBy, breaks, undo and files; `nix flake check` warns with the removal steps once one is obsolete, past its review date or its probe stops reproducing.
