@@ -88,6 +88,17 @@ For each lesson the person accepts, write `lessons/<id>.json`, shaped like the p
 
 Run `nix run --inputs-from . playbook#playbook-lessons -- check --dir lessons`.
 
+## Replay the rules on trial
+
+A rule on trial ships with `severity: hint` and a lesson whose status is `new`.
+Committed code under-counts what agents write, because a corrected mistake leaves no trace there.
+Run `nix run --inputs-from . playbook#playbook-replay -- --since <window date>`, without `--since` when the window is `never`.
+`writes` is what agents wrote in the rule's language, `matched` and `sessions` how often that code brought in the pattern, and `corrected` how often a later edit in the same session took it out.
+
+- Agents write it and it gets corrected: set the rule to `severity: error`, and the lesson to `status: extracted` and `form: check` with the rule in `mechanism`.
+- Agents do not write it over two evaluation windows, with writes in its language in both: delete the rule and its test, and set the lesson to `retired` with the numbers in the change.
+- Anything else stays on trial; set `reviewed` to today.
+
 ## Review the lessons already recorded
 
 For each lesson in `playbook-lessons list --dir lessons`, look at the work in the window and set `reviewed` to today.
