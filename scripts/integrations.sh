@@ -13,6 +13,9 @@ all() {
   if [ "${#files[@]}" -eq 0 ]; then
     echo '[]'
   else
+    for file in "${files[@]}"; do
+      jq empty "$file" >/dev/null 2>&1 || { echo "integrations/$(basename "$file") is not valid JSON" >&2; return 1; }
+    done
     jq -s 'sort_by(.id)' "${files[@]}"
   fi
 }
@@ -31,6 +34,11 @@ case "$command" in
     status=0
     for file in "${files[@]}"; do
       name=$(basename "$file" .json)
+      if ! jq empty "$file" >/dev/null 2>&1; then
+        printf 'integrations/%s.json is not valid JSON\n' "$name"
+        status=1
+        continue
+      fi
       problems=$(jq -r --arg name "$name" '
         def need(k): if (has(k) and (.[k] | tostring | length > 0)) then empty else "is missing \(k)" end;
         need("id"), need("status"), need("serves"), need("holds"), need("offer"), need("applies"),

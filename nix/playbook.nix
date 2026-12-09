@@ -46,15 +46,23 @@ in
     "playbook-workarounds"
   ];
   integrations = source [ ../integrations ] + "/integrations";
-  integrationPackages =
-    map (name: (builtins.fromJSON (builtins.readFile (../integrations + "/${name}"))).package)
+  integrationPackages = builtins.filter (package: package != null) (
+    map
+      (
+        name:
+        let
+          record = builtins.fromJSON (builtins.readFile (../integrations + "/${name}"));
+        in
+        if (record.status or "") == "retired" then null else record.package
+      )
       (
         lib.attrNames (
           lib.filterAttrs (name: type: type == "regular" && lib.hasSuffix ".json" name) (
             builtins.readDir ../integrations
           )
         )
-      );
+      )
+  );
   rules = ../checks/rules;
   tests = ../checks/tests;
   lessons = "${
