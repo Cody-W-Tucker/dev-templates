@@ -114,12 +114,12 @@ if [ -f checks/playbook.yml ]; then
 elif [ -f checks/sgconfig.yml ] && grep -rqs '^[[:space:]]*playbook:' checks/rules; then
   fail "rules" "This project carries copies of the playbook's rules. Run playbook-rules migrate and commit the result: it keeps the copies changed here, switches off with their reasons the ones disabled here, and names the rest of the baseline in checks/playbook.yml so they run from the locked playbook."
 elif [ -f checks/sgconfig.yml ]; then
-  note "rules" "checks/sgconfig.yml runs only this project's own rules; playbook-rules add names the playbook baseline for its languages in checks/playbook.yml."
+  note "rules" "checks/sgconfig.yml runs only this project's own rules; run playbook-rules migrate to name the playbook baseline in checks/playbook.yml, keeping these rules."
 else
   fail "rules" "Run playbook-rules add and commit checks/playbook.yml, which names the languages whose playbook rules this project runs."
 fi
 
-covered=$(for rule in $(rule_files "$PLAYBOOK_RULES") $(rule_files checks/rules); do rule_language "$rule"; done | sort -u)
+covered=$(for rule in $(active_rule_files); do rule_language "$rule"; done | sort -u)
 for lang in $(project_languages); do
   if ! grep -qx "$lang" <<<"$covered"; then
     gap "lessons: $lang" "No rule covers $lang yet, here or in the playbook; run playbook-fit for the lessons and a reference rule to start from."

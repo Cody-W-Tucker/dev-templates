@@ -82,7 +82,7 @@ need_taken() {
 
 need_declaration() {
   if [ ! -f "$baseline_declaration" ] && [ -f "$legacy_config" ]; then
-    echo "playbook-rules: this project carries copies of the playbook's rules; run playbook-rules migrate first, so it names its baseline in $baseline_declaration." >&2
+    echo "playbook-rules: this project still runs checks/sgconfig.yml without naming its baseline; run playbook-rules migrate first, so it names its baseline in $baseline_declaration." >&2
     exit 1
   fi
 }
@@ -232,20 +232,24 @@ show_diff() {
 }
 
 add_languages() {
-  local language added=()
+  local language added=() unknown=0
   for language in "$@"; do
     if [ -z "${upstream_languages[$language]:-}" ]; then
       echo "playbook-rules: the locked playbook has no rules for $language; write this project's own in checks/rules." >&2
+      unknown=1
       continue
     fi
     declared "$language" && continue
     languages+=("$language")
     added+=("$language")
   done
-  write_declaration languages off
-  if [ "${#added[@]}" -gt 0 ]; then
-    echo "$baseline_declaration takes the playbook's rules for ${added[*]}"
+  if [ "${#added[@]}" -eq 0 ]; then
+    [ "$unknown" -eq 0 ] || return 1
+    return 0
   fi
+  write_declaration languages off
+  echo "$baseline_declaration takes the playbook's rules for ${added[*]}"
+  [ "$unknown" -eq 0 ]
 }
 
 switch_off() {
@@ -253,7 +257,7 @@ switch_off() {
   shift
   need_upstream "$id"
   if [ -n "${here[$id]:-}" ]; then
-    echo "playbook-rules: this project carries its own copy of $id in ${here[$id]}; set severity: off with a metadata.disabled reason there, or drop it first." >&2
+    echo "playbook-rules: this project carries its own copy of $id in ${here[$id]}; set severity: off with a metadata.disabled reason there, or delete the copy; playbook-rules drop deletes only a taken copy of the playbook's rule." >&2
     exit 1
   fi
   if [ "$#" -eq 0 ] || [ -z "${*// /}" ]; then
