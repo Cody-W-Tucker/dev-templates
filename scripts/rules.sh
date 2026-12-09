@@ -186,7 +186,7 @@ describe() {
   case "$1" in
     on) echo "runs from the locked playbook" ;;
     off) echo "off here: ${off[$2]}" ;;
-    off-behind) echo "off here, and the playbook changed it since; review the reason against the new rule, then playbook-rules on $2 and off $2 again to record this baseline" ;;
+    off-behind) echo "off here, and the playbook changed it since; review the reason against the new rule, then playbook-rules off $2 <reason> records it against this baseline, or playbook-rules on $2 turns it on" ;;
     off-retired) echo "off here, and the locked playbook no longer has it; playbook-rules on $2 removes the line" ;;
     same) echo "taken, and still matches the playbook; playbook-rules drop $2 runs the playbook's again" ;;
     modified) echo "taken and changed here; offer it home if it would help every project" ;;

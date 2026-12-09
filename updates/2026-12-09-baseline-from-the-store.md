@@ -7,8 +7,12 @@ languages:
   - bash
   - nix
 off:
-  no-checker-suppression-bash: "the reason this project does not want it"
+  no-checker-suppression-bash:
+    reason: "the reason this project does not want it"
+    playbook: 0123456789abcdef
 ```
+
+`playbook-rules off <id> <reason>` writes each `off` entry with the hash of the rule it switched off, so `playbook-rules status` and the doctor report `off-behind` once the locked playbook changes that rule; running `off` again with the reason, once it still holds, records the new version.
 
 - `playbook-lint`, `playbook-lsp`, the turn check and the comment ledger load the named baseline, minus what is off or taken, plus the project's own rule directories.
 - Moving the lock brings the baseline's new and changed rules with it; `playbook-rules export` and `update --since` are gone.
