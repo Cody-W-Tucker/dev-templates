@@ -17,18 +17,33 @@ utils:
         - kind: 'null'
         - kind: undefined
         - regex: '^(0|''''|""|undefined)$'
+        - kind: array
+          regex: '^\[\s*\]$'
         - kind: arrow_function
           regex: '^\(\s*\)\s*=>\s*\{\s*\}$'
 rule:
   kind: return_statement
-  has:
-    kind: object
-    has:
-      matches: default-field
-      nthChild:
-        position: n+2
-        ofRule:
+  any:
+    - has:
+        kind: object
+        has:
           matches: default-field
+          nthChild:
+            position: n+2
+            ofRule:
+              matches: default-field
+    - has:
+        kind: object
+        has:
+          matches: default-field
+        not:
+          has:
+            kind: pair
+            nthChild:
+              position: 2
+              ofRule:
+                kind: pair
+    - regex: '^return\s+(null|undefined|false|0|''''|""|\[\s*\]|\(\s*\)\s*=>\s*\{\s*\})\s*;?$'
   inside:
     kind: catch_clause
     stopBy:

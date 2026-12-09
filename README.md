@@ -197,7 +197,7 @@ NixOS servers on a provider's NixOS image, deployed over SSH from this machine.
 
 ### [`shell`](./src/shell/)
 
-- [shellcheck] over tracked `*.sh` and `*.bash` files (configured in `.shellcheckrc`) in the end-of-turn check
+- [shellcheck] over `*.sh` and `*.bash` files (configured in `.shellcheckrc`) in the end-of-turn check
 
 ## License
 
