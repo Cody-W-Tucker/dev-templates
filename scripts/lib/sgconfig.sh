@@ -70,12 +70,13 @@ playbook_sgconfig() {
 
 playbook_check_declaration() {
   local root=$1 status=0 file language id reason
-  local -A upstream_ids upstream_languages local_ids
+  local -A upstream_ids upstream_languages upstream_language_of local_ids declared_languages_here
   [ -f "$root/checks/playbook.yml" ] || return 0
   while read -r file; do
     [ -n "$file" ] || continue
     upstream_ids[$(rule_id "$file")]=1
     upstream_languages[$(rule_language "$file")]=1
+    upstream_language_of[$(rule_id "$file")]=$(rule_language "$file")
   done < <(rule_files "$PLAYBOOK_RULES")
   while read -r file; do
     [ -n "$file" ] && local_ids[$(rule_id "$file")]=1
@@ -87,6 +88,9 @@ playbook_check_declaration() {
       status=1
     fi
   done < <(cd "$root" && declared_languages)
+  while read -r language; do
+    [ -n "$language" ] && declared_languages_here[$language]=1
+  done < <(cd "$root" && declared_languages)
   while IFS=$'\t' read -r id reason; do
     [ -n "$id" ] || continue
     if [ -z "${upstream_ids[$id]:-}" ]; then
@@ -94,6 +98,9 @@ playbook_check_declaration() {
       status=1
     elif [ -n "${local_ids[$id]:-}" ]; then
       echo "checks/playbook.yml: $id is switched off, and this project also carries its own copy in checks/rules. Keep one choice: remove the line to run the copy, or delete the copy; playbook-rules drop deletes only a taken copy of the playbook's rule." >&2
+      status=1
+    elif [ -z "${declared_languages_here[${upstream_language_of[$id]}]:-}" ]; then
+      echo "checks/playbook.yml: $id is switched off, but this project does not take ${upstream_language_of[$id]}; playbook-rules add ${upstream_language_of[$id]} takes it first, or remove the line." >&2
       status=1
     elif [ -z "$reason" ]; then
       echo "checks/playbook.yml: $id is switched off without saying why. Give the reason this project does not want it, so the next agent and the playbook can read the choice." >&2

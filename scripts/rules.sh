@@ -203,6 +203,8 @@ status() {
       language=$(rule_language "${upstream[$id]}")
       if [ -f "$baseline_declaration" ] && declared "$language"; then
         if [ -n "${off[$id]+set}" ]; then state=off; else state=on; fi
+      elif [ -n "${off[$id]+set}" ]; then
+        state=off
       elif [[ "$project" == *" $language "* ]]; then
         state=missing
       else
@@ -234,6 +236,7 @@ show_diff() {
 add_languages() {
   local language added=() unknown=0
   for language in "$@"; do
+    language=$(tr '[:upper:]' '[:lower:]' <<<"$language")
     if [ -z "${upstream_languages[$language]:-}" ]; then
       echo "playbook-rules: the locked playbook has no rules for $language; write this project's own in checks/rules." >&2
       unknown=1
