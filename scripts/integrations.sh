@@ -40,16 +40,21 @@ case "$command" in
         continue
       fi
       problems=$(jq -r --arg name "$name" '
-        def need(k): if (has(k) and (.[k] | tostring | length > 0)) then empty else "is missing \(k)" end;
-        need("id"), need("status"), need("serves"), need("holds"), need("offer"), need("applies"),
-        need("package"), need("program"), need("setup"), need("settle_when"), need("retire_when"),
-        need("origin"), need("reviewed"),
+        def needStr(k): if (has(k) and ((.[k] | type) == "string") and (.[k] | length > 0)) then empty else "needs \(k) as a non-empty string" end;
+        needStr("id"), needStr("status"), needStr("serves"), needStr("holds"), needStr("offer"),
+        needStr("package"), needStr("program"), needStr("setup"), needStr("settle_when"), needStr("retire_when"),
+        needStr("origin"), needStr("reviewed"),
+        (if (has("skill") and (((.skill | type) != "string") or ((.skill | length) == 0))) then "has a skill that is not a non-empty string" else empty end),
+        (if (has("ready") and (((.ready | type) != "string") or ((.ready | length) == 0))) then "has a ready that is not a non-empty string" else empty end),
         (if .id != $name then "has id \(.id) but the file is \($name).json" else empty end),
         (if (.status | IN("trial", "settled", "retired")) then empty
          else "has status \(.status); use trial, settled or retired" end),
-        (if (.applies | type) == "object" and (.applies.file | type) == "string" and (.applies.jq | type) == "string"
+        (if ((.applies | type) == "object" and ((.applies.file | type) == "string") and ((.applies.file | length) > 0)
+            and ((.applies.jq | type) == "string") and ((.applies.jq | length) > 0))
          then empty else "needs applies.file and applies.jq, the file whose contents decide whether a project is offered it" end),
-        (if ((.check // []) | type) == "array" and ((.usage // []) | type) == "array" then empty
+        (if (((.check // []) | type) == "array" and ((.check // []) | all(.[]?; ((type == "string") and (length > 0))))
+            and (((.usage // []) | type) == "array") and ((.usage // []) | all(.[]?; ((type == "string") and (length > 0)))))
+         then empty
          else "lists check and usage as arrays of arguments to its program" end),
         (if has("check") and ((.ready // "") == "") then "has a check but no ready path saying when to run it" else empty end)
       ' "$file")

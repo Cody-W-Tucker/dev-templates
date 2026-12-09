@@ -40,4 +40,18 @@ for target in .agents/skills .claude/skills; do
       printf '/%s/%s\n' "$target" "$name" >>"$exclude"
     fi
   done < <(integration_files)
+  active=""
+  while IFS= read -r file; do
+    skill=$(integration_field "$file" skill)
+    [ -n "$skill" ] && active+="$skill"$'\n'
+  done < <(integration_files)
+  for link in "$root/$target"/*; do
+    [ -L "$link" ] || continue
+    case "$(readlink "$link")" in
+      /nix/store/*/share/skills/*) ;;
+      *) continue ;;
+    esac
+    name=$(basename "$link")
+    grep -qxF "$name" <<<"$active" || rm "$link"
+  done
 done
