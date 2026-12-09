@@ -125,6 +125,7 @@ The sections below list what each template includes. In all cases, you're free t
 ### [`bun`](./src/bun/)
 
 - [bun]
+- [Biome] (`biome lint`, configured in `biome.json`) in the end-of-turn check
 
 ### [Empty](./src/empty/)
 
@@ -141,12 +142,13 @@ A dev template that's fully customizable.
 - [inotify-tools] (Linux only)
 - [libnotify] (Linux only)
 - [terminal-notifier] (macOS only)
+- [Credo] (`mix credo --strict`, configured in `.credo.exs`) in the end-of-turn check, once the project adds it to its Mix dependencies
 
 ### [`go`](./src/go/)
 
 - [Go]
 - Standard Go tools ([goimports], [godoc], and others)
-- [golangci-lint]
+- [golangci-lint] (`golangci-lint run`, configured in `.golangci.yml`) in the end-of-turn check
 
 ### [`nix`](./src/nix/)
 
@@ -185,15 +187,17 @@ NixOS servers on a provider's NixOS image, deployed over SSH from this machine.
 - [npm]
 - [pnpm]
 - [Yarn]
+- [Biome] (`biome lint`, configured in `biome.json`) in the end-of-turn check
 
 ### [`python`](./src/python/)
 
 - [Python]
 - [pip]
+- [Ruff] (`ruff check`, configured in `ruff.toml`) in the end-of-turn check
 
 ### [`shell`](./src/shell/)
 
-- [shellcheck]
+- [shellcheck] over tracked `*.sh` and `*.bash` files (configured in `.shellcheckrc`) in the end-of-turn check
 
 ## License
 
@@ -219,6 +223,9 @@ This project is licensed under the [Mozilla Public License 2.0](./LICENSE).
 [nix]: https://nixos.org
 [nixfmt]: https://github.com/serokell/nixfmt
 [astro]: https://astro.build
+[biome]: https://biomejs.dev
+[credo]: https://github.com/rrrene/credo
+[ruff]: https://docs.astral.sh/ruff/
 [nix-direnv]: https://github.com/nix-community/nix-direnv
 [nixos]: https://nixos.org
 [cloudflared]: https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/

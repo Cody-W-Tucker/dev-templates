@@ -36,6 +36,8 @@
             };
           }
         );
+
+      scriptDir = ./scripts;
     in
     {
       overlays.default = final: prev: rec {
@@ -44,9 +46,26 @@
       };
 
       packages = forEachSupportedSystem (
-        { system, ... }:
+        { pkgs, system }:
+        let
+          turn-lint = pkgs.writeShellApplication {
+            name = "turn-lint";
+            runtimeInputs = [
+              pkgs.git
+              pkgs.biome
+            ];
+            bashOptions = [
+              "errexit"
+              "pipefail"
+            ];
+            text = builtins.readFile (scriptDir + "/turn-lint.sh");
+          };
+        in
         {
-          turn-check = inputs.playbook.packages.${system}.playbook-turn-check;
+          turn-check = inputs.playbook.lib.turnCheck {
+            inherit pkgs;
+            steps = [ turn-lint ];
+          };
           skills = inputs.playbook.packages.${system}.playbook-skills;
         }
       );
@@ -89,6 +108,7 @@
               nodejs
               pnpm
               yarn
+              biome
             ];
           };
         }
