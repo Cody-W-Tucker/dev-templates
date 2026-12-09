@@ -350,6 +350,10 @@ keep() {
 drop() {
   local id=$1
   need_taken "$id"
+  if [ -n "${off[$id]+set}" ]; then
+    echo "playbook-rules: $id is switched off here; playbook-rules on $id first, so dropping the copy does not leave a silent off line." >&2
+    exit 1
+  fi
   remove_copy "$id"
   echo "dropped this project's copy of $id"
 }
