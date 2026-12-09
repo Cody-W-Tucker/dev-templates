@@ -2,7 +2,11 @@ integration_files() {
   local file
   for file in "$PLAYBOOK_INTEGRATIONS"/*.json; do
     [ -e "$file" ] || continue
-    jq -e '.status != "retired"' "$file" >/dev/null && printf '%s\n' "$file"
+    if jq -e '.status != "retired"' "$file" >/dev/null 2>&1; then
+      printf '%s\n' "$file"
+    elif ! jq empty "$file" >/dev/null 2>&1; then
+      echo "warning: integrations/$(basename "$file") is not valid JSON; run playbook-integrations check" >&2
+    fi
   done
 }
 
