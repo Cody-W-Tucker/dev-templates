@@ -64,7 +64,7 @@ for tool in playbook-lint playbook-lsp playbook-skills playbook-rules playbook-a
       playbook-lint) why="Put playbook-lint on the default dev shell's path, so the agent can run the checks itself before its turn ends." ;;
       playbook-lsp) why="Put playbook-lsp on the default dev shell's path, so the editor shows findings while code is written." ;;
       playbook-skills) why="Run playbook-skills from the default dev shell's hook, so the skills in the project match the locked playbook version." ;;
-      playbook-rules) why="Run playbook-rules init with the project's languages from the default dev shell's hook, so a fresh checkout of this kind of project starts with the playbook's rules. Once checks/sgconfig.yml is committed init does nothing, so an existing project adds rules with playbook-rules add instead of listing languages here." ;;
+      playbook-rules) why="Run playbook-rules init with the project's languages from the default dev shell's hook, so a fresh checkout of this kind of project names the playbook's baseline for its languages. Once checks/playbook.yml is committed init does nothing, so an existing project takes another language with playbook-rules add instead of listing it here." ;;
       playbook-agents) why="Run playbook-agents init from the default dev shell's hook, so AGENTS.md carries the playbook's delivery route from one shared copy." ;;
       project) why="Put the playbook's project package on the default dev shell's path, so project start, ship, status and finish behave as the locked playbook's AGENTS.md says rather than as whatever version is installed system-wide." ;;
     esac
@@ -99,19 +99,24 @@ else
   fail "pipeline" "Add a pipeline configuration whose lint command runs nix flake check from a clean worktree without an approved .envrc."
 fi
 
-if [ -f checks/sgconfig.yml ]; then
-  pass "rules: checks/sgconfig.yml keeps this project's rule set local"
+if [ -f checks/playbook.yml ]; then
+  pass "rules: checks/playbook.yml names the playbook baseline this project takes"
   rules_status=$(playbook-rules status --tsv)
   while IFS=$'\t' read -r state id _ detail; do
     case "$state" in
       behind | diverged | disabled-behind) fail "rule $id" "$detail; playbook-rules diff $id shows both versions." ;;
+      retired | off-retired) fail "rule $id" "$detail." ;;
       modified) note "rule $id" "$detail; playbook-rules diff $id shows the change, and playbook-request-feature sends it." ;;
-      disabled) note "rule $id" "$detail" ;;
-      missing) note "rule $id" "$detail; add it with playbook-rules add $id, or leave it out." ;;
+      disabled | off) note "rule $id" "$detail" ;;
+      missing) note "rule $id" "$detail, or leave it out." ;;
     esac
   done <<<"$rules_status"
+elif [ -f checks/sgconfig.yml ] && grep -rqs '^[[:space:]]*playbook:' checks/rules; then
+  fail "rules" "This project carries copies of the playbook's rules. Run playbook-rules migrate and commit the result: it keeps the copies changed here, switches off with their reasons the ones disabled here, and names the rest of the baseline in checks/playbook.yml so they run from the locked playbook."
+elif [ -f checks/sgconfig.yml ]; then
+  note "rules" "checks/sgconfig.yml runs only this project's own rules; playbook-rules add names the playbook baseline for its languages in checks/playbook.yml."
 else
-  fail "rules" "Run playbook-rules add and commit checks/sgconfig.yml with the rules this project wants to carry."
+  fail "rules" "Run playbook-rules add and commit checks/playbook.yml, which names the languages whose playbook rules this project runs."
 fi
 
 covered=$(for rule in $(rule_files "$PLAYBOOK_RULES") $(rule_files checks/rules); do rule_language "$rule"; done | sort -u)

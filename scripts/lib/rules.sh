@@ -24,15 +24,116 @@ sgconfig_rule_dirs() {
     inside && /^[[:space:]]*-/ {sub(/^[[:space:]]*-/, ""); emit($0)}' "$1"
 }
 
-active_rule_files() {
+baseline_declaration=checks/playbook.yml
+
+declared_languages() {
+  [ -f "$baseline_declaration" ] || return 0
+  awk '
+    function emit(item) {
+      gsub(/^[[:space:]]+|[[:space:]]+$/, "", item)
+      gsub(/^["'\'']|["'\'']$/, "", item)
+      if (item != "") print tolower(item)
+    }
+    /^languages:[[:space:]]*\[/ {
+      line = $0
+      sub(/^languages:[[:space:]]*\[/, "", line)
+      sub(/\].*$/, "", line)
+      count = split(line, items, ",")
+      for (i = 1; i <= count; i++) emit(items[i])
+      exit
+    }
+    /^languages:/ {inside = 1; next}
+    inside && /^[^[:space:]-]/ {exit}
+    inside && /^[[:space:]]*-/ {sub(/^[[:space:]]*-/, ""); emit($0)}' "$baseline_declaration" | sort -u
+}
+
+declared_off() {
+  [ -f "$baseline_declaration" ] || return 0
+  awk '
+    /^off:/ {inside = 1; next}
+    inside && /^[^[:space:]]/ {exit}
+    inside && /^[[:space:]]+[^[:space:]]/ {
+      line = $0
+      sub(/^[[:space:]]+/, "", line)
+      id = line
+      sub(/[[:space:]]*:.*$/, "", id)
+      reason = line
+      if (reason ~ /:/) sub(/^[^:]*:[[:space:]]*/, "", reason); else reason = ""
+      sub(/[[:space:]]+$/, "", reason)
+      if (reason ~ /^".*"$/) {
+        reason = substr(reason, 2, length(reason) - 2)
+        gsub(/\\"/, "\"", reason)
+        gsub(/\\\\/, "\\", reason)
+      } else if (reason ~ /^'\''.*'\''$/) {
+        reason = substr(reason, 2, length(reason) - 2)
+      }
+      print id "\t" reason
+    }' "$baseline_declaration"
+}
+
+write_declaration() {
+  local -n languages_ref=$1 off_ref=$2
+  local language id reason
+  mkdir -p "$(dirname "$baseline_declaration")"
+  {
+    echo 'languages:'
+    for language in $(printf '%s\n' "${languages_ref[@]}" | sort -u); do
+      echo "  - $language"
+    done
+    if [ "${#off_ref[@]}" -gt 0 ]; then
+      echo 'off:'
+      for id in $(printf '%s\n' "${!off_ref[@]}" | sort); do
+        reason=${off_ref[$id]//\\/\\\\}
+        printf '  %s: "%s"\n' "$id" "${reason//\"/\\\"}"
+      done
+    fi
+  } >"$baseline_declaration"
+}
+
+local_rule_dirs() {
   local dir
   if [ -f checks/sgconfig.yml ]; then
     sgconfig_rule_dirs checks/sgconfig.yml | while read -r dir; do
       case "$dir" in
-        /*) rule_files "$dir" ;;
-        *) rule_files "checks/$dir" ;;
+        /*) echo "$dir" ;;
+        *) echo "checks/$dir" ;;
       esac
     done
+  elif [ -d checks/rules ]; then
+    echo checks/rules
+  fi
+}
+
+local_rule_files() {
+  local dir
+  local_rule_dirs | while read -r dir; do
+    rule_files "$dir"
+  done
+}
+
+baseline_rule_files() {
+  local languages skipped file id
+  [ -f "$baseline_declaration" ] || return 0
+  languages=" $(declared_languages | tr '\n' ' ') "
+  skipped=" $(
+    declared_off | cut -f1
+    local_rule_files | while read -r file; do rule_id "$file"; done
+  ) "
+  skipped=$(tr '\n' ' ' <<<"$skipped")
+  rule_files "$PLAYBOOK_RULES" | while read -r file; do
+    [[ "$languages" == *" $(rule_language "$file") "* ]] || continue
+    id=$(rule_id "$file")
+    [[ "$skipped" == *" $id "* ]] && continue
+    echo "$file"
+  done
+}
+
+active_rule_files() {
+  if [ -f "$baseline_declaration" ]; then
+    baseline_rule_files
+    local_rule_files
+  elif [ -f checks/sgconfig.yml ]; then
+    local_rule_files
   else
     rule_files "$PLAYBOOK_RULES"
     rule_files checks/rules

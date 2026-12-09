@@ -6,7 +6,7 @@ Fit the mechanism, not the intent: the lesson stays the same, the rule changes s
 
 The lessons this playbook version carries are the rules in the `rules` directory of this skill.
 Each rule says what it catches, its message says why, and its `metadata` names its lesson and the playbook version it was copied from.
-The project carries its own copies in `checks/rules`, which it may change, disable or delete; `playbook-rules status` compares them with this version.
+The project runs them from this version for the languages `checks/playbook.yml` names, switches any off there with a reason, and takes a copy into `checks/rules` only to change one; `playbook-rules status` lists every rule and compares each taken copy with this version.
 
 ## Find what applies
 
@@ -15,7 +15,7 @@ nix run --inputs-from . playbook#playbook-fit
 ```
 
 It lists each lesson against the languages in Git, marks each pair covered or open, and prints a reference rule and its tests for each lesson to start from.
-A pair is covered only by a rule `playbook-lint` runs here: once the project commits `checks/sgconfig.yml`, that is the rules its `ruleDirs` load, and a playbook rule the project has not added leaves its pair open.
+A pair is covered only by a rule `playbook-lint` runs here: the baseline `checks/playbook.yml` names, minus what it switches off, plus the project's own rule directories; a playbook rule for a language it does not name, or one it switched off, leaves its pair open.
 For each open pair, decide whether the lesson's mechanism is present in that kind of work: does the thing it guards against happen here?
 A lesson that cannot happen here is skipped, and the report says why.
 
@@ -29,7 +29,7 @@ Where a lesson applies but no rule covers the language:
 - Offer it back through `playbook-request-feature`, so the next project of this kind starts with it.
 
 Write it in `checks/rules/<language>`, with its tests in `checks/tests/<language>`, and without `metadata.playbook`, which marks a rule copied from the playbook.
-When sending it back, it belongs beside the lesson's other rules in the playbook's `checks/rules/<language>`, which every template for that language copies.
+When sending it back, it belongs beside the lesson's other rules in the playbook's `checks/rules/<language>`, which every project naming that language runs.
 
 ## Report
 

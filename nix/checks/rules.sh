@@ -13,23 +13,89 @@ while read -r file; do
 done < <(rule_files rules)
 [ "$status" -eq 0 ] || exit "$status"
 
+findings() {
+  grep -c "error\[$1\]" <<<"$2" || true
+}
+
 cd "$TMPDIR"
 git init -q project
 (
   cd project
   printf '# fixture\n{}\n' >probe.nix
   playbook-rules init nix
+  test ! -e checks/rules
+  test ! -e checks/sgconfig.yml
+  grep -qx '  - nix' checks/playbook.yml
   output=$(playbook-lint probe.nix 2>&1) || true
-  [[ "$output" == *'error[no-comments-nix]'* ]]
+  [ "$(findings no-comments-nix "$output")" -eq 1 ]
+
+  playbook-rules take no-comments-nix
+  grep -q '^  playbook: ' checks/rules/nix/no-comments-nix.yml
+  test -f checks/tests/nix/no-comments-nix-test.yml
+  sed -i 's/^severity: error$/severity: warning/' checks/rules/nix/no-comments-nix.yml
+  output=$(playbook-lint probe.nix 2>&1) || true
+  [ "$(findings no-comments-nix "$output")" -eq 0 ]
+  [[ "$output" == *'warning[no-comments-nix]'* ]]
+  playbook-rules status --tsv | grep -q $'^modified\tno-comments-nix\t'
+  playbook-rules drop no-comments-nix
+  test ! -e checks/rules
+
+  if playbook-rules off no-comments-nix 2>/dev/null; then
+    echo "playbook-rules switched a rule off without a reason" >&2
+    exit 1
+  fi
+  playbook-rules off no-comments-nix this fixture keeps its comments
+  playbook-lint probe.nix
+  playbook-rules status --tsv | grep -q $'^off\tno-comments-nix\t'
+  sed -i 's/: ".*"$/: ""/' checks/playbook.yml
+  if output=$(playbook-lint probe.nix 2>&1); then
+    echo "playbook-lint accepted a rule switched off without a reason" >&2
+    exit 1
+  fi
+  [[ "$output" == *'switched off without saying why'* ]]
+  playbook-rules on no-comments-nix
+  playbook-rules off no-comments-nix 'a "quoted" reason: kept'
+  [ "$(declared_off)" = $'no-comments-nix\ta "quoted" reason: kept' ]
   git add .
-  git rm -rqf checks/rules checks/tests
-  git -c user.name=Playbook -c user.email=playbook@example.invalid commit -qm 'Keep no rules'
+  git -c user.name=Playbook -c user.email=playbook@example.invalid commit -qm 'Keep comments'
 )
 git clone -q project checkout
-cd checkout
-playbook-rules init nix
-test ! -e checks/rules
-playbook-lint probe.nix
+(
+  cd checkout
+  playbook-rules init bash nix
+  if grep -q bash checks/playbook.yml; then
+    echo "playbook-rules init changed a baseline the project had already named" >&2
+    exit 1
+  fi
+  playbook-lint probe.nix
+)
+
+cd "$TMPDIR"
+git init -q legacy
+(
+  cd legacy
+  mkdir -p checks/rules/nix checks/tests/nix checks/rules/bash checks/tests/bash
+  printf 'ruleDirs:\n  - rules\ntestConfigs:\n  - testDir: tests\n' >checks/sgconfig.yml
+  for id in no-comments-nix no-comments-bash; do
+    language=${id##*-}
+    cp "$PLAYBOOK_CHECKS/rules/$language/$id.yml" "checks/rules/$language/"
+    cp "$PLAYBOOK_CHECKS/tests/$language/$id-test.yml" "checks/tests/$language/"
+    chmod u+w "checks/rules/$language/$id.yml" "checks/tests/$language/$id-test.yml"
+    rule_stamp "checks/rules/$language/$id.yml" "$(rule_hash "checks/rules/$language/$id.yml")" "$(file_hash "checks/tests/$language/$id-test.yml")"
+  done
+  sed -i 's/^severity: error$/severity: warning/' checks/rules/bash/no-comments-bash.yml
+  printf '# fixture\n{}\n' >probe.nix
+  git add .
+  playbook-rules migrate
+  test ! -e checks/rules/nix
+  test -f checks/rules/bash/no-comments-bash.yml
+  grep -qx '  - nix' checks/playbook.yml
+  grep -qx '  - bash' checks/playbook.yml
+  test -f checks/sgconfig.yml
+  output=$(playbook-lint probe.nix 2>&1) || true
+  [ "$(findings no-comments-nix "$output")" -eq 1 ]
+  grep -q '^  no-checker-suppression-bash: "not carried when this project moved' checks/playbook.yml
+)
 
 cd "$TMPDIR"
 git init -q fit

@@ -38,8 +38,11 @@ for lesson in "${lessons[@]}"; do
       continue
     fi
     open=$((open + 1))
-    if [ -n "${upstream["$lesson $language"]:-}" ]; then
-      echo "  open     $language (this project does not load the playbook's ${upstream["$lesson $language"]}; playbook-rules add ${upstream["$lesson $language"]} brings it in)"
+    id=${upstream["$lesson $language"]:-}
+    if [ -n "$id" ] && declared_off | cut -f1 | grep -qx -- "$id"; then
+      echo "  open     $language (this project does not load the playbook's $id; it is switched off in checks/playbook.yml, and playbook-rules on $id turns it on)"
+    elif [ -n "$id" ]; then
+      echo "  open     $language (this project does not load the playbook's $id; playbook-rules add $language takes it)"
     else
       echo "  open     $language"
     fi

@@ -26,9 +26,9 @@ Every project opts into a starter template of checks and verification pipelines 
 It ships each check with what puts it in front of the agent: a language server, a linter, a harness plugin, and a short skill on using them.
 It stays small, because everything an agent carries costs attention in every session, so it holds only what applies nearly everywhere.
 The playbook is the floor, not the ceiling: it supplies a small baseline for routine work and the tools to turn a project's own lessons into checks.
-The playbook keeps the canonical starter rules and their tests by language, and each template seeds only the versions that fit its kind of work.
-Once seeded, the rules and tests belong to the project, which can change them, disable a rule with a reason, or remove it.
-An upstream update offers what changed without replacing a project's choices.
+The playbook keeps the canonical starter rules and their tests by language, and runs them from the version a project locks, so the project tracks only its choices about them, never their text.
+A project names the languages whose baseline it takes, switches off any rule with a reason, and takes a copy of a rule it wants to change, which from then on is its own.
+Moving the lock brings the baseline's changes with it, never overrides a rule the project switched off or took, and shows the project when a rule it took changed upstream.
 It changes as models change, in the smallest steps: each change or retirement branches from the current check and is compared against it before it is locked in, and again whenever a later change touches it.
 
 ### Evaluate
@@ -58,7 +58,7 @@ The playbook incorporates what transfers into its starter baseline and leaves pr
 
 ### Adopt
 
-Adopt gives the project its own copies of the starter rules and tests that fit its work.
+Adopt points the project at the starter rules that fit its work; what the project tracks of them is its choices, and its own rules are what it learned.
 A project adopts the approach whole, when its owners take it on; one-off work in someone else's project follows that project's rules.
 Moving an existing project over includes reviewing every comment and instruction already in it, keeping what becomes a mechanism and dropping the rest.
 A lesson with no version for a kind of work is a gap the next project of that kind fills and sends back, from code to copy and back again.

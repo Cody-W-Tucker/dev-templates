@@ -15,8 +15,8 @@ Once the check carries a rule, its prose goes.
 If this session wrote the prose you are about to extract, tell the person to start a new session and run this skill again there, and stop.
 
 Read every agent instruction file and skill in the project, nested ones included, and run `nix run --inputs-from . playbook#playbook-lessons -- list --dir lessons`.
-Read the rules in the project's `checks/rules`, the copies of the playbook's and the project's own, so what you add fits beside them and does not repeat one.
-The copies belong to the project: when prose is a narrower or wider case of one, change that rule instead of adding a second.
+Read the rules the project runs, so what you add fits beside them and does not repeat one: its own and the copies it took in `checks/rules`, and the playbook baseline `checks/playbook.yml` names, which `playbook-rules status` lists.
+When prose is a narrower or wider case of a rule the project owns, change that rule instead of adding a second; for a baseline rule, `playbook-rules take <id>` copies it into `checks/rules` to change.
 
 ## Where each piece belongs
 
@@ -87,7 +87,7 @@ Open the change for review by someone other than this session.
 ## Send it home
 
 End the run by showing the person what it applied: each check, what prose it replaced, and what it rewrote.
-Include every change to a copy of a playbook rule; `playbook-rules status` lists them as `modified`.
+Include every change to a copy of a playbook rule and every rule switched off; `playbook-rules status` lists them as `modified` and `off`.
 Say which of them you think would help every project, and why; with the person's approval, send each through `playbook-request-feature`.
 Decide where each belongs first:
 

@@ -15,31 +15,26 @@ If they do not, fix that first in its own change, so the update shows only what 
 
 ## Move the lock
 
-Note the old revision's `lastModified` from `flake.lock`, and export the rules it locks to a scratch directory outside the project:
-
-```sh
-nix run --inputs-from . playbook#playbook-rules -- export <scratch>/playbook-before
-```
-
-Then run `nix flake update playbook` and change nothing else.
+Note the old revision's `lastModified` from `flake.lock`, then run `nix flake update playbook` and change nothing else.
 Read what changed in the playbook between the old and new revisions: new lessons, changed messages, retired checks.
 When a change needs every project to act, the playbook ships an update note for it in its `updates` directory, named by date; apply every note dated after the old revision, in order.
 
-## Offer the rule changes
+## Reconcile the rule choices
 
-The project owns its copies of the playbook's rules in `checks/rules`, so an update offers changes to them and never overwrites them.
+The starter rules run from the locked playbook, so moving the lock already brought in every new and changed rule for the languages `checks/playbook.yml` names.
+What the project tracks is its choices about them, and those an update never overrides:
 
 ```sh
-nix run --inputs-from . playbook#playbook-rules -- update --since <scratch>/playbook-before
+nix run --inputs-from . playbook#playbook-rules -- status
 ```
 
-It lists only the rules the playbook changed, added or retired between the two revisions, each with its diff; every other rule is left as it is, including rules this project changed, disabled or deleted.
-Show the person each offer and apply what they choose:
+Show the person each row that asks for a decision and apply what they choose:
 
-- An unchanged copy: `take <id>` brings in the new version, or `keep <id>` stays on this one.
-- A copy changed here too: merge the playbook's change into it by hand, then `keep <id>`.
-- A disabled copy: check the reason still holds against the change, then `keep <id>`.
-- A new rule: `add <id>`. A retired one: delete it and its tests, or remove its `metadata.playbook` to keep it as the project's own.
+- A taken copy the playbook changed (`behind`): `take <id>` brings in the new version, `keep <id>` stays on this one, or `drop <id>` runs the playbook's from now on.
+- A taken copy changed on both sides (`diverged`): merge the playbook's change into it by hand, then `keep <id>`.
+- A rule switched off (`off`) that the playbook changed: check the reason still holds against the change.
+- A retired rule (`retired`, `off-retired`): delete the copy and its tests or remove its `metadata.playbook` to keep it as the project's own; for an `off` line, `on <id>` removes it.
+- A new language here (`missing`): `add <language>`, or leave it out.
 
 `keep` records that the copy is reconciled with the new version, so the doctor stops reporting it.
 

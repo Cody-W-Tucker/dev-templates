@@ -17,9 +17,10 @@ turn  When an agent turn ends in a flake project that differs from its
         --hook=antigravity  Read an Antigravity Stop event on stdin and answer it.
         --hook=text         Print the report and exit 1 when the agent must act.
 
-lsp   Start the ast-grep language server with the project's own rules:
-      the playbook's rules when the project keeps checks/, its own
-      sgconfig.yml otherwise, and no rules in any other project.
+lsp   Start the ast-grep language server with the project's rules: the
+      playbook baseline checks/playbook.yml names plus checks/rules when
+      the project keeps checks/, its own sgconfig.yml otherwise, and no
+      rules in any other project.
 EOF
 }
 
@@ -138,7 +139,7 @@ lsp() {
   local root
   root=$(git rev-parse --show-toplevel 2>/dev/null || pwd -P)
   cd "$root"
-  if [ -f checks/sgconfig.yml ] || [ -d checks/rules ]; then
+  if [ -f checks/playbook.yml ] || [ -f checks/sgconfig.yml ] || [ -d checks/rules ]; then
     exec playbook-lsp
   elif [ -f sgconfig.yml ]; then
     exec ast-grep lsp
