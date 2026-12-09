@@ -14,6 +14,9 @@
     "checks/rules/javascript/no-comments-javascript.yml",
     "checks/rules/nix/no-comments-nix.yml",
     "checks/rules/tsx/no-comments-tsx.yml",
-    "checks/rules/typescript/no-comments-typescript.yml"
+    "checks/rules/typescript/no-comments-typescript.yml",
+    "checks/rules/elixir/no-comments-elixir.yml",
+    "checks/rules/go/no-comments-go.yml",
+    "checks/rules/python/no-comments-python.yml"
   ]
 }

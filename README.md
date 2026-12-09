@@ -22,6 +22,7 @@ nix run "https://flakehub.com/f/Cody-W-Tucker/dev-templates/*" -- new go my-new-
 These templates are becoming the starter template of the playbook described in [`STRATEGY.md`](./STRATEGY.md): deterministic checks that correct an agent in the moment instead of a growing list of instructions.
 An adopted template's first dev shell copies the starter rules and tests into `checks/`. Commit those files and `checks/sgconfig.yml`; `nix flake check` and the end-of-turn check then run the project's own rules.
 So far that is [`astro`](./src/astro/) and [`nixos-vps`](./src/nixos-vps/).
+The starter rules carry the playbook's taste, the stances no language or framework linter takes: no comments, no checker silenced in code, logging is not handling an error, no side effects at import time, and every subprocess wait bounded. Everything a language's own linter already checks is left to that linter. [`lessons/`](./lessons/) records where each rule came from.
 
 The agents hear from those checks through `homeManagerModules.default`, enabled once in the system configuration:
 
@@ -124,6 +125,7 @@ The sections below list what each template includes. In all cases, you're free t
 ### [`bun`](./src/bun/)
 
 - [bun]
+- [Biome] (`biome lint`, configured in `biome.json`) in the end-of-turn check
 
 ### [Empty](./src/empty/)
 
@@ -140,12 +142,13 @@ A dev template that's fully customizable.
 - [inotify-tools] (Linux only)
 - [libnotify] (Linux only)
 - [terminal-notifier] (macOS only)
+- [Credo] (`mix credo --strict`, configured in `.credo.exs`) in the end-of-turn check, once the project adds it to its Mix dependencies
 
 ### [`go`](./src/go/)
 
 - [Go]
 - Standard Go tools ([goimports], [godoc], and others)
-- [golangci-lint]
+- [golangci-lint] (`golangci-lint run`, configured in `.golangci.yml`) in the end-of-turn check
 
 ### [`nix`](./src/nix/)
 
@@ -184,15 +187,17 @@ NixOS servers on a provider's NixOS image, deployed over SSH from this machine.
 - [npm]
 - [pnpm]
 - [Yarn]
+- [Biome] (`biome lint`, configured in `biome.json`) in the end-of-turn check
 
 ### [`python`](./src/python/)
 
 - [Python]
 - [pip]
+- [Ruff] (`ruff check`, configured in `ruff.toml`) in the end-of-turn check
 
 ### [`shell`](./src/shell/)
 
-- [shellcheck]
+- [shellcheck] over `*.sh` and `*.bash` files (configured in `.shellcheckrc`) in the end-of-turn check
 
 ## License
 
@@ -218,6 +223,9 @@ This project is licensed under the [Mozilla Public License 2.0](./LICENSE).
 [nix]: https://nixos.org
 [nixfmt]: https://github.com/serokell/nixfmt
 [astro]: https://astro.build
+[biome]: https://biomejs.dev
+[credo]: https://github.com/rrrene/credo
+[ruff]: https://docs.astral.sh/ruff/
 [nix-direnv]: https://github.com/nix-community/nix-direnv
 [nixos]: https://nixos.org
 [cloudflared]: https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/
