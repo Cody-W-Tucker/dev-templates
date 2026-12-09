@@ -4,7 +4,7 @@ severity: error
 rule:
   kind: comment
   not:
-    regex: ^#!
+    regex: '^(#!|#\s*credo:disable-for-)'
 message: >-
   A comment explains or defers a problem instead of resolving it, goes stale
   where nobody looks, and agents read it as a rule, which makes the code

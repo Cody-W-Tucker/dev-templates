@@ -5,7 +5,7 @@ rule:
   kind: comment
   not:
     any:
-      - regex: '^(//go:|//nolint\b|//export\s|//\s*\+build\b|// Code generated .* DO NOT EDIT\.\s*$)'
+      - regex: '^(//go:|//\s*(nolint\b|lint:(file-)?ignore\b)|//export\s|//\s*\+build\b|// Code generated .* DO NOT EDIT\.\s*$)'
       - precedes:
           kind: import_declaration
           regex: '^import\s+"C"'

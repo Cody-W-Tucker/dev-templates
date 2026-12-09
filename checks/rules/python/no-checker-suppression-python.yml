@@ -3,7 +3,7 @@ language: python
 severity: error
 rule:
   kind: comment
-  regex: '^#\s*((type|pyright):\s*ignore|(ruff|flake8):\s*noqa|noqa|nosec|pylint:\s*disable|mypy:\s*ignore-errors)\b'
+  regex: '^#\s*((type|pyright):\s*ignore|(ruff|flake8):\s*noqa|noqa|nosec|pylint:\s*disable|mypy:\s*(ignore-errors|disable-error-code))\b'
 message: >-
   Silencing the checker leaves the fault where it is and hides every later
   one on the same line or file, and nobody revisits it. Fix the cause:

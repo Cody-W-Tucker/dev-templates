@@ -4,9 +4,13 @@ severity: error
 rule:
   kind: 'call'
   all:
-    - has:
-        field: 'function'
-        regex: '^subprocess\.(run|call|check_call|check_output)$'
+    - any:
+        - has:
+            field: 'function'
+            regex: '^subprocess\.(run|call|check_call|check_output)$'
+        - has:
+            field: 'function'
+            regex: '\.(wait|communicate)$'
     - not:
         has:
           field: 'arguments'

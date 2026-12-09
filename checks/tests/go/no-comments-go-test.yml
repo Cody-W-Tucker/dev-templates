@@ -22,6 +22,14 @@ valid:
   - |
     package main
     
+    //lint:ignore SA1019 legacy
+    var x = 1
+  - |
+    //lint:file-ignore U1000 generated
+    package main
+  - |
+    package main
+    
     // #include <stdio.h>
     // #cgo LDFLAGS: -lm
     import "C"

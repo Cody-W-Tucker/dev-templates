@@ -9,7 +9,7 @@ while IFS= read -r -d '' file; do
   if [ -f "$file" ]; then
     files+=("$file")
   fi
-done < <(git ls-files -z -- '*.sh' '*.bash')
+done < <(git ls-files -z --cached --others --exclude-standard -- '*.sh' '*.bash')
 
 [ "${#files[@]}" -gt 0 ] || exit 0
 

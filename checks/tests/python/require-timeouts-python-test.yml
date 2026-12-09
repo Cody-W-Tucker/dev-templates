@@ -12,6 +12,10 @@ valid:
   - |
     subprocess.Popen(cmd)
   - |
+    proc.wait(timeout=30)
+  - |
+    proc.communicate(timeout=LIMIT)
+  - |
     session.get(url)
   - |
     runner.run(cmd)
@@ -28,3 +32,9 @@ invalid:
     subprocess.check_output(cmd, text=True)
   - |
     subprocess.run(wrap(cmd, timeout=3))
+  - |
+    proc.wait()
+  - |
+    proc.communicate()
+  - |
+    subprocess.Popen(cmd).wait()

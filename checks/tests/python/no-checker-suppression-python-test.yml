@@ -25,3 +25,5 @@ invalid:
     x = 1  # pylint: disable=invalid-name
   - |
     # mypy: ignore-errors
+  - |
+    x = f()  # mypy: disable-error-code="attr-defined"
