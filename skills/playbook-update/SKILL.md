@@ -32,6 +32,7 @@ Show the person each row that asks for a decision and apply what they choose:
 
 - A taken copy the playbook changed (`behind`): `take <id>` brings in the new version, `keep <id>` stays on this one, or `drop <id>` runs the playbook's from now on.
 - A taken copy changed on both sides (`diverged`): merge the playbook's change into it by hand, then `keep <id>`.
+- A taken copy switched off here that the playbook changed (`disabled-behind`): check the reason still holds against the change, then `keep <id>`.
 - A rule switched off that the playbook changed (`off-behind`): read the new rule in the playbook's `checks/rules` at the locked revision, check the recorded reason still holds against it, then `off <id> <reason>` again, which records the new version, or `on <id>` to run it.
 - A retired rule (`retired`, `off-retired`): delete the copy and its tests or remove its `metadata.playbook` to keep it as the project's own; for an `off` line, `on <id>` removes it.
 - A new language here (`missing`): `add <language>`, or leave it out.
