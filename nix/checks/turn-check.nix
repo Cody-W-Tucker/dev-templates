@@ -1,6 +1,7 @@
 {
   pkgs,
   playbook-turn-check,
+  playbook-roots,
   ...
 }:
 let
@@ -47,6 +48,7 @@ pkgs.runCommandLocal "playbook-turn-check"
           failing
         ]
       } \
-      ${pkgs.lib.getExe withIets}
+      ${pkgs.lib.getExe withIets} \
+      ${pkgs.lib.getExe playbook-roots}
     touch "$out"
   ''

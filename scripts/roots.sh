@@ -2,6 +2,7 @@ usage() {
   cat <<'EOF'
 Usage: playbook-roots
        playbook-roots needs [NAME]
+       playbook-roots added
 
 List the project's roots that no need explains. A root is something nothing
 in the project uses, because its user is outside it: a service a phone
@@ -19,6 +20,12 @@ undeclared.
 experience, the roots that serve it on each host, and its parts beneath
 it. NAME shows one need and its parts.
 
+`added` compares every host with the merge base of the upstream branch,
+when .nix files or flake.lock changed since it: it lists the roots the
+change adds that no need explains, and the needs that now name a root the
+host does not have. Only the person knows why a root is there, so the
+pipeline's review asks them about each one.
+
 This is a report: it always exits 0.
 EOF
 }
@@ -30,6 +37,13 @@ case ${1-} in
     exit 0
     ;;
   "") ;;
+  added)
+    mode=added
+    [ "$#" -eq 1 ] || {
+      usage >&2
+      exit 2
+    }
+    ;;
   needs)
     mode=needs
     [ "$#" -le 2 ] || {
@@ -151,6 +165,73 @@ tree() {
   jq -rs --arg top "$top" -f "$PLAYBOOK_NEEDS_TREE" "$tmp"
   rm -f "$tmp"
 }
+
+upstream_base() {
+  local branch
+  branch=$(git symbolic-ref -q --short refs/remotes/origin/HEAD 2>/dev/null || echo origin/main)
+  git merge-base HEAD "$branch" 2>/dev/null || git rev-parse -q --verify HEAD 2>/dev/null
+}
+
+added() {
+  local base baseref list host key base_json state work fresh lost
+  [ -f flake.nix ] || return 0
+  base=$(upstream_base) || return 0
+  [ -n "$(git diff "$base" --name-only -- '*.nix' flake.lock)" ] || return 0
+  list=$(flake_hosts "$root")
+  [ -n "$list" ] || return 0
+
+  baseref="git+file://$root?rev=$base"
+  state=${XDG_STATE_HOME:-$HOME/.local/state}/playbook/roots/$(printf '%s' "$root" | sha256sum | cut -c1-16)
+  mkdir -p "$state"
+  work=$(mktemp -d)
+
+  while IFS= read -r host; do
+    key=$(printf '%s' "$host" | sha256sum | cut -c1-16)
+    { host_roots "$root" "$host" >"$work/$key.json" 2>/dev/null || rm -f "$work/$key.json"; } &
+    if [ ! -e "$state/$base-$key.json" ]; then
+      {
+        if host_roots "$baseref" "$host" >"$state/$base-$key.tmp" 2>/dev/null; then
+          mv "$state/$base-$key.tmp" "$state/$base-$key.json"
+        else
+          rm -f "$state/$base-$key.tmp"
+        fi
+      } &
+    fi
+  done <<<"$list"
+  wait
+
+  printf '{"roots":0,"unserved":[],"lost":[],"names":[]}' >"$work/empty.json"
+  while IFS= read -r host; do
+    key=$(printf '%s' "$host" | sha256sum | cut -c1-16)
+    [ -s "$work/$key.json" ] || continue
+    base_json="$state/$base-$key.json"
+    [ -s "$base_json" ] || base_json="$work/empty.json"
+    comm -13 <(all_roots <"$base_json" | sort -u) <(all_roots <"$work/$key.json" | sort -u) >"$work/$key.added" || true
+    if [ -s "$work/$key.added" ]; then
+      awk -F '\t' -v host="$host" 'FILENAME == ARGV[1] { added[$1] = 1; next } ($1 in added) { printf "  %s: %s (%s)\n", host, $1, $2 }' \
+        "$work/$key.added" <(unserved_roots <"$work/$key.json") >>"$work/fresh"
+    fi
+    awk -F '\t' -v host="$host" 'FILENAME == ARGV[1] { seen[$0] = 1; next } !($0 in seen) { printf "  %s: `%s` named %s\n", host, $1, $2 }' \
+      <(lost_needs <"$base_json") <(lost_needs <"$work/$key.json") >>"$work/lost"
+  done <<<"$list"
+  fresh=$(cat "$work/fresh" 2>/dev/null || true)
+  lost=$(cat "$work/lost" 2>/dev/null || true)
+  rm -rf "$work"
+
+  if [ -n "$fresh" ]; then
+    heading "Roots this change adds that no need explains. Nothing in the project uses them, so their reason lives outside the code. Where someone relies on one and the reason is not obvious, declare the need in playbook.needs beside the code that serves it; otherwise leave it:"
+    printf '%s\n' "$fresh"
+  fi
+  if [ -n "$lost" ]; then
+    heading "Needs that now name a root the host does not have. Name what serves each one now in its servedBy, or delete the need if nobody relies on it anymore:"
+    printf '%s\n' "$lost"
+  fi
+}
+
+if [ "$mode" = added ]; then
+  added
+  exit 0
+fi
 
 if [ "$mode" = needs ]; then
   tree "${2-}"

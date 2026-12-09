@@ -12,5 +12,8 @@ script {
     util-linux
   ];
   env.PLAYBOOK_INTEGRATIONS = playbook.integrations;
-  files = [ ../../scripts/integrations.sh ];
+  files = [
+    ../../scripts/lib/integrations.sh
+    ../../scripts/integrations.sh
+  ];
 }

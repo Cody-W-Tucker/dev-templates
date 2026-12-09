@@ -4,6 +4,7 @@ check=$1
 with_note=$2
 with_failure=$3
 with_iets=$4
+roots=$5
 temp=$(mktemp -d)
 trap 'rm -rf -- "$temp"' EXIT
 export HOME="$temp/home" XDG_STATE_HOME="$temp/state"
@@ -118,6 +119,11 @@ grep -q "routing changed" <<<"$out" || fail "every step should run: $out"
 
 status=0
 out=$(TURN_TEST_MODE=roots "$check") || status=$?
+[ "$status" -eq 0 ] || fail "a change that adds roots should pass the turn (status $status): $out"
+if grep -q "Roots this change adds" <<<"$out"; then fail "roots belong to the pipeline's review, not the turn check: $out"; fi
+
+status=0
+out=$(TURN_TEST_MODE=roots "$roots" added) || status=$?
 [ "$status" -eq 0 ] || fail "roots no need explains are a report, not a failure (status $status): $out"
 grep -q "Roots this change adds that no need explains" <<<"$out" || fail "new roots should be reported: $out"
 grep -q "good: services.new (modules/new.nix)" <<<"$out" || fail "the new root and where it is declared should be named: $out"

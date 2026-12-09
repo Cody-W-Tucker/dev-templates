@@ -40,8 +40,8 @@
       packages = forEachSupportedSystem (
         { pkgs, system }:
         let
-          turn-lint = pkgs.writeShellApplication {
-            name = "turn-lint";
+          lint = pkgs.writeShellApplication {
+            name = "lint";
             runtimeInputs = [
               pkgs.git
               pkgs.shellcheck
@@ -50,14 +50,12 @@
               "errexit"
               "pipefail"
             ];
-            text = builtins.readFile (scriptDir + "/turn-lint.sh");
+            text = builtins.readFile (scriptDir + "/lint.sh");
           };
         in
         {
-          turn-check = inputs.playbook.lib.turnCheck {
-            inherit pkgs;
-            steps = [ turn-lint ];
-          };
+          inherit lint;
+          turn-check = inputs.playbook.packages.${system}.playbook-turn-check;
           skills = inputs.playbook.packages.${system}.playbook-skills;
         }
       );

@@ -14,7 +14,7 @@ This project started from the playbook `nixos-vps` template: NixOS servers on a 
 ## Checks
 
 - `playbook-lint` runs the playbook starter checks this project takes, plus its own rules, such as no comments in Nix and shell files.
-  It runs when an agent turn ends and in `nix flake check`; when it reports something, follow its message instead of working around it.
+  The language server shows them while you edit, and `nix flake check` runs them in the No Mistakes lint; when it reports something, follow its message instead of working around it.
 - `checks/playbook.yml` names the languages whose starter checks this project takes; they run from the locked playbook, so nothing of them is copied here.
   Switch one off with `playbook-rules off <id> <reason>`, or `take <id>` to copy it into `checks/rules` and change it there; `nix run --inputs-from . playbook#playbook-rules -- status` lists every rule and how each taken copy compares with the playbook.
 - `checks/rules` holds the rules this project learned and the copies it took, with their tests in `checks/tests`; `playbook-lint` also runs the tests.
@@ -26,7 +26,7 @@ This project started from the playbook `nixos-vps` template: NixOS servers on a 
 
 The code is the map: evaluation shows what each host turns on, `nix why-depends` and `nix-tree` show why one package pulls in another, and `deadnix` lists unused bindings.
 A root is what the modules turn on that nothing on the server uses because its user is outside it: a service a browser reaches, a package the admin runs, a container another machine calls.
-`playbook-roots` lists every host's roots that no `playbook.needs` entry explains, and the turn check reports the ones a change adds.
+`playbook-roots` lists every host's roots that no `playbook.needs` entry explains, and `playbook-roots added` the ones a change adds, which the pipeline's review raises as questions for the person.
 Declare `playbook.needs.<name> = { experience = "What its user sees, hears or does."; servedBy = [ "services.nginx" ]; };` beside the module that serves it, only where someone relies on it and the reason is not obvious.
 Verify drives a need's experience when a change touches what serves it, and a workaround that protects one names it in `keeps`.
 

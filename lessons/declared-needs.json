@@ -13,7 +13,6 @@
     "nix/needs.nix",
     "nix/roots.nix",
     "scripts/roots.sh",
-    "scripts/turn-check.sh",
     "nix/workarounds.nix",
     "skills/playbook-verify/SKILL.md",
     "skills/playbook-workarounds/SKILL.md",
