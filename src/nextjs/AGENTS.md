@@ -8,7 +8,7 @@ Before any Next.js work, find and read the relevant doc in `node_modules/next/di
 
 ## Checks
 
-- The turn check reports files git does not track when an agent turn ends; `playbook-lint` and `npm run lint` run in the No Mistakes lint. When either reports something, follow its message instead of working around it.
+- The turn check reports untracked `.nix` files when an agent turn ends; `playbook-lint` and `npm run lint` run in the No Mistakes lint. When either reports something, follow its message instead of working around it.
 - From a clean worktree, run `sh scripts/with-check-tools.sh setup` to install from `package-lock.json`. This does not need an approved `.envrc`. No Mistakes runs setup before Test and reuses those dependencies for lint and format.
 - Run `sh scripts/with-check-tools.sh npm run lint`, `sh scripts/with-check-tools.sh npm run typecheck`, and `sh scripts/with-check-tools.sh npm run build` from the project root. A `Setup failed` message means the toolchain or dependencies failed before the check ran.
 
