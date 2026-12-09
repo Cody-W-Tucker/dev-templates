@@ -15,24 +15,7 @@ valid:
     try:
         run()
     except ValueError:
-        ...
-  - |
-    try:
-        run()
-    except ValueError:
-        count += 1
-  - |
-    for item in items:
-        try:
-            run(item)
-        except ValueError:
-            logger.warning(item)
-            continue
-  - |
-    try:
-        run()
-    except ValueError:
-        report(error)
+        pass
   - |
     try:
         run()
@@ -47,40 +30,6 @@ valid:
             logger.warning("skipped %s: %s", item, error)
 invalid:
   - |
-    for item in items:
-        try:
-            handle(item)
-        except OSError:
-            continue
-  - |
-    def once():
-        try:
-            handle()
-        except OSError as error:
-            logger.warning("failed: %s", error)
-  - |
-    try:
-        run()
-    except ValueError:
-        pass
-  - |
-    for item in items:
-        try:
-            run(item)
-        except ValueError:
-            continue
-  - |
-    try:
-        run()
-    except Exception as e:
-        logger.exception(e)
-  - |
-    try:
-        run()
-    except OSError:
-        # best effort
-        pass
-  - |
     try:
         run()
     except OSError as e:
@@ -93,3 +42,9 @@ invalid:
         run()
     except* OSError:
         self.logger.debug('x')
+  - |
+    def once():
+        try:
+            handle()
+        except OSError as error:
+            logger.warning("failed: %s", error)

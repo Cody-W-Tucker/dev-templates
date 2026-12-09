@@ -6,7 +6,7 @@ rule:
   all:
     - has:
         field: 'function'
-        regex: '^(subprocess\.(run|call|check_call|check_output)|requests\.(get|post|put|delete|patch|head|request))$'
+        regex: '^subprocess\.(run|call|check_call|check_output)$'
     - not:
         has:
           field: 'arguments'

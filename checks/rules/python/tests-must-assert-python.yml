@@ -1,6 +1,6 @@
 id: tests-must-assert-python
 language: python
-severity: error
+severity: hint
 rule:
   kind: function_definition
   all:

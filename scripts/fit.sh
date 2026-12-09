@@ -14,14 +14,10 @@ declare -A covered
 declare -A example
 declare -A upstream
 lessons=()
-groups=" $(local_rule_groups | tr '\n' ' ') "
-upstream_rules=()
 for rule in $(rule_files "$PLAYBOOK_RULES"); do
-  rule_group_wanted "$rule" "$PLAYBOOK_RULES" "$groups" || continue
-  upstream_rules+=("$rule")
   upstream["$(lesson_of_rule "$rule") $(rule_language "$rule")"]=$(rule_id "$rule")
 done
-for rule in "${upstream_rules[@]}" $(rule_files checks/rules) $(active_rule_files); do
+for rule in $(rule_files "$PLAYBOOK_RULES") $(rule_files checks/rules) $(active_rule_files); do
   lesson=$(lesson_of_rule "$rule")
   if [ -z "${example[$lesson]:-}" ]; then
     lessons+=("$lesson")

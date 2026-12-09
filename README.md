@@ -22,7 +22,7 @@ nix run "https://flakehub.com/f/Cody-W-Tucker/dev-templates/*" -- new go my-new-
 These templates are becoming the starter template of the playbook described in [`STRATEGY.md`](./STRATEGY.md): deterministic checks that correct an agent in the moment instead of a growing list of instructions.
 An adopted template's first dev shell copies the starter rules and tests into `checks/`. Commit those files and `checks/sgconfig.yml`; `nix flake check` and the end-of-turn check then run the project's own rules.
 So far that is [`astro`](./src/astro/) and [`nixos-vps`](./src/nixos-vps/).
-The starter rules catch what cleanup scans kept finding in agent-written code: swallowed errors, dead and unreachable code, type escape hatches, hardcoded secrets, oversized files and functions, deep nesting and shared mutable state, in Python, TypeScript, JavaScript, Go, Bash and Elixir, plus the Next.js client and server boundary for the `nextjs` template. [`lessons/`](./lessons/) records where each came from.
+The starter rules carry the playbook's taste, the stances no language or framework linter takes: no comments, no checker silenced in code, logging is not handling an error, no side effects at import time, and every subprocess wait bounded. Everything a language's own linter already checks is left to that linter. [`lessons/`](./lessons/) records where each rule came from.
 
 The agents hear from those checks through `homeManagerModules.default`, enabled once in the system configuration:
 

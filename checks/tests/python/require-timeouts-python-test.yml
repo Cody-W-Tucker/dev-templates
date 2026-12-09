@@ -12,10 +12,6 @@ valid:
   - |
     subprocess.Popen(cmd)
   - |
-    requests.get(url, timeout=5)
-  - |
-    requests.post(url, **kwargs)
-  - |
     session.get(url)
   - |
     runner.run(cmd)
@@ -30,11 +26,5 @@ invalid:
     ])
   - |
     subprocess.check_output(cmd, text=True)
-  - |
-    requests.get(url)
-  - |
-    requests.post(url, json=body)
-  - |
-    requests.request('GET', url)
   - |
     subprocess.run(wrap(cmd, timeout=3))

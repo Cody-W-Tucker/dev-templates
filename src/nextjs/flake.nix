@@ -127,7 +127,7 @@
               ${inputs.playbook.packages.${system}.playbook-agents}/bin/playbook-agents init
               ${
                 inputs.playbook.packages.${system}.playbook-rules
-              }/bin/playbook-rules init bash nix javascript nextjs typescript tsx
+              }/bin/playbook-rules init bash nix javascript typescript tsx
               if [ -f package.json ] && [ ! -d node_modules ]; then
                 echo "Installing dependencies..."
                 npm install

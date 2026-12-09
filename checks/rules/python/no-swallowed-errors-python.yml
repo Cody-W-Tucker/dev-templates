@@ -7,11 +7,6 @@ ignores:
   - '**/test_*.py'
   - '**/*_test.py'
 utils:
-  ignored:
-    any:
-      - kind: pass_statement
-      - kind: continue_statement
-      - kind: comment
   reported:
     any:
       - kind: pass_statement
@@ -33,29 +28,22 @@ rule:
   kind: except_clause
   has:
     kind: block
-    any:
-      - not:
-          has:
-            not:
-              matches: ignored
+    all:
+      - has:
+          matches: logs
       - not:
           has:
             not:
               matches: reported
   not:
-    all:
-      - has:
-          kind: block
-          has:
-            matches: logs
-      - inside:
-          kind: try_statement
-          inside:
-            kind: block
-            inside:
-              any:
-                - kind: for_statement
-                - kind: while_statement
+    inside:
+      kind: try_statement
+      inside:
+        kind: block
+        inside:
+          any:
+            - kind: for_statement
+            - kind: while_statement
 message: >-
   This handler hides the failure: the caller carries on as if the call
   worked and the real cause surfaces later somewhere unrelated. Let the

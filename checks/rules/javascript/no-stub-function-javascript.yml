@@ -1,6 +1,6 @@
 id: no-stub-function-javascript
 language: javascript
-severity: error
+severity: hint
 ignores:
   - '**/tests/**'
   - '**/test/**'
@@ -41,4 +41,4 @@ message: >-
   build on behaviour that is not there. Delete it with its call sites, or
   write the behaviour it promises.
 metadata:
-  lesson: no-dead-code
+  lesson: no-placeholder-stubs

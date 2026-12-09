@@ -7,9 +7,7 @@ valid:
   - |
     try { run(); } catch (e) { report(e); }
   - |
-    try { run(); } catch { failed = true; }
-  - |
-    promise.catch(() => {});
+    try { run(); } catch {}
   - |
     for (const item of items) {
       try {
@@ -19,30 +17,6 @@ valid:
       }
     }
 invalid:
-  - |
-    for (const item of items) {
-      try {
-        handle(item);
-      } catch (error) {}
-    }
-  - |
-    function once() {
-      try {
-        handle();
-      } catch (error) {
-        console.error(error);
-      }
-    }
-  - |
-    try { run(); } catch (e) {}
-  - |
-    try { run(); } catch {}
-  - |
-    try {
-      run();
-    } catch (e) {
-      // ignore
-    }
   - |
     try { run(); } catch (e) { console.error(e); }
   - |
@@ -54,4 +28,12 @@ invalid:
         e,
       );
       console.log(e);
+    }
+  - |
+    function once() {
+      try {
+        handle();
+      } catch (error) {
+        console.error(error);
+      }
     }

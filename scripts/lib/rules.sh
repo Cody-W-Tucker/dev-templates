@@ -43,29 +43,6 @@ rule_language() {
   awk '/^language:/ {print tolower($2); exit}' "$1"
 }
 
-rule_group() {
-  local relative=${2#"$1"/}
-  if [[ "$relative" == */* ]]; then
-    echo "${relative%%/*}"
-  fi
-}
-
-rule_group_wanted() {
-  local group
-  group=$(rule_group "$2" "$1")
-  [ -z "$group" ] || [ "$group" = "$(rule_language "$1")" ] || [[ "$3" == *" $group "* ]]
-}
-
-rule_wanted() {
-  [[ "$3" == *" $(rule_language "$1") "* ]] && rule_group_wanted "$@"
-}
-
-local_rule_groups() {
-  if [ -d checks/rules ]; then
-    find checks/rules -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort
-  fi
-}
-
 rule_id() {
   awk '/^id:/ {print $2; exit}' "$1"
 }
