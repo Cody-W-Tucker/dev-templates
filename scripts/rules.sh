@@ -30,6 +30,8 @@ if ! root=$(git rev-parse --show-toplevel 2>/dev/null); then
   exit 2
 fi
 cd "$root"
+exec 9>"$(git rev-parse --git-path playbook-rules.lock)"
+flock 9
 
 local_rules=checks/rules
 local_tests=checks/tests
@@ -298,8 +300,8 @@ switch_off() {
     echo "playbook-rules: say why $id is off here, so the next agent and the playbook can read the choice." >&2
     exit 2
   fi
-  if [[ "$*" == *$'\n'* ]]; then
-    echo "playbook-rules: say why $id is off here on one line, so every off entry keeps its own line in $baseline_declaration." >&2
+  if [[ "$*" == *$'\n'* || "$*" == *$'\t'* ]]; then
+    echo "playbook-rules: say why $id is off here on one line without tabs, so every off entry keeps its own line in $baseline_declaration and status --tsv keeps one column per field." >&2
     exit 2
   fi
   off[$id]="$*"
