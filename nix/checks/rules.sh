@@ -77,6 +77,35 @@ git clone -q project checkout
 )
 
 cd "$TMPDIR"
+git init -q parallel
+(
+  cd parallel
+  printf 'echo hi\n' >run.sh
+  git add .
+  playbook-rules init bash
+  if playbook-rules off no-comments-bash $'a\treason' 2>/dev/null; then
+    echo "playbook-rules switched a rule off with a tab in its reason, which splits status --tsv" >&2
+    exit 1
+  fi
+  playbook-rules off no-checker-suppression-bash first reason
+  playbook-rules on no-checker-suppression-bash &
+  first=$!
+  playbook-rules off no-comments-bash second reason &
+  second=$!
+  wait "$first"
+  wait "$second"
+  playbook-rules take no-checker-suppression-bash &
+  first=$!
+  playbook-rules take no-checker-suppression-bash &
+  second=$!
+  wait "$first"
+  wait "$second"
+  playbook-rules status --tsv >status.tsv
+  grep -q $'^off\tno-comments-bash\t' status.tsv
+  grep -q $'^same\tno-checker-suppression-bash\t' status.tsv
+)
+
+cd "$TMPDIR"
 git init -q legacy
 (
   cd legacy
