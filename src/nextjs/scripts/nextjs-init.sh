@@ -163,4 +163,7 @@ fi
 EOF
 fi
 
-echo "Next.js project ready with TypeScript, Tailwind CSS, ESLint, and Prettier"
+npx -y skills add vercel/next.js -y
+npx -y skills add Nutlope/hallmark --skill hallmark -y
+
+echo "Next.js project ready with TypeScript, Tailwind CSS, ESLint, Prettier, the Next.js skills, and the hallmark design skill"

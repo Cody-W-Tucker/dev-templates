@@ -15,6 +15,7 @@ Before any Next.js work, find and read the relevant doc in `node_modules/next/di
 ## Design rules
 
 `npm run lint` also runs `lint:design`: [systomic](https://systomic.dev) through Oxlint (`.oxlintrc.json`) and Stylelint (`stylelint.config.mjs`), which check focus rings, motion, hit areas, the spacing and color scale and the rest of the design system.
+New page design uses the [hallmark](https://github.com/Nutlope/hallmark) skill, installed by `nextjs-init` into `.agents/skills/hallmark`; the design checks still gate what it builds.
 Shared settings live under `settings.systomic` in `.oxlintrc.json`: add a design-system package to `packages` and a global stylesheet to `stylesheets` when the project gains one.
 Before fixing a finding, read its rule at `https://systomic.dev/rules/<rule>.md`.
 Describe each design-system component's contract with `@systomic-allow`, `@systomic-parts` and `@systomic-overlay` (https://systomic.dev/annotations.md) so call sites are checked against it.

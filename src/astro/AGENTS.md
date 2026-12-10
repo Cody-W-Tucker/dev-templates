@@ -18,6 +18,7 @@ This project started from the playbook `astro` template.
 
 `npm run lint` runs [systomic](https://systomic.dev), which checks focus rings, motion, hit areas, the spacing and color scale and the rest of the design system.
 ESLint runs its rules on everything under `src`, `.astro` markup included, reading `class`, `class:list` and `className` (`eslint.config.mjs`); Stylelint runs them on `.css` files and `<style>` blocks in `.astro` (`stylelint.config.mjs`).
+New page design uses the [hallmark](https://github.com/Nutlope/hallmark) skill, installed by `astro-init` into `.agents/skills/hallmark`; the design checks still gate what it builds.
 Shared settings live under `settings.systomic` in `eslint.config.mjs`: add a design-system package to `packages` and a global stylesheet to `stylesheets` when the project gains one.
 A systomic annotation is the one comment the no-comments rule accepts, and only when every line of it is a `@systomic-` tag: the reason for a contract goes in `docs/decisions.md`, never beside the tags.
 Before fixing a finding, read its rule at `https://systomic.dev/rules/<rule>.md`; when a rule disagrees with this design, tune or switch it off in `eslint.config.mjs` and record why in `docs/decisions.md`.
