@@ -9,6 +9,7 @@
   project,
   script,
   stdenv,
+  tear,
 }:
 let
   command =
@@ -31,6 +32,7 @@ mkShellNoCC {
     langfuse
     nixfmt
     project
+    tear
   ]
   ++ map command [
     "build"

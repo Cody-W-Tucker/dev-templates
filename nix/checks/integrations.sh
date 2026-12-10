@@ -4,6 +4,7 @@ skills=$1
 integrations=$2
 ghost=$3
 langfuse=$4
+tear=$5
 temp=$(mktemp -d)
 trap 'rm -rf -- "$temp"' EXIT
 export HOME="$temp/home"
@@ -54,6 +55,28 @@ done
 "$skills"
 if [ -e .claude/skills/langfuse ]; then
   echo "the langfuse skill should be unlinked once the package leaves the dev shell" >&2
+  exit 1
+fi
+
+PATH="$tear/bin:$PATH" "$skills"
+for target in .agents/skills .claude/skills; do
+  if [ "$(readlink "$target/tear")" != "$tear/share/skills/tear" ]; then
+    echo "with the tear package on the dev shell, $target/tear should link its skill" >&2
+    exit 1
+  fi
+  if ! grep -qxF /$target/tear .git/info/exclude; then
+    echo "the linked tear skill should be excluded from Git" >&2
+    exit 1
+  fi
+done
+if [ "$("$tear/bin/tear" --version)" != "tear $(basename "$tear" | sed 's/^[^-]*-tear-//')" ]; then
+  echo "the tear package's CLI does not report the packaged version" >&2
+  exit 1
+fi
+
+"$skills"
+if [ -e .claude/skills/tear ]; then
+  echo "the tear skill should be unlinked once the package leaves the dev shell" >&2
   exit 1
 fi
 
