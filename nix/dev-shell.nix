@@ -2,6 +2,7 @@
   findutils,
   git,
   gnugrep,
+  langfuse,
   mkShellNoCC,
   nix,
   nixfmt,
@@ -27,6 +28,7 @@ let
 in
 mkShellNoCC {
   packages = [
+    langfuse
     nixfmt
     project
   ]
