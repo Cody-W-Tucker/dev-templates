@@ -29,7 +29,7 @@ buildNpmPackage rec {
 
   postPatch = ''
     cp ${./langfuse-package-lock.json} package-lock.json
-    npm pkg delete devDependencies
+    sed -i '/"devDependencies"/,/^  },$/d' package.json
     mkdir -p node_modules
   '';
 
