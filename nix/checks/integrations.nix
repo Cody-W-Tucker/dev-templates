@@ -1,6 +1,7 @@
 {
   pkgs,
   ghost,
+  langfuse,
   playbook-integrations,
   playbook-skills,
   ...
@@ -15,6 +16,6 @@ pkgs.runCommandLocal "playbook-integrations"
   }
   ''
     ${pkgs.lib.getExe playbook-integrations} check
-    bash ${./integrations.sh} ${pkgs.lib.getExe playbook-skills} ${pkgs.lib.getExe playbook-integrations} ${ghost}
+    bash ${./integrations.sh} ${pkgs.lib.getExe playbook-skills} ${pkgs.lib.getExe playbook-integrations} ${ghost} ${langfuse}
     touch "$out"
   ''

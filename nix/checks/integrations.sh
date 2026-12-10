@@ -3,6 +3,7 @@ set -euo pipefail
 skills=$1
 integrations=$2
 ghost=$3
+langfuse=$4
 temp=$(mktemp -d)
 trap 'rm -rf -- "$temp"' EXIT
 export HOME="$temp/home"
@@ -33,6 +34,20 @@ fi
 "$skills"
 if [ -e .claude/skills/ghost ]; then
   echo "the ghost skill should be unlinked once the package leaves the dev shell" >&2
+  exit 1
+fi
+
+PATH="$langfuse/bin:$PATH" "$skills"
+for target in .agents/skills .claude/skills; do
+  if [ "$(readlink "$target/langfuse")" != "$langfuse/share/skills/langfuse" ]; then
+    echo "with the langfuse package on the dev shell, $target/langfuse should link its skill" >&2
+    exit 1
+  fi
+done
+
+"$skills"
+if [ -e .claude/skills/langfuse ]; then
+  echo "the langfuse skill should be unlinked once the package leaves the dev shell" >&2
   exit 1
 fi
 
