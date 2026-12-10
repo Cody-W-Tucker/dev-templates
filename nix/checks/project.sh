@@ -199,26 +199,20 @@ grep -q "no-mistakes(document): pushed by the pipeline" "$temp/status.out"
 project status 9 | cmp - "$temp/status.out"
 refuse project finish 9 "$base"
 refuse grep -q 'method PUT' "$PROJECT_TEST_LOG"
-project finish 9 "$PROJECT_TEST_HEAD" 2>"$temp/finish.err"
-test ! -e "$worktree"
-refuse git -C "$temp/repo" show-ref --verify --quiet refs/heads/feat/test
+project finish 9 "$PROJECT_TEST_HEAD" >"$temp/finish.out" 2>"$temp/finish.err"
 grep -q "Git could not fast-forward it" "$temp/finish.err"
-
-git -C "$temp/repo" worktree add -q -b feat/test "$worktree" "$PROJECT_TEST_HEAD"
-cd "$worktree"
-git commit -q --allow-empty -m "never pushed"
-project finish 9 "$PROJECT_TEST_HEAD" 2>"$temp/finish.err"
 test -d "$worktree"
-grep -q "left the working copy at $worktree and its branch in place: it has commits the merged PR does not contain" "$temp/finish.err"
-git reset -q --hard HEAD~1
-touch dirty
-project finish 9 "$PROJECT_TEST_HEAD" 2>"$temp/finish.err"
-test -d "$worktree"
-grep -q "it has changes that were never committed" "$temp/finish.err"
-rm dirty
+grep -q "^The work for this PR is still in $worktree on feat/test\. Remove both with git -C .* worktree remove .* once it holds nothing the PR lacks; if it does, ask the person\.$" "$temp/finish.out"
 git -C "$temp/repo" fetch -q origin
 git -C "$temp/repo" reset -q --hard origin/trunk
-project finish 9 "$PROJECT_TEST_HEAD" | grep -q "^Updated trunk in $temp/repo"
+cd "$temp/repo"
+project finish 9 "$PROJECT_TEST_HEAD" >"$temp/finish.out"
+grep -q "^Updated trunk in $temp/repo" "$temp/finish.out"
+grep -q "^The work for this PR is still in $worktree on feat/test\." "$temp/finish.out"
+eval "$(sed -n 's/.*Remove both with \(git .*\) and \(git .*\) once it holds.*/\1 \&\& \2/p' "$temp/finish.out")"
 test ! -e "$worktree"
+refuse git -C "$temp/repo" show-ref --verify --quiet refs/heads/feat/test
+project finish 9 "$PROJECT_TEST_HEAD" >"$temp/finish.out"
+refuse grep -q "still in" "$temp/finish.out"
 cd "$temp/repo"
 test "$(git rev-parse HEAD)" = "$(git --git-dir="$temp/origin.git" rev-parse trunk)"
