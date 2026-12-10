@@ -27,6 +27,7 @@ For the changes a user meets, name the user and the moment they meet the change;
 - A website: build it, serve it and use every changed page in a real browser at real screen sizes, with the keyboard and reduced motion.
 - A client automation: run it against a sample run of its real inputs and compare what it produces with what the client expects.
 - A library: use it from a small program that calls it the way its callers do.
+- A root with state that callers reach in sequence or at once: drive it through many orders of its actions with a model run.
 
 Start from the project's needs: `playbook.needs` in a NixOS or Home Manager configuration, `needs.nix` elsewhere.
 Each names an experience someone outside the project relies on and the roots that serve it, so a change that touches those roots, or removes a workaround that `keeps` the need, is proven by driving that experience.
@@ -67,3 +68,4 @@ Report the check, the command that runs it, what it drives, and what it cannot s
 
 Read [NixOS verification](./references/nixos.md) for merged-option evidence, closure audits, and VM labs.
 Read [Nix packaging](./references/nix-packaging.md) to prove package builds and behavior before validating consumers.
+Read [Model runs](./references/models.md) to drive a root with state through tear models without freezing their failures into tests.

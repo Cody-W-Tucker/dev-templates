@@ -8,11 +8,15 @@
   "origin": "A bootstrap moved what comments guarded into boundary tests for behaviour that already worked, adding hundreds of lines that proved nothing new about the system and would have to be rewritten with the code. The person pushed back: tests had been taken as proof the experience was right just because they ran.",
   "retire_when": "Agents in projects without the guidance stop answering a change with a new test suite and prove it by driving the user's path instead.",
   "signals": 1,
-  "reviewed": "2026-12-06",
+  "reviewed": "2026-12-10",
   "mechanism": [
     "skills/playbook-bootstrap/references/tests.md",
     "skills/playbook-verify/SKILL.md",
     "skills/playbook-workarounds/SKILL.md",
-    "nix/workarounds.nix"
+    "nix/workarounds.nix",
+    "skills/playbook-verify/references/models.md",
+    "checks/rules/javascript/no-frozen-tear-tests-javascript.yml",
+    "checks/rules/tsx/no-frozen-tear-tests-tsx.yml",
+    "checks/rules/typescript/no-frozen-tear-tests-typescript.yml"
   ]
 }
