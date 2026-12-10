@@ -122,14 +122,18 @@ project_finish() {
   jq -e --arg base "$base" --arg sha "$2" \
     '.state == "open" and (.draft | not) and .base.ref == $base and .head.sha == $sha' <<<"$pr" >/dev/null ||
     project_error "The PR must be open, ready for review, aimed at the default branch, and still at the reviewed SHA."
-  head=$(jq -r '.head.ref' <<<"$pr")
+  head=$(jq -er --arg repo "$repo" 'select((.head.repo.full_name | ascii_downcase) == ($repo | ascii_downcase)) | .head.ref' <<<"$pr") ||
+    head=""
   primary=$(project_primary)
   result=$(gh api --hostname github.com --method PUT "repos/$repo/pulls/$1/merge" -f merge_method=squash -f "sha=$2")
   jq -e '.merged == true' <<<"$result" >/dev/null || project_error "GitHub did not merge the PR."
   printf 'Merged https://github.com/%s/pull/%s\n' "$repo" "$1"
   project_update_primary "$primary" "$base"
-  worktree=$(git -C "$primary" worktree list --porcelain |
-    awk -v ref="branch refs/heads/$head" '/^worktree /{path=substr($0, 10)} $0 == ref {print path}')
+  worktree=""
+  if [ -n "$head" ]; then
+    worktree=$(git -C "$primary" worktree list --porcelain |
+      awk -v ref="branch refs/heads/$head" '/^worktree /{path=substr($0, 10)} $0 == ref {print path}')
+  fi
   if [ -n "$worktree" ]; then
     printf 'The work for this PR is still in %s on %s. Remove both with git -C %q worktree remove %q and git -C %q branch -D %q once it holds nothing the PR lacks; if it does, ask the person.\n' \
       "$worktree" "$head" "$primary" "$worktree" "$primary" "$head"
