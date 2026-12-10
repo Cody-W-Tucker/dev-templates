@@ -44,6 +44,12 @@ for target in .agents/skills .claude/skills; do
     exit 1
   fi
 done
+for target in .agents/skills .claude/skills; do
+  if ! grep -qxF /$target/langfuse .git/info/exclude; then
+    echo "the linked langfuse skill should be excluded from Git" >&2
+    exit 1
+  fi
+done
 
 "$skills"
 if [ -e .claude/skills/langfuse ]; then
