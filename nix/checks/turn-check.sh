@@ -88,8 +88,10 @@ git commit -qm base
 git push -q origin HEAD
 git remote set-head origin -a >/dev/null
 
-out=$("$check") || fail "an unchanged flake should pass: $out"
-[ "$(runs)" -eq 0 ] || fail "hosts should not be evaluated when no .nix file changed"
+status=0
+out=$("$check") || status=$?
+[ "$status" -eq 1 ] || fail "an invoked turn check should evaluate hosts even when unchanged since the last turn (status $status): $out"
+grep -q "bad no longer evaluates" <<<"$out" || fail "the broken host should be named: $out"
 
 echo '{ enable = true; }' >host.nix
 status=0

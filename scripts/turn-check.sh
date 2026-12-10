@@ -26,12 +26,6 @@ if [ -f flake.nix ]; then
   fi
 fi
 
-upstream_base() {
-  local branch
-  branch=$(git symbolic-ref -q --short refs/remotes/origin/HEAD 2>/dev/null || echo origin/main)
-  git merge-base HEAD "$branch" 2>/dev/null || git rev-parse -q --verify HEAD 2>/dev/null
-}
-
 clean() {
   sed -E -e 's/\x1b\[[0-9;]*m//g' -e 's#/nix/store/[a-z0-9]{32}-source/##g'
 }
@@ -52,9 +46,7 @@ evaluate() {
 }
 
 check_hosts() {
-  local base hosts host work key
-  base=$(upstream_base) || return 0
-  [ -n "$(git diff "$base" --name-only -- '*.nix' flake.lock)" ] || return 0
+  local hosts host work key
   work=$(mktemp -d)
   if ! nix eval --option warn-dirty false --json "$root#nixosConfigurations" --apply builtins.attrNames >"$work/hosts" 2>"$work/hosts.err"; then
     if ! grep -q "does not provide attribute" "$work/hosts.err"; then

@@ -75,7 +75,7 @@ git remote set-head origin -a >/dev/null
 HARNESS_TEST_MODE=problem
 export HARNESS_TEST_MODE
 test -z "$("$harness" turn)"
-expect_runs 0 "flake with no change from upstream"
+expect_runs 0 "clean flake seeds state without a run"
 
 echo change >>flake.nix
 HARNESS_TEST_MODE=missing
@@ -93,11 +93,15 @@ expect_runs 2 "text report"
 test -z "$("$harness" turn --hook=text)"
 expect_runs 2 "unchanged state is checked once"
 
-touch new-file
+touch new-file.nix
 out=$(echo '{}' | "$harness" turn --hook=claude)
 test "$(jq -r .decision <<<"$out")" = block
 expect_in "no comments here" "$(jq -r .reason <<<"$out")"
-expect_runs 3 "an untracked file is a new state"
+expect_runs 3 "an untracked Nix file is a new state"
+
+echo notes >>notes.txt
+test -z "$("$harness" turn)"
+expect_runs 3 "a non-Nix change starts no check"
 
 echo legacy >>flake.nix
 HARNESS_TEST_MODE=legacy
@@ -137,6 +141,18 @@ expect_in "did not finish within 2s" "$(cat "$temp/hung")"
 cp "$temp/hung.nix" flake.nix
 test -z "$(PLAYBOOK_TURN_TIMEOUT=2 "$harness" turn)"
 expect_runs 7 "a state whose check was stopped is not checked again"
+
+HARNESS_TEST_MODE=problem
+touch extra.nix
+git add extra.nix
+out=$(echo '{}' | "$harness" turn --hook=claude)
+test "$(jq -r .decision <<<"$out")" = block
+expect_runs 8 "a staged Nix file runs the check"
+git rm -q --cached extra.nix
+rm extra.nix
+out=$(echo '{}' | "$harness" turn --hook=claude)
+test "$(jq -r .decision <<<"$out")" = block
+expect_runs 9 "removing a staged Nix file runs the check"
 
 if "$harness" turn --hook=bogus 2>/dev/null; then
   echo "Expected an unknown hook format to fail" >&2
