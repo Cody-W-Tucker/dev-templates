@@ -121,6 +121,7 @@ The sections below list what each template includes. In all cases, you're free t
 - [git]
 - `astro-init` bootstraps Astro with [Tailwind CSS](https://tailwindcss.com) and the Typography plugin
 - [systomic] design-system rules through ESLint (`.astro` markup included) and Stylelint in `npm run lint`
+- `astro-init` installs the [hallmark] design skill with `npx skills add`; update it with `npx skills update`
 
 ### [`bun`](./src/bun/)
 
@@ -168,7 +169,8 @@ A dev template that's fully customizable.
 - [git]
 - `nextjs-init` bootstraps Next.js with TypeScript, Tailwind CSS, ESLint, Prettier, Husky, and lint-staged
 - [systomic] design-system rules through Oxlint and Stylelint in `npm run lint`
-- Agent guidance via `AGENTS.md`, `CLAUDE.md`, and `next-best-practices` from [vercel-labs/next-skills]
+- Agent guidance via `AGENTS.md` and `CLAUDE.md`, pointing at the version-matched docs bundled with the installed Next.js
+- `nextjs-init` installs the current Next.js skills from [vercel/next.js][nextjs-skills] and the [hallmark] design skill with `npx skills add`; update them with `npx skills update`
 
 ### [`nixos-vps`](./src/nixos-vps/)
 
@@ -243,6 +245,7 @@ This project is licensed under the [Mozilla Public License 2.0](./LICENSE).
 [shellcheck]: https://shellcheck.net
 [statix]: https://github.com/nerdypepper/statix
 [terminal-notifier]: https://github.com/julienXX/terminal-notifier
-[vercel-labs/next-skills]: https://github.com/vercel-labs/next-skills
+[hallmark]: https://github.com/Nutlope/hallmark
+[nextjs-skills]: https://github.com/vercel/next.js/tree/canary/skills
 [vulnix]: https://github.com/flyingcircusio/vulnix
 [yarn]: https://yarnpkg.com
