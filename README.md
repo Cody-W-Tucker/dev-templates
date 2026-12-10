@@ -33,7 +33,7 @@ The agents hear from those checks through `homeManagerModules.default`, enabled 
 }
 ```
 
-When a turn ends in Claude Code, Codex, OpenCode, Pi or Antigravity, it runs the project's `nix run .#turn-check` and hands the report back to the agent. The turn check answers only whether the project still evaluates: `.nix` files git does not track, and, when a `.nix` file changed, any host that no longer evaluates. Warnings and builds come from `nix flake check` in the pipeline. Lint and the language's own linters run in the No Mistakes pipeline. In Claude Code, OpenCode and Pi (and Grok with `programs.playbook.grok`) it also shows the project's rules as language server diagnostics while the agent edits. A project without a `turn-check` package or rules gets nothing.
+When a turn ends in Claude Code, Codex, OpenCode, Pi or Antigravity and the project's `.nix` files or `flake.lock` changed since the previous turn, it runs the project's `nix run .#turn-check` and hands the report back to the agent. The turn check answers only whether the project still evaluates: `.nix` files git does not track, and any host that no longer evaluates. Warnings and builds come from `nix flake check` in the pipeline. Lint and the language's own linters run in the No Mistakes pipeline. In Claude Code, OpenCode and Pi (and Grok with `programs.playbook.grok`) it also shows the project's rules as language server diagnostics while the agent edits. A project without a `turn-check` package or rules gets nothing.
 
 ### Docs
 
