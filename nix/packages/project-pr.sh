@@ -115,46 +115,25 @@ project_repo() {
 project_finish() {
   [ "$#" -eq 2 ] && [[ "$1" =~ ^[1-9][0-9]*$ && "$2" =~ ^[0-9a-f]{40}$ ]] ||
     project_error "$(project_usage finish)"
-  local repo pr base head branch root primary result kept
+  local repo pr base head primary result worktree
   repo=$(project_repo)
   pr=$(gh api --hostname github.com "repos/$repo/pulls/$1")
   base=$(jq -er '.base.repo.default_branch' <<<"$pr")
   jq -e --arg base "$base" --arg sha "$2" \
     '.state == "open" and (.draft | not) and .base.ref == $base and .head.sha == $sha' <<<"$pr" >/dev/null ||
     project_error "The PR must be open, ready for review, aimed at the default branch, and still at the reviewed SHA."
-  head=$(jq -er --arg repo "$repo" 'select((.head.repo.full_name | ascii_downcase) == ($repo | ascii_downcase)) | .head.ref' <<<"$pr") ||
-    head=""
-  root=$(git rev-parse --show-toplevel)
+  head=$(jq -r '.head.ref' <<<"$pr")
   primary=$(project_primary)
-  branch=$(git symbolic-ref --short --quiet HEAD || true)
   result=$(gh api --hostname github.com --method PUT "repos/$repo/pulls/$1/merge" -f merge_method=squash -f "sha=$2")
   jq -e '.merged == true' <<<"$result" >/dev/null || project_error "GitHub did not merge the PR."
   printf 'Merged https://github.com/%s/pull/%s\n' "$repo" "$1"
-  if [ "$root" != "$primary" ]; then
-    project_remove_worktree "$1" "$2" "$head" "$branch" "$root" "$primary"
-  fi
   project_update_primary "$primary" "$base"
-}
-
-project_remove_worktree() {
-  local pr=$1 sha=$2 head=$3 branch=$4 root=$5 primary=$6 kept
-  if [ -z "$head" ] || [ "$branch" != "$head" ]; then
-    kept="it is on ${branch:-a detached HEAD}, not the PR's branch"
-  elif [ -n "$(git status --porcelain)" ]; then
-    kept="it has changes that were never committed"
-  elif ! git cat-file -e "$sha^{commit}" 2>/dev/null &&
-    ! git fetch -q origin "refs/pull/$pr/head" 2>/dev/null; then
-    kept="the merged head $sha could not be fetched to compare it with"
-  elif ! git merge-base --is-ancestor HEAD "$sha"; then
-    kept="it has commits the merged PR does not contain"
-  elif git -C "$primary" worktree remove -- "$root"; then
-    git -C "$primary" branch -q -D -- "$branch"
-    return 0
-  else
-    kept="git worktree remove refused it"
+  worktree=$(git -C "$primary" worktree list --porcelain |
+    awk -v ref="branch refs/heads/$head" '/^worktree /{path=substr($0, 10)} $0 == ref {print path}')
+  if [ -n "$worktree" ]; then
+    printf 'The work for this PR is still in %s on %s. Remove both with git -C %q worktree remove %q and git -C %q branch -D %q once it holds nothing the PR lacks; if it does, ask the person.\n' \
+      "$worktree" "$head" "$primary" "$worktree" "$primary" "$head"
   fi
-  printf 'Merged, but left the working copy at %s and its branch in place: %s. Check it, then remove it with git -C %q worktree remove %q.\n' \
-    "$root" "$kept" "$primary" "$root" >&2
 }
 
 project_update_primary() {
