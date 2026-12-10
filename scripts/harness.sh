@@ -5,11 +5,11 @@ Usage: playbook-harness turn [--hook=claude|antigravity|text] [DIR]
 
 Every coding agent harness calls this; the project decides what it checks.
 
-turn  When an agent turn ends in a flake project that differs from its
-      upstream branch, run the project's own end-of-turn check with
-      nix run .#turn-check and hand its report back to the agent. Each
-      unchanged state is checked once, a turn that ends while a check
-      still runs starts none, a check that takes longer than
+turn  When an agent turn ends and the project's .nix files or flake.lock
+      differ from the previous turn's recorded state, run the project's
+      end-of-turn check with nix run .#turn-check and hand its report back
+      to the agent. An unchanged Nix state is checked once, a turn that
+      ends while a check still runs starts none, a check that takes longer than
       PLAYBOOK_TURN_TIMEOUT seconds (default 270) is stopped, and nothing
       runs inside a No Mistakes pipeline or in a project without a
       turn-check package.
@@ -27,27 +27,14 @@ lsp   Start the ast-grep language server with the project's rules: the
 EOF
 }
 
-upstream_base() {
-  local branch
-  branch=$(git -C "$1" symbolic-ref -q --short refs/remotes/origin/HEAD 2>/dev/null || echo origin/main)
-  git -C "$1" merge-base HEAD "$branch" 2>/dev/null ||
-    git -C "$1" rev-parse -q --verify HEAD 2>/dev/null ||
-    git -C "$1" hash-object -t tree /dev/null
-}
-
-untracked() {
-  git -C "$1" ls-files --others --exclude-standard
-}
-
-fingerprint() {
+nix_manifest() {
   {
-    git -C "$1" rev-parse -q --verify HEAD || true
-    git -C "$1" diff "$2" --binary
-    untracked "$1" | while IFS= read -r file; do
-      printf '%s\n' "$file"
-      cat -- "$1/$file" 2>/dev/null || true
+    git -C "$1" ls-files -- '*.nix' 'flake.lock'
+    git -C "$1" ls-files --others --exclude-standard -- '*.nix' 'flake.lock'
+  } | sort -u | while IFS= read -r file; do
+      if [ -f "$1/$file" ]; then hash=$(sha256sum -- "$1/$file" | cut -d' ' -f1); else hash=missing; fi
+      printf '%s\t%s\n' "$file" "$hash"
     done
-  } | sha256sum | cut -c1-64
 }
 
 quiet() {
@@ -77,7 +64,7 @@ answer() {
 }
 
 turn() {
-  local format=text dir=$PWD arg event root base changes state print work status problem report limit lock
+  local format=text dir=$PWD arg event root state manifest work status problem report limit lock
   [ -z "${NO_MISTAKES_GATE:-}" ] || return 0
   for arg; do
     case $arg in
@@ -104,20 +91,17 @@ turn() {
 
   root=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) || return 0
   [ -f "$root/flake.nix" ] || return 0
-  base=$(upstream_base "$root")
-  changes=$(
-    git -C "$root" diff "$base" --name-only
-    untracked "$root"
-  )
-  [ -n "$changes" ] || return 0
-
   state=${XDG_STATE_HOME:-$HOME/.local/state}/playbook/turn/$(printf '%s' "$root" | sha256sum | cut -c1-16)
   mkdir -p "$state"
+  manifest=$(nix_manifest "$root")
   exec {lock}>"$state/lock"
   flock -n "$lock" || return 0
-  print=$(fingerprint "$root" "$base")
-  [ "$(cat "$state/last" 2>/dev/null)" != "$print" ] || return 0
-  printf '%s' "$print" >"$state/last"
+  if [ ! -f "$state/nix-manifest" ]; then
+    printf '%s' "$manifest" >"$state/nix-manifest"
+    return 0
+  fi
+  [ "$(cat "$state/nix-manifest")" != "$manifest" ] || return 0
+  printf '%s' "$manifest" >"$state/nix-manifest"
 
   limit=${PLAYBOOK_TURN_TIMEOUT:-270}
   work=$(mktemp -d)

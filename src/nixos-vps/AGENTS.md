@@ -50,7 +50,7 @@ Record a decision the project must keep in `docs/decisions.md`, one entry per de
 
 ## Done
 
-Do not evaluate or build hosts yourself to check your work: when your turn ends, the turn check evaluates every host if a `.nix` file changed and reports any that no longer evaluates. `nix flake check` and every changed host's build run in the No Mistakes pipeline.
+Do not evaluate or build hosts yourself to check your work: when your turn ends and `.nix` files or `flake.lock` changed since the previous turn, the turn check evaluates every host and reports any that no longer evaluates. `nix flake check` and every changed host's build run in the No Mistakes pipeline.
 The project keeps no test suite; a change is tried once on the real server after the person deploys it.
 Deploying with `vps-deploy` changes a live server, so it waits for the person.
 
