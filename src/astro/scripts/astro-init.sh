@@ -162,6 +162,6 @@ fi
 EOF
 fi
 
-npx -y skills add Nutlope/hallmark --skill hallmark -y
+npx -y skills add Nutlope/hallmark --skill hallmark -y || echo "warning: hallmark skill install failed; retry with: npx -y skills add Nutlope/hallmark --skill hallmark -y"
 
 echo "Astro project ready with Tailwind CSS, the playbook checks, and the hallmark design skill"
