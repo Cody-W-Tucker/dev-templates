@@ -1,10 +1,18 @@
 # Start a project from a template
 
-Pick a template for your language. Copy its files, then open its dev shell.
+Each template gives you a project directory with a dev shell for its language.
 
-## Pick a template
+## What your choice gives you
 
-| For | Use |
+Your choice sets the language toolchain in the new project. The project directory holds the template files. The dev shell holds the packages for that language.
+
+The shell opens with those packages on `PATH`. Your edits stay ordinary project files.
+
+## Which tools and checks you see
+
+Each shell carries its language tools and its lint. The lint runs in the No Mistakes pipeline.
+
+| For | You get the shell named |
 | --- | --- |
 | [Astro](../../src/astro/) | `astro` |
 | [Bun](https://bun.sh) | `bun` |
@@ -18,23 +26,7 @@ Pick a template for your language. Copy its files, then open its dev shell.
 | [Python](https://python.org) | `python` |
 | Shell scripts | [`shell`](../../src/shell/) |
 
-Open the linked directory to see what its shell carries.
-
-## Copy the files
-
-1. Run `nix flake init --template "https://flakehub.com/f/Cody-W-Tucker/dev-templates/*#go"` in the current project.
-2. Run `nix flake new --template "https://flakehub.com/f/Cody-W-Tucker/dev-templates/*#go" my-new-project` to create a directory instead.
-3. Replace `go` with your template name from the table.
-4. Run `nix run "https://flakehub.com/f/Cody-W-Tucker/dev-templates/*" -- init go` to use the `project` wrapper.
-
-The template files appear in the target directory.
-
-## Open the shell
-
-1. Run `direnv allow` if you use [nix-direnv](https://github.com/nix-community/nix-direnv).
-2. Run `nix develop` if you do not use nix-direnv.
-
-The dev shell opens with the template packages available.
+The linked directory shows what its shell carries. Adopted templates also carry the playbook checks from [Adopt the playbook checks](adopt-playbook.md).
 
 ## Changing it
 

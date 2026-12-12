@@ -1,31 +1,24 @@
 # Opt into a manual
 
-Take a manual when your project's users need one. No template seeds a book.
+A manual gives your project's users a published book. No template seeds one.
 
-## Seed the book
+## When your request becomes a page
 
-1. Run `playbook-docs init` once from the project root.
-2. Add the printed `document` and `review` instructions to `.no-mistakes.yaml`.
-3. Add the printed `docs` flake check to the flake.
+Your request becomes a page in the `document` step. Only that step writes `docs/src/`. Other agents read the pages for expected behavior.
 
-The `docs/` book appears and stages for commit. `nix flake check` then fails on a dead link. A non-empty `docs/` stays untouched.
+You describe what your users will see and do. The page records that experience. Procedures stay in skills, not in the book.
 
-## Write the pages
+A `docs/` directory that already holds pages stays untouched by seeding.
 
-1. Run `nix run --inputs-from . playbook#playbook-docs -- rules` from the project root.
-2. Apply the locked standard it prints first.
-3. Apply your project instructions from `docs/AGENTS.md` next.
-4. Keep only audience, terms, page ownership, and exceptions in `docs/AGENTS.md`.
+## What you can read before the merge
 
-Only the No Mistakes `document` step writes `docs/src/`. Other agents read the pages for expected behavior.
+Each pull request builds the book. You read the built pages from that run. A dead link fails the check before it merges.
 
-## Publish the book
+The writing standard lives in the locked playbook. Your project instructions live in `docs/AGENTS.md`.
 
-1. Run `project docs-workflow <full-dev-templates-commit-SHA>`.
-2. Save the output as `.github/workflows/docs.yml`.
-3. Turn on GitHub Pages with "GitHub Actions" as the source.
+## When the published book changes
 
-Pull requests then build the book. The `main` branch publishes it.
+The `main` branch publishes the book. Merged pages appear there. GitHub Pages serves the new pages after the publish run.
 
 ## Changing it
 

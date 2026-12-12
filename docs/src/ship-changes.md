@@ -1,31 +1,24 @@
 # Check and ship a change
 
-Ship a change through a worktree. The dev shell carries the `project` command for the run.
+Your change travels in a worktree through review to a merge you approve.
 
-## Run the checks
+## When review pauses for your answer
 
-1. Run `nix flake check` from the project root.
-2. Run `nix develop . --command check` to verify template evaluation only.
+Review pauses when it meets a choice instead of a mistake. You see the question on the pull request. The run waits for your answer.
 
-The first command runs the playbook rules with your rules in `checks/rules`.
+An expired wait looks like a fault but is intended. The run reattaches and continues without losing your change.
 
-## Ship with `project`
+## Why a green pull request stays open
 
-1. Run `project start feat/my-change` to create the worktree.
-2. Commit the change in the worktree.
-3. Run `project ship "what the user asked for"` to submit it.
-4. Run `project ship --intent-file <path>` when the intent needs a paragraph.
-5. Run `project ship` with no arguments to reattach after an expired wait.
-6. Run `project finish <PR-number> <full-reviewed-head-SHA>` after review to merge.
+Green means the checks pass. It does not merge the change. Your approval covers the exact reviewed head.
 
-The merge refuses when the pull request changes after review. `project status` prints the head SHA and the exact `finish` command.
+When the pull request changes after review, the merge refuses. You review the new head before it merges. `project status` shows the head and the matching merge command.
 
-## Opt into the shared workflows
+## What your approval covers
 
-1. Follow [Enable the shared PR gate](../../updates/2026-12-04-pr-workflow.md) to gate pull requests.
-2. Follow [Update flake inputs every week](../../updates/2026-12-06-update-workflow.md) to open weekly update requests.
+Your approval covers the request in your words and the decisions made along the way. No Mistakes owns the review, the checks, and the pull request itself.
 
-Both stay one-time opt-ins.
+The shared PR gate and the weekly update pull request stay one-time opt-ins. They appear in [Enable the shared PR gate](../../updates/2026-12-04-pr-workflow.md) and [Update flake inputs every week](../../updates/2026-12-06-update-workflow.md).
 
 ## Changing it
 

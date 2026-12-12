@@ -1,45 +1,28 @@
 # Adopt the playbook checks
 
-Adopt the playbook in an existing project. The first dev shell writes the baseline, and the editor shows its rules.
+Adoption adds the locked starter rules to an existing project. Your own rules stay in `checks/rules`.
 
-## Take the baseline
+## What changes in your project
 
-1. Open the dev shell once in the adopted project.
-2. Commit `checks/playbook.yml` when it appears.
-3. Run `nix flake check` to run the baseline with your rules in `checks/rules`.
+A `checks/playbook.yml` file appears in your project after the first dev shell. It names the adopted languages. You commit it.
 
-No rule copy lives in your repository. The language server shows the locked rules while you edit.
+No rule copy lives in your repository. The rules run from the locked playbook. Your editor shows them while you edit. `nix flake check` runs them with your rules.
 
 So far [`astro`](../../src/astro/) and [`nixos-vps`](../../src/nixos-vps/) carry the playbook. Each rule origin lives in [`lessons/`](../../lessons/).
 
-## Hear from the checks in your editor
+## Which findings need a decision
 
-1. Import `homeManagerModules.default` once in your system configuration.
-2. Set `programs.playbook.enable` to `true`.
-3. Change a `.nix` file or `flake.lock`, then end the agent turn.
+The turn check reports untracked `.nix` files and hosts that no longer evaluate. You see its report at the end of the agent turn.
 
-The harness runs `nix run .#turn-check`. It reports untracked `.nix` files and hosts that no longer evaluate.
+A workaround warning names its removal steps and the affected files. It stays visible while the entry is obsolete or past review. You decide when removal is safe.
 
-```nix
-{
-  imports = [ inputs.dev-templates.homeManagerModules.default ];
-  programs.playbook.enable = true;
-}
-```
+A new root without a need reaches you as a review question. You decide whether the root serves an experience worth recording.
 
-## Declare a temporary workaround
+## Which offers you can decline
 
-1. Import `nixosModules.workarounds` or `homeManagerModules.workarounds`.
-2. Declare the entry beside the code it changes.
-3. Give its review date and its removal steps.
+Each finding above accepts a decline. You switch a rule off with its reason in `checks/playbook.yml`. You keep a workaround past review by moving its review date. You leave a root unexplained by accepting the review question.
 
-Every build warns while the entry is obsolete or past review.
-
-## Record why a root exists
-
-1. Record the outside experience as a need with `playbook.needs`.
-2. Run `playbook-roots` to list every root no need explains.
-3. Run `playbook-verify` when a change touches what serves a need.
+Declined items stay recorded. The checks stop asking until the evidence changes.
 
 ## Changing it
 
