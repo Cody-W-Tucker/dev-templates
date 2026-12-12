@@ -22,6 +22,16 @@ valid:
     const cp = require("node:child_process");
     cp.execFile("git", [], { timeout: 3000 });
   - |
+    import { execFile as ef } from "node:child_process";
+    ef("git", [], { timeout: 1000 });
+  - |
+    const { execFile: ef } = require("node:child_process");
+    ef("git", [], { timeout: 1000 });
+  - |
+    import { execFile as ef } from "node:child_process";
+    ef("git", [], { timeout: 1000 });
+    other("x");
+  - |
     import { spawn } from "node:child_process";
     import { execFile } from "./local.js";
     execFile("git", []);
@@ -65,6 +75,24 @@ invalid:
   - |
     const { execFile } = require("node:child_process");
     execFile("git", ["status"]);
+  - |
+    import { execFile as ef } from "node:child_process";
+    ef("git", []);
+  - |
+    import { execFileSync as s } from "node:child_process";
+    s("git", []);
+  - |
+    const { execFile: ef } = require("node:child_process");
+    ef("git", []);
+  - |
+    import { execFile as ef, spawn } from "node:child_process";
+    ef("git", []);
+  - |
+    const { spawn, execFile: ef } = require("node:child_process");
+    ef("git", []);
+  - |
+    var { execFile: ef } = require("node:child_process");
+    ef("git", []);
   - |
     import { execFile } from "node:child_process";
     import { promisify } from "node:util";
