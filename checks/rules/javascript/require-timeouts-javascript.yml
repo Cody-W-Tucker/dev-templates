@@ -5,7 +5,10 @@ rule:
   kind: call_expression
   has:
     field: function
-    regex: '^(execFile|execFileSync|execFileAsync)$'
+    any:
+      - regex: '^(execFile|execFileSync|execFileAsync)$'
+      - kind: member_expression
+        regex: '\.execFile(Sync|Async)?$'
   inside:
     kind: program
     stopBy: end
@@ -16,20 +19,23 @@ rule:
           has:
             field: source
             regex: ^['"](node:)?child_process['"]$
+        - kind: import_statement
+          regex: '\*\s*as\b'
+          has:
+            field: source
+            regex: ^['"](node:)?child_process['"]$
         - kind: lexical_declaration
-          regex: 'execFile(Sync|Async)?'
           has:
             kind: variable_declarator
             has:
               field: value
-              regex: require\(['"](node:)?child_process['"]\)
+              regex: ^require\(['"](node:)?child_process['"]\)$
         - kind: variable_declaration
-          regex: 'execFile(Sync|Async)?'
           has:
             kind: variable_declarator
             has:
               field: value
-              regex: require\(['"](node:)?child_process['"]\)
+              regex: ^require\(['"](node:)?child_process['"]\)$
   not:
     has:
       field: arguments
@@ -45,10 +51,9 @@ rule:
                   not:
                     has:
                       field: value
-                      regex: '^(0|undefined|null|false|true|NaN|-.*)$'
+                      regex: ^(0|undefined|null|false|true|NaN|Infinity|-.*|['"`].*)
                 - kind: shorthand_property_identifier
                   regex: ^timeout$
-                - kind: spread_element
 message: >-
   A stuck child can hang the caller indefinitely. Set a positive timeout
   in milliseconds in the options and handle expiry at the call boundary.
