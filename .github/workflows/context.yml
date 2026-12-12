@@ -1,0 +1,34 @@
+name: Context policy
+on:
+  pull_request:
+  workflow_call:
+    inputs:
+      base-sha:
+        description: Base commit the pull request adds paths onto (pass github.event.pull_request.base.sha)
+        type: string
+        default: ''
+permissions:
+  contents: read
+jobs:
+  check-context:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Reject new tracked plans and archives
+        shell: bash
+        env:
+          BASE: ${{ inputs.base-sha || github.event.pull_request.base.sha }}
+        run: |
+          git diff --no-renames --diff-filter=A --name-only -z "${BASE:?}" HEAD |
+            python3 -c '
+          import sys
+          blocked = {b"plan", b"plans", b"archive", b"archives"}
+          paths = sys.stdin.buffer.read().split(b"\0")
+          bad = [p for p in paths if blocked.intersection(p.lower().split(b"/")[:-1])]
+          for path in bad:
+              print("Track outstanding work in the issue tracker:", repr(path))
+          sys.exit(bool(bad))
+          '
