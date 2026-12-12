@@ -17,6 +17,7 @@
     "checks/rules/typescript/no-comments-typescript.yml",
     "checks/rules/elixir/no-comments-elixir.yml",
     "checks/rules/go/no-comments-go.yml",
-    "checks/rules/python/no-comments-python.yml"
+    "checks/rules/python/no-comments-python.yml",
+    "checks/rules/lua/no-comments-lua.yml"
   ]
 }
