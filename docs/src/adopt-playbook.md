@@ -1,14 +1,24 @@
 # Adopt the playbook checks
 
-An adopted template's first dev shell writes `checks/playbook.yml`. It names the languages whose starter rules the project takes.
+Adopt the playbook in an existing project. The first dev shell writes the baseline, and the editor shows its rules.
 
-Commit `checks/playbook.yml`. The rules run from the locked playbook, so no copy lives in your repository. The language server shows them while the agent edits. `nix flake check` runs them with your own rules in `checks/rules`.
+## Take the baseline
 
-So far [`astro`](../../src/astro/) and [`nixos-vps`](../../src/nixos-vps/) have adopted the playbook. Each rule's origin is recorded in [`lessons/`](../../lessons/).
+1. Open the dev shell once in the adopted project.
+2. Commit `checks/playbook.yml` when it appears.
+3. Run `nix flake check` to run the baseline with your rules in `checks/rules`.
+
+No rule copy lives in your repository. The language server shows the locked rules while you edit.
+
+So far [`astro`](../../src/astro/) and [`nixos-vps`](../../src/nixos-vps/) carry the playbook. Each rule origin lives in [`lessons/`](../../lessons/).
 
 ## Hear from the checks in your editor
 
-Enable the harness module once in your system configuration:
+1. Import `homeManagerModules.default` once in your system configuration.
+2. Set `programs.playbook.enable` to `true`.
+3. Change a `.nix` file or `flake.lock`, then end the agent turn.
+
+The harness runs `nix run .#turn-check`. It reports untracked `.nix` files and hosts that no longer evaluate.
 
 ```nix
 {
@@ -17,12 +27,25 @@ Enable the harness module once in your system configuration:
 }
 ```
 
-When a turn ends and the project's `.nix` files or `flake.lock` changed since the previous turn, the harness runs the project's `nix run .#turn-check`. It answers only whether the project still evaluates: `.nix` files git does not track, and any host that no longer evaluates. Warnings and builds come from `nix flake check` in the pipeline. In Claude Code, OpenCode and Pi it also shows the project's rules as language server diagnostics while the agent edits. A project without a `turn-check` package or rules gets nothing.
+## Declare a temporary workaround
 
-## Declare temporary workarounds
+1. Import `nixosModules.workarounds` or `homeManagerModules.workarounds`.
+2. Declare the entry beside the code it changes.
+3. Give its review date and its removal steps.
 
-If your NixOS or Home Manager configuration works around something broken upstream, import `nixosModules.workarounds` or `homeManagerModules.workarounds`. Declare each workaround beside the code it changes, with its review date and removal steps. Every build warns once a workaround is obsolete or past review.
+Every build warns while the entry is obsolete or past review.
 
 ## Record why a root exists
 
-If something in your project exists only because someone outside it relies on it, record that experience as a need with `playbook.needs`. `playbook-roots` lists every root no need explains. `playbook-verify` drives a need's experience when a change touches what serves it.
+1. Record the outside experience as a need with `playbook.needs`.
+2. Run `playbook-roots` to list every root no need explains.
+3. Run `playbook-verify` when a change touches what serves a need.
+
+## Changing it
+
+| To change | File |
+| --- | --- |
+| Starter rules | [checks/rules](../../checks/rules/) |
+| Rule origins | [lessons/](../../lessons/) |
+| Workaround options | [nix/workarounds.nix](../../nix/workarounds.nix) |
+| Need options | [nix/needs.nix](../../nix/needs.nix) |

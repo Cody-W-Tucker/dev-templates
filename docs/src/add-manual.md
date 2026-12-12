@@ -1,15 +1,36 @@
 # Opt into a manual
 
-Docs stay opt-in. Take them when your project's users need a manual; no template seeds a book.
+Take a manual when your project's users need one. No template seeds a book.
 
 ## Seed the book
 
-Run `playbook-docs init` once from your project. It seeds `docs/` with an mdBook book and the rules for writing it, plus a link checker that fails the build on a dead link. It prints the No Mistakes `document` instructions and the flake check to add.
+1. Run `playbook-docs init` once from the project root.
+2. Add the printed `document` and `review` instructions to `.no-mistakes.yaml`.
+3. Add the printed `docs` flake check to the flake.
 
-Add the printed `document` and `review` instructions to `.no-mistakes.yaml`. Add the printed `docs` flake check, so `nix flake check` fails on a dead link.
+The `docs/` book appears and stages for commit. `nix flake check` then fails on a dead link. A non-empty `docs/` stays untouched.
+
+## Write the pages
+
+1. Run `nix run --inputs-from . playbook#playbook-docs -- rules` from the project root.
+2. Apply the locked standard it prints first.
+3. Apply your project instructions from `docs/AGENTS.md` next.
+4. Keep only audience, terms, page ownership, and exceptions in `docs/AGENTS.md`.
+
+Only the No Mistakes `document` step writes `docs/src/`. Other agents read the pages for expected behavior.
 
 ## Publish the book
 
-Run `project docs-workflow <full-dev-templates-commit-SHA>` and save the output as `.github/workflows/docs.yml`. Turn on GitHub Pages with "GitHub Actions" as the source. Pull requests then build the book, and `main` publishes it.
+1. Run `project docs-workflow <full-dev-templates-commit-SHA>`.
+2. Save the output as `.github/workflows/docs.yml`.
+3. Turn on GitHub Pages with "GitHub Actions" as the source.
 
-A project that already has a book keeps it: `init` refuses to write into a non-empty `docs/`. Copy the parts it wants from the playbook's starter files by hand.
+Pull requests then build the book. The `main` branch publishes it.
+
+## Changing it
+
+| To change | File |
+| --- | --- |
+| Shared writing standard | [starter/docs-writing.md](../../starter/docs-writing.md) |
+| Project instructions | [docs/AGENTS.md](../AGENTS.md) |
+| Seed and check commands | [scripts/docs.sh](../../scripts/docs.sh) |

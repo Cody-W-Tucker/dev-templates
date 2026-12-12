@@ -16,7 +16,7 @@ nix flake init --template "https://flakehub.com/f/Cody-W-Tucker/dev-templates/*#
 nix flake new --template "https://flakehub.com/f/Cody-W-Tucker/dev-templates/*#go" my-new-project
 ```
 
-Replace `go` with your template: `astro`, `bun`, `elixir`, `empty`, `go`, `nix`, `nextjs`, `nixos-vps`, `node`, `python`, `shell`. [Choosing a template](./docs/src/start-template.md) lists each one.
+Replace `go` with your template: `astro`, `bun`, `elixir`, `empty`, `go`, `nix`, `nextjs`, `nixos-vps`, `node`, `python`, `shell`. [Start a project from a template](./docs/src/start-template.md) lists each one.
 
 ## License
 
