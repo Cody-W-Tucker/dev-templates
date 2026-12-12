@@ -95,6 +95,15 @@ if [ -f .no-mistakes.yaml ]; then
   else
     fail "pipeline" "Make the pipeline's lint command run nix flake check from a clean worktree, so the playbook checks gate every change."
   fi
+  lint_cmd=$(awk '/^[^[:space:]#]/ { in_commands = ($1 == "commands:") } in_commands && /^[[:space:]]+lint:[[:space:]]/ { sub(/^[^:]*:[[:space:]]*/, ""); print; exit }' .no-mistakes.yaml)
+  case "$lint_cmd" in
+    *playbook-lint*--context*"nix flake check"* | *playbook-lint*--context*"nix build"*)
+      pass "pipeline: .no-mistakes.yaml runs playbook-lint --context before the sandboxed checks"
+      ;;
+    *)
+      fail "pipeline: context" "Prepend 'nix run --inputs-from . playbook#playbook-lint -- --context && ' to commands.lint in .no-mistakes.yaml, before nix flake check, so the Git-aware plan/archive check runs in the checkout where history is available."
+      ;;
+  esac
 else
   fail "pipeline" "Add a pipeline configuration whose lint command runs nix flake check from a clean worktree without an approved .envrc."
 fi
