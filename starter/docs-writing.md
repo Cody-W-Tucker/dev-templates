@@ -10,7 +10,9 @@ Never invent behavior or numbers. Use `docs/AGENTS.md` for local terms, page own
 
 ## What a page records
 
-A page records the project as its user meets it: what to press, open or run, and what then happens.
+A page answers “What should I expect?” A skill answers “How do I do it?”
+Start with the user's goal. Describe what they see, what choices they face, and what changes as a result.
+Keep setup, configuration, operating procedures and troubleshooting recipes in skill files and their references.
 The code, the project's memory and its history hold everything below that: the implementation, decisions and their reasons, benchmarks.
 
 Apply two tests to each sentence:
@@ -18,20 +20,21 @@ Apply two tests to each sentence:
 1. **Is it specific to this project?** Delete general knowledge a capable reader or a model already has.
 2. **Does the user experience it?** Delete what only the code experiences: option values, port lists, configuration tables, reasons for a choice. The _Changing it_ table links the files for that.
 
-Keep commands that exist only here, addresses, custom keys, flows that cross machines or services, and results that look like a fault but are intended.
+Mention a command, address or key only when the user encounters it directly and needs it to recognize the experience.
+Describe flows across machines or services and results that look like a fault but are intended.
 
 Give one-time cleanup and migration steps directly to the user in conversation. Keep them out of the manual.
 Group pages by feature. Name a machine or environment only where the user encounters a difference.
 
 Keep pages atomic: one feature per page, named for what it does for the user.
-Do not restate a script's steps; give the command and its visible result.
+Do not turn a script or skill into a walkthrough, even if every step has a visible result.
 Show a shared component on the page of each feature that uses it, not on a page of its own.
 
 Say each thing once.
-Commands live on one page, and other pages link there.
+Describe each experience on one page, and link there from other pages.
 Define a term on the page that uses it; there is no glossary.
 
-Keep operator guidance in this book and instructions for agents in the nearest `AGENTS.md`.
+Keep instructions for agents in the nearest `AGENTS.md`.
 Reserve local READMEs for temporary workarounds with a removal condition.
 When agreed behavior changes, update the page in the same change.
 A number enters a page only when it is part of what the user expects.
@@ -43,7 +46,7 @@ Use this structure for every feature page. End with a **Changing it** table link
 | Section | Content |
 | --- | --- |
 | _(intro)_ | One or two sentences: what the user gets |
-| Task sections | Actions and their results: keys, commands, URLs, and what then appears |
+| Experience sections | What the user notices, when they have a choice, and how they recognize the outcome |
 | Changing it | "To change" → file |
 
 State normal behavior as the result of an action, not as a separate list.
@@ -55,13 +58,14 @@ Add a small diagram only for a flow the user experiences across components or ma
 ASD-STE100 writing rules for a technical reader:
 
 - One term for one thing.
-- Procedures: 20 words or fewer per sentence, one instruction per step, imperative. Descriptions: 25 words or fewer.
-- Active voice, present tense. Condition before instruction.
-- Tables for lookups, numbered lists for sequences.
+- Descriptions: 25 words or fewer per sentence.
+- Active voice, present tense. State the condition before its effect.
+- Use tables for lookups. Describe events in the order the user experiences them.
 - No filler and no marketing words.
 
 Before handing back a page, check each sentence against both tests and the word limits.
-Check that each sequence is numbered, each step has one instruction, and the page shows the observable result.
+If a section reads like instructions to an operator, leave the procedure to the skill.
+Check that the reader can tell what to expect without following a recipe.
 
 ## Mechanics
 
