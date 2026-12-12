@@ -66,6 +66,9 @@ ASD-STE100 writing rules for a technical reader:
 Before handing back a page, check each sentence against both tests and the word limits.
 If a section reads like instructions to an operator, leave the procedure to the skill.
 Check that the reader can tell what to expect without following a recipe.
+Verify who acts, where the user sees the result and what has to happen first.
+Distinguish optional offers from failures, and a successful check from a published result.
+For a requested correction, compare the revised passage with the reported problem. A successful book build checks links, not claims.
 
 ## Mechanics
 
