@@ -4,9 +4,9 @@ Your change travels in a worktree through review to a merge you approve.
 
 ## When review pauses for your answer
 
-Review pauses when it meets a choice instead of a mistake. You see the question on the pull request. The run waits for your answer.
+Review pauses when it meets a choice instead of a mistake. The agent brings the question to you in conversation, potentially before a pull request exists. The run waits for your answer.
 
-An expired wait looks like a fault but is intended. The run reattaches and continues without losing your change.
+An expired wait looks like a fault but is intended. You reattach with `project ship` and no arguments. The run continues without losing your change.
 
 ## Why a green pull request stays open
 

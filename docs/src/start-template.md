@@ -12,7 +12,7 @@ The shell opens with those packages on `PATH`. Your edits stay ordinary project 
 
 Each shell carries its language tools and its lint. The lint runs in the No Mistakes pipeline.
 
-| For | You get the shell named |
+| For | Template identifier |
 | --- | --- |
 | [Astro](../../src/astro/) | `astro` |
 | [Bun](https://bun.sh) | `bun` |
@@ -26,7 +26,7 @@ Each shell carries its language tools and its lint. The lint runs in the No Mist
 | [Python](https://python.org) | `python` |
 | Shell scripts | [`shell`](../../src/shell/) |
 
-The linked directory shows what its shell carries. Adopted templates also carry the playbook checks from [Adopt the playbook checks](adopt-playbook.md).
+The linked directory shows what its shell carries. The identifier names the template, not the shell. Adopted templates also carry the playbook checks from [Adopt the playbook checks](adopt-playbook.md).
 
 ## Changing it
 

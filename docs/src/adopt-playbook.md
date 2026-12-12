@@ -8,7 +8,7 @@ A `checks/playbook.yml` file appears in your project after the first dev shell. 
 
 No rule copy lives in your repository. The rules run from the locked playbook. Your editor shows them while you edit. `nix flake check` runs them with your rules.
 
-So far [`astro`](../../src/astro/) and [`nixos-vps`](../../src/nixos-vps/) carry the playbook. Each rule origin lives in [`lessons/`](../../lessons/).
+Every template in [`src/`](../../src/) already wires this baseline. In a project started from a template, the first dev shell writes `checks/playbook.yml` for you. In an existing project, adoption adds the same file through the bootstrap. Each rule origin lives in [`lessons/`](../../lessons/).
 
 ## Which findings need a decision
 
@@ -20,9 +20,9 @@ A new root without a need reaches you as a review question. You decide whether t
 
 ## Which offers you can decline
 
-Each finding above accepts a decline. You switch a rule off with its reason in `checks/playbook.yml`. You keep a workaround past review by moving its review date. You leave a root unexplained by accepting the review question.
+Some findings are decisions, not faults. You switch a rule off with its reason in `checks/playbook.yml`. You answer a review question about a root with the experience it serves, or accept leaving it unexplained.
 
-Declined items stay recorded. The checks stop asking until the evidence changes.
+Separately, the doctor offers optional integrations: outside tools that apply to your project and are not on the dev shell yet. Bootstrap's Integrate step asks whether you take each one. You take only the ones you want; the doctor keeps offering the rest.
 
 ## Changing it
 

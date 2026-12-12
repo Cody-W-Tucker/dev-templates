@@ -6,13 +6,13 @@ A manual gives your project's users a published book. No template seeds one.
 
 Your request becomes a page in the `document` step. Only that step writes `docs/src/`. Other agents read the pages for expected behavior.
 
-You describe what your users will see and do. The page records that experience. Procedures stay in skills, not in the book.
+Only a change your users will notice, or an explicit request for docs, needs a page. You describe what your users will see and do. The page records that experience. Procedures stay in skills, not in the book.
 
 A `docs/` directory that already holds pages stays untouched by seeding.
 
 ## What you can read before the merge
 
-Each pull request builds the book. You read the built pages from that run. A dead link fails the check before it merges.
+A pull request that touches the book builds it to check the links. A dead link fails the check before it merges. You read the changed Markdown in the pull request itself. No built preview ships with the run; the published book updates after the merge.
 
 The writing standard lives in the locked playbook. Your project instructions live in `docs/AGENTS.md`.
 
