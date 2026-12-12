@@ -1,6 +1,6 @@
 commands:
   prepare: sh scripts/with-check-tools.sh setup
-  lint: nix flake check && sh scripts/with-check-tools.sh npm run lint && sh scripts/with-check-tools.sh npm run typecheck
+  lint: nix run --inputs-from . playbook#playbook-lint -- --context && nix flake check && sh scripts/with-check-tools.sh npm run lint && sh scripts/with-check-tools.sh npm run typecheck
   format: sh scripts/with-check-tools.sh npm run format
 
 test:

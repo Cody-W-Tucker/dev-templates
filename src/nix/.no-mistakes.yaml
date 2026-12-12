@@ -1,2 +1,2 @@
 commands:
-  lint: nix flake check
+  lint: nix run --inputs-from . playbook#playbook-lint -- --context && nix flake check

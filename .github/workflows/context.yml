@@ -15,20 +15,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          path: project
           fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: policy
+          sparse-checkout: scripts/lib
           persist-credentials: false
       - name: Reject new tracked plans and archives
         shell: bash
+        working-directory: project
         env:
           BASE: ${{ inputs.base-sha || github.event.pull_request.base.sha }}
         run: |
-          git diff --no-renames --diff-filter=A --name-only -z "${BASE:?}" HEAD |
-            python3 -c '
-          import sys
-          blocked = {b"plan", b"plans", b"archive", b"archives"}
-          paths = sys.stdin.buffer.read().split(b"\0")
-          bad = [p for p in paths if blocked.intersection(p.lower().split(b"/")[:-1])]
-          for path in bad:
-              print("Track outstanding work in the issue tracker:", repr(path))
-          sys.exit(bool(bad))
-          '
+          source ../policy/scripts/lib/context.sh
+          playbook_context "${BASE:?}"

@@ -1,3 +1,8 @@
+if [ "${1:-}" = --context ]; then
+  shift
+  playbook_context "$@"
+  exit 0
+fi
 fix=()
 if [ "${1:-}" = --fix ]; then
   fix=(--update-all)

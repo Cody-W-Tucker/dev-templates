@@ -74,6 +74,34 @@ git clone -q project checkout
     exit 1
   fi
   playbook-lint probe.nix
+  mkdir -p archive nested/Plans
+  touch archive/old.md archive/delete.md roadmap.md
+  git add .
+  git -c user.name=Playbook -c user.email=playbook@example.invalid commit -qm 'Existing files'
+  base=$(git rev-parse HEAD)
+  git update-ref refs/remotes/origin/trunk "$base"
+  git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/trunk
+  git rm -q archive/delete.md
+  echo changed >archive/old.md
+  touch plans.md untracked.txt nested/Plans/local.md
+  git add archive/old.md plans.md
+  playbook-lint --context
+  git mv roadmap.md archive/moved.md
+  touch 'nested/Plans/new file.md'
+  git add 'nested/Plans/new file.md'
+  git -c user.name=Playbook -c user.email=playbook@example.invalid commit -qm 'New tracked plans'
+  for args in '' "$base"; do
+    if output=$(playbook-lint --context ${args:+"$args"} 2>&1); then
+      echo "playbook-lint accepted a new plan and a renamed archive" >&2
+      exit 1
+    fi
+    [[ "$output" == *'archive/moved.md'* && "$output" == *'nested/Plans/new'* ]]
+  done
+  playbook-lint --context HEAD
+  if playbook-lint --context missing-base 2>/dev/null; then
+    echo "playbook-lint accepted an unavailable base" >&2
+    exit 1
+  fi
 )
 
 cd "$TMPDIR"

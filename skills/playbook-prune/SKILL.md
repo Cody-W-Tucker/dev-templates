@@ -25,7 +25,7 @@ Read every candidate. Record a primary bucket per file, split mixed passages, an
 
 Use `playbook-extract` for rule ownership and lesson records. Prefer types and existing linters, then a focused AST rule or CI probe. Show the violation fails and a valid case passes through the actual pipeline. Land checks before removing their prose.
 
-Wire `.github/workflows/context.yml` from the locked playbook as a reusable `pull_request` workflow pinned to the full revision, passing `base-sha: ${{ github.event.pull_request.base.sha }}`, or enforce the same added-path policy in local CI. Verify a nested `plans/` addition and a rename into `archive/` fail, while deleting old files passes. Remove directions to keep plans in Git or append per-PR summaries.
+Run `playbook-lint --context` in No Mistakes lint before the sandboxed checks. Back it up with `.github/workflows/context.yml` from the locked playbook as a reusable `pull_request` workflow pinned to the full revision, passing `base-sha: ${{ github.event.pull_request.base.sha }}`. Verify a nested `plans/` addition and a rename into `archive/` fail, while deleting old files passes. Remove directions to keep plans in Git or append per-PR summaries.
 
 Draft a minimal root router: use the exact trigger, helper or rule ID, pitfall and destination. Follow links from the root to every surviving vocabulary and rule doc. Preserve mandatory delivery and external boundaries in every arm.
 

@@ -1,5 +1,5 @@
 commands:
-  lint: nix flake check
+  lint: nix run --inputs-from . playbook#playbook-lint -- --context && nix flake check
   format: nix run nixpkgs#nixfmt -- $(git ls-files '*.nix')
 
 review:
