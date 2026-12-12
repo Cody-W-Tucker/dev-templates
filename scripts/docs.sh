@@ -1,12 +1,14 @@
 usage() {
   cat <<'EOF'
 Usage: playbook-docs init
+       playbook-docs rules
        playbook-docs check
 
-init   Seed docs/ with the playbook's book once: the writing rules in
+init   Seed docs/ with the playbook's book once: local instructions in
        docs/AGENTS.md, book.toml, a first page, the link checker and
        diagram support. The project owns the copies afterwards. Prints
        the pipeline instructions and the flake check to add.
+rules  Print the locked writing standard followed by this project's docs/AGENTS.md.
 check  Build the book and fail on a dead link to a page or a repository file.
 EOF
 }
@@ -69,7 +71,8 @@ docs_init() {
   cat <<EOF
 Seeded docs/ and staged it. Include what users do in the project ship intent.
 Make sure the root AGENTS.md assigns docs/src/ exclusively to the No Mistakes
-document step, even for the first page and docs-only requests. See docs/AGENTS.md.
+document step, even for the first page and docs-only requests. Keep only
+project-specific guidance in docs/AGENTS.md. The locked playbook supplies the standard.
 
 Add the document and review instructions to .no-mistakes.yaml:
 
@@ -87,6 +90,15 @@ Publish it with the caller that project docs-workflow <dev-templates-commit-SHA>
 EOF
 }
 
+docs_rules() {
+  local file
+  file=$(docs_root)/docs/AGENTS.md
+  [ -f "$file" ] || docs_error "missing docs/AGENTS.md; add the project's manual instructions."
+  cat "$PLAYBOOK_DOCS_WRITING"
+  printf '\n'
+  cat "$file"
+}
+
 docs_check() {
   local root out
   root=$(docs_root)
@@ -98,6 +110,7 @@ docs_check() {
 
 case "${1:-}" in
   init) docs_init ;;
+  rules) docs_rules ;;
   check) docs_check ;;
   -h | --help) usage ;;
   *)
