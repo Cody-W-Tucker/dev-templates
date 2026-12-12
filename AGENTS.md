@@ -51,6 +51,8 @@ This repository contains ready-made Nix flake templates for development environm
 
 ## Making changes
 
+Only the No Mistakes `document` step writes `docs/src/` and the reader-facing README. Read pages for expected behavior. Even for docs-only requests, pass the user's intent through `project ship`. The book's `docs/AGENTS.md` links to the shared rules in `starter/docs/AGENTS.md`.
+
 Pick the route before writing any repository file. No explicit direct-to-main authorization means the pull request route, and its worktree is created before the first write.
 
 - **Pull request (default):** `project start <branch>` creates a worktree from the latest default branch. Do every edit and commit there, never in the primary checkout, because `project ship` refuses to run in it. Submit the committed branch with `project ship "<what the person asked for>"`, or `project ship --intent-file <path>` when the intent needs a paragraph: the request in the person's words plus the decisions made along the way. No Mistakes owns the review, the checks and the PR; an expired wait is not a failure, so reattach with `project ship` and no arguments. Bring every `ask-user` finding back to the person and share the PR link at `checks-passed`. `project status` prints the PR's head, the commits the pipeline added, and the finish command for that head. Merge only when they authorize it: `project finish <PR-number> <full reviewed head SHA>` squash-merges that exact head and fast-forwards the primary checkout; then remove the PR's worktree and branch as it says, once they hold nothing the PR lacks, and ask the person if they do.
@@ -165,7 +167,7 @@ All template `flake.nix` files should follow this structure:
      description = "MyLang development environment";
    };
    ```
-3. Update `README.md` table and description section
+3. Include the template's name and purpose in the intent for the `document` step.
 4. Run `check` and `build` to verify
 
 ### Comment Style

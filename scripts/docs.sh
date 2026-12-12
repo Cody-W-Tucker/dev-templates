@@ -67,7 +67,9 @@ docs_init() {
   printf 'book/\n' >docs/.gitignore
   git add docs
   cat <<EOF
-Seeded docs/ and staged it. Write the first page from what the project's users do.
+Seeded docs/ and staged it. Include what users do in the project ship intent.
+Make sure the root AGENTS.md assigns docs/src/ exclusively to the No Mistakes
+document step, even for the first page and docs-only requests. See docs/AGENTS.md.
 
 Add the document and review instructions to .no-mistakes.yaml:
 

@@ -1,5 +1,8 @@
 # Writing these docs
 
+Only the No Mistakes `document` step writes `docs/src/`, including the first page and `SUMMARY.md`.
+Other agents read the book to learn what users expect. Even for a docs-only request, pass the request and expected behavior to `project ship` rather than editing pages.
+
 The book is built with mdBook from `docs/src/`.
 It is the manual for the people who use what this project makes, written from what they asked for, not from the code.
 The request behind a change says what they will see and do; the diff only confirms names, keys, commands and addresses.
@@ -15,6 +18,9 @@ Apply two tests to each sentence:
 2. **Does the user experience it?** Delete what only the code experiences: option values, port lists, configuration tables, reasons for a choice. The _Changing it_ table links the files for that.
 
 Keep commands that exist only here, addresses, custom keys, flows that cross machines or services, and results that look like a fault but are intended.
+
+Give one-time cleanup and migration steps directly to the user in conversation. Keep them out of the manual.
+Group pages by feature. Name a machine or environment only where the user encounters a difference.
 
 Keep pages atomic: one feature per page, named for what it does for the user.
 Do not restate a script's steps; give the command and its visible result.
