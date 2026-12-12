@@ -49,7 +49,7 @@ def main():
     modified = dates(root)
     for name in paths:
         path = root / name
-        if path.is_symlink() or not path.is_file() or path.resolve() != path:
+        if path.is_symlink() or not path.is_file():
             continue
         kinds = list(categories(name))
         with path.open("rb") as stream:

@@ -13,8 +13,8 @@ valid:
     import { execFile } from "node:child_process";
     execFile("git", [], { ...boundedOptions }, done);
   - |
-    import { execFileSync } from "node:child_process";
-    execFileSync("git", [], options);
+    const { execFileSync } = require("node:child_process");
+    execFileSync("git", [], { timeout: 3000 });
   - |
     import { spawn } from "node:child_process";
     import { execFile } from "./local.js";
@@ -26,6 +26,24 @@ invalid:
   - |
     import { execFileSync } from "child_process";
     execFileSync("git", [], { timeout: 0 });
+  - |
+    import { execFile } from "node:child_process";
+    execFile("git", args, opts, done);
+  - |
+    import { execFileSync } from "node:child_process";
+    execFileSync("git", [], options);
+  - |
+    import { execFileSync } from "node:child_process";
+    execFileSync("git", [], { timeout: false });
+  - |
+    import { execFileSync } from "node:child_process";
+    execFileSync("git", [], { timeout: -1 });
+  - |
+    import { execFileSync } from "node:child_process";
+    execFileSync("git", [], { timeout: NaN });
+  - |
+    const { execFile } = require("node:child_process");
+    execFile("git", ["status"]);
   - |
     import { execFile } from "node:child_process";
     import { promisify } from "node:util";

@@ -10,18 +10,31 @@ rule:
     kind: program
     stopBy: end
     has:
-      kind: import_statement
-      regex: '\bexecFile(Sync)?\b'
-      has:
-        field: source
-        regex: ^['"](node:)?child_process['"]$
+      any:
+        - kind: import_statement
+          regex: '\bexecFile(Sync)?\b'
+          has:
+            field: source
+            regex: ^['"](node:)?child_process['"]$
+        - kind: lexical_declaration
+          regex: 'execFile(Sync|Async)?'
+          has:
+            kind: variable_declarator
+            has:
+              field: value
+              regex: require\(['"](node:)?child_process['"]\)
+        - kind: variable_declaration
+          regex: 'execFile(Sync|Async)?'
+          has:
+            kind: variable_declarator
+            has:
+              field: value
+              regex: require\(['"](node:)?child_process['"]\)
   not:
     has:
       field: arguments
       has:
         any:
-          - kind: identifier
-          - kind: member_expression
           - kind: object
             has:
               any:
@@ -32,7 +45,7 @@ rule:
                   not:
                     has:
                       field: value
-                      regex: '^(0|undefined|null)$'
+                      regex: '^(0|undefined|null|false|true|NaN|-.*)$'
                 - kind: shorthand_property_identifier
                   regex: ^timeout$
                 - kind: spread_element

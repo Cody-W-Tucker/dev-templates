@@ -2,6 +2,11 @@ name: Context policy
 on:
   pull_request:
   workflow_call:
+    inputs:
+      base-sha:
+        description: Base commit the pull request adds paths onto (pass github.event.pull_request.base.sha)
+        type: string
+        default: ''
 permissions:
   contents: read
 jobs:
@@ -10,12 +15,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 0
           persist-credentials: false
       - name: Reject new tracked plans and archives
         shell: bash
         env:
-          BASE: ${{ github.event.pull_request.base.sha }}
+          BASE: ${{ inputs.base-sha || github.event.pull_request.base.sha }}
         run: |
           git diff --no-renames --diff-filter=A --name-only -z "${BASE:?}" HEAD |
             python3 -c '
