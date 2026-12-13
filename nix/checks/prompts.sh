@@ -15,5 +15,13 @@ for name in $TEMPLATE_NAMES; do
       status=1
     fi
   done
+  for seed in "$TEMPLATES/$name"/* "$TEMPLATES/$name"/.[!.]*; do
+    [ -e "$seed" ] || continue
+    rel=${seed#"$TEMPLATES/$name"/}
+    if [ ! -e "$built/$rel" ]; then
+      echo "src/$name/$rel has no counterpart in prompter's templates/$name, its source. Edit the fragments in prompter and update the prompter input, then copy the build into the templates: $fix" >&2
+      status=1
+    fi
+  done
 done
 exit "$status"
