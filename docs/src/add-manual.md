@@ -14,7 +14,7 @@ A `docs/` directory that already holds pages stays untouched by seeding.
 
 A pull request that touches the book builds it to check the links. A dead link fails the check before it merges. You read the changed Markdown in the pull request itself. No built preview ships with the run; the published book updates after the merge.
 
-The writing standard lives in the locked playbook. Your project instructions live in `docs/AGENTS.md`.
+The writing standard comes from the prompter input. Your project instructions live in `docs/AGENTS.md`.
 
 ## When the published book changes
 
@@ -24,6 +24,6 @@ The `main` branch publishes the book. Merged pages appear there. GitHub Pages se
 
 | To change | File |
 | --- | --- |
-| Shared writing standard | [starter/docs-writing.md](../../starter/docs-writing.md) |
+| Shared writing standard | [prompts/instructions/docs-writing](https://github.com/Cody-W-Tucker/prompter/tree/main/prompts/instructions/docs-writing) |
 | Project instructions | [docs/AGENTS.md](../AGENTS.md) |
 | Seed and check commands | [scripts/docs.sh](../../scripts/docs.sh) |
