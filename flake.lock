@@ -151,11 +151,33 @@
         "url": "https://flakehub.com/f/NixOS/nixpkgs/0.1"
       }
     },
+    "prompter": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ],
+        "playbook": []
+      },
+      "locked": {
+        "lastModified": 1797181512,
+        "narHash": "sha256-/UK6+HPEOCmEL+EYnlApvkLVuSyqlr6OlWTQLexlt9c=",
+        "owner": "Cody-W-Tucker",
+        "repo": "prompter",
+        "rev": "71d21cfc23236238a2bf8f20888ecc5cab3308f0",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Cody-W-Tucker",
+        "repo": "prompter",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
         "iets": "iets",
         "llm-agents": "llm-agents",
-        "nixpkgs": "nixpkgs_3"
+        "nixpkgs": "nixpkgs_3",
+        "prompter": "prompter"
       }
     },
     "systems": {

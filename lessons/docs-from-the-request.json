@@ -11,7 +11,7 @@
   "reviewed": "2026-12-06",
   "mechanism": [
     "starter/docs/AGENTS.md",
-    "starter/no-mistakes-docs.yaml",
+    "prompter:instructions/docs-pipeline/no-mistakes-docs.yaml",
     "starter/docs/source-links.sh"
   ]
 }

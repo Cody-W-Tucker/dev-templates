@@ -12,7 +12,7 @@ Keep the README, introduction and summary aligned with the reader's questions. L
 ## Where to verify the experience
 
 - Check template coverage against `nix/templates.nix` and the actual `src/*/flake.nix` shells. Template names are not shell names.
-- Check adoption against `skills/playbook-bootstrap` and `scripts/doctor.sh`. Distinguish optional integration offers from findings. Do not promise that declining silences future reports.
+- Check adoption against prompter's `skills/playbook-bootstrap` and `scripts/doctor.sh`. Distinguish optional integration offers from findings. Do not promise that declining silences future reports.
 - Check delivery against the root `AGENTS.md`. The agent relays review questions in conversation, potentially before a PR exists. An expired wait requires reattachment.
 - Check publication against both docs workflows. Distinguish readable Markdown in a PR from a deployed preview. Only changes that affect the user or explicit docs requests need page edits.
 

@@ -87,7 +87,7 @@ in
       type = lib.types.attrsOf lib.types.path;
       readOnly = true;
       description = "Every skill the playbook loop runs on, by skill directory name: the playbook's own, `no-mistakes` for the pipeline `project ship` submits to, and `vision` for the Vision section of `STRATEGY.md`. The harness configuration installs them.";
-      default = playbook.skills // {
+      default = (playbook.withPkgs pkgs).skills // {
         no-mistakes = "${agents.no-mistakes.src}/skills/no-mistakes";
         vision = "${
           pkgs.fetchFromGitHub {

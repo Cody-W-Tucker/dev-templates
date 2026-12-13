@@ -11,6 +11,6 @@
   "reviewed": "2026-12-06",
   "mechanism": [
     "nix/workarounds.nix",
-    "skills/playbook-workarounds/SKILL.md"
+    "prompter:skills/playbook-workarounds/SKILL.md"
   ]
 }

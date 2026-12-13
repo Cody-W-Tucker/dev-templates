@@ -65,7 +65,11 @@ case "$command" in
         status=1
       fi
       while read -r path; do
-        if [ -n "$path" ] && [ ! -e "$dir/../$path" ]; then
+        case $path in
+          prompter:*) target=$PLAYBOOK_PROMPTS/${path#prompter:} ;;
+          *) target=$dir/../$path ;;
+        esac
+        if [ -n "$path" ] && [ ! -e "$target" ]; then
           echo "lessons/$name.json lists mechanism $path, which does not exist" >&2
           status=1
         fi

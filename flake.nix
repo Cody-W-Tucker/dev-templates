@@ -5,6 +5,11 @@
     nixpkgs.url = "https://flakehub.com/f/NixOS/nixpkgs/0.1";
     llm-agents.url = "github:numtide/llm-agents.nix";
     iets.url = "github:numtide/iets";
+    prompter = {
+      url = "github:Cody-W-Tucker/prompter";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.playbook.follows = "";
+    };
   };
 
   outputs =
@@ -12,6 +17,7 @@
       nixpkgs,
       llm-agents,
       iets,
+      prompter,
       ...
     }:
     let
@@ -20,7 +26,7 @@
         "aarch64-linux"
       ];
       inherit (nixpkgs) lib;
-      playbook = import ./nix/playbook.nix { inherit lib; };
+      playbook = import ./nix/playbook.nix { inherit lib prompter; };
       templates = import ./nix/templates.nix;
       workarounds = import ./nix/workarounds.nix;
       perSystem = lib.genAttrs supportedSystems (
@@ -28,7 +34,8 @@
         let
           pkgs = nixpkgs.legacyPackages.${system};
           scope = {
-            inherit pkgs playbook templates;
+            inherit pkgs templates;
+            playbook = playbook // playbook.withPkgs pkgs;
             iets = iets.packages.${system}.default;
             script = import ./nix/script.nix { inherit pkgs; };
             astGrep = import ./nix/ast-grep.nix { inherit pkgs playbook; };
@@ -44,6 +51,7 @@
           checks = load ./nix/checks;
           devShells.default = call ./nix/dev-shell.nix { };
           formatter = pkgs.nixfmt;
+          inherit (scope.playbook) skills;
         }
       );
       output = name: lib.mapAttrs (_: outputs: outputs.${name}) perSystem;
@@ -54,7 +62,7 @@
       formatter = output "formatter";
       packages = output "packages";
       checks = output "checks";
-      skills = playbook.skills;
+      skills = output "skills";
       homeManagerModules = {
         default = import ./nix/home-manager {
           inherit playbook;

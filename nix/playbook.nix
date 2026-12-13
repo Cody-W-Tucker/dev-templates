@@ -1,4 +1,4 @@
-{ lib }:
+{ lib, prompter }:
 let
   root = ../.;
   source =
@@ -8,18 +8,43 @@ let
       fileset = lib.fileset.unions files;
     };
   prose = lib.fileset.fileFilter (file: file.hasExt "md") root;
-  skillNames = lib.attrNames (
-    lib.filterAttrs (_: type: type == "directory") (builtins.readDir ../skills)
-  );
-  skills = lib.genAttrs skillNames (
-    name:
+  rules = ../checks/rules;
+  skillLinks = {
+    playbook-bootstrap.rules = rules;
+  };
+  withPkgs =
+    pkgs:
     let
-      dir = ../skills + "/${name}";
+      prompts = prompter.packages.${pkgs.stdenv.hostPlatform.system}.prompts;
+      skill =
+        name:
+        let
+          dir = "${prompts}/skills/${name}";
+          links = skillLinks.${name} or { };
+        in
+        if links == { } then
+          dir
+        else
+          "${
+            pkgs.linkFarm "playbook-skill-${name}" [
+              {
+                inherit name;
+                path = pkgs.symlinkJoin {
+                  name = "playbook-skill-${name}";
+                  paths = [
+                    dir
+                    (pkgs.linkFarm "playbook-skill-${name}-links" links)
+                  ];
+                };
+              }
+            ]
+          }/${name}";
+      skills = lib.genAttrs prompter.lib.skills skill;
     in
-    "${
-      source ([ dir ] ++ lib.optional (builtins.pathExists (dir + "/rules")) ../checks/rules)
-    }/skills/${name}"
-  );
+    {
+      inherit prompts skills;
+      skillDirs = lib.concatStringsSep " " (lib.attrValues skills);
+    };
   lessonFiles = lib.filterAttrs (name: type: type == "regular" && lib.hasSuffix ".json" name) (
     builtins.readDir ../lessons
   );
@@ -37,16 +62,15 @@ in
     root
     source
     prose
-    skills
+    rules
+    withPkgs
     ;
-  skillDirs = lib.concatStringsSep " " (lib.attrValues skills);
   modelInvocableSkills = [
     "playbook-report-issue"
     "playbook-request-feature"
     "playbook-workarounds"
   ];
   integrations = source [ ../integrations ] + "/integrations";
-  rules = ../checks/rules;
   tests = ../checks/tests;
   lessons = "${
     source ([ ../lessons ] ++ builtins.filter builtins.pathExists lessonMechanisms)

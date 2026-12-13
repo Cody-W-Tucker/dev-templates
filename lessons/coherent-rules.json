@@ -10,6 +10,6 @@
   "signals": 7,
   "reviewed": "2026-12-08",
   "mechanism": [
-    "skills/playbook-coherence/SKILL.md"
+    "prompter:skills/playbook-coherence/SKILL.md"
   ]
 }

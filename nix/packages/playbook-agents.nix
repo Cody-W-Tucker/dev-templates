@@ -1,5 +1,6 @@
 {
   pkgs,
+  playbook,
   script,
   ...
 }:
@@ -11,6 +12,6 @@ script {
     pkgs.gnugrep
     pkgs.git
   ];
-  env.PLAYBOOK_AGENTS = "${../../starter/agents/AGENTS.md}";
+  env.PLAYBOOK_AGENTS = "${playbook.prompts}/instructions/agents-starter/AGENTS.md";
   files = [ ../../scripts/agents.sh ];
 }
