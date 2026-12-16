@@ -56,12 +56,17 @@ else
 fi
 
 shell_inputs=$(input_drvs ".#devShells.$system.default")
+prettier_drv=$(nix eval --impure --raw --expr "let f = builtins.getFlake (toString ./.); inputs = f.inputs or {}; src = if builtins.hasAttr \"${alias:-playbook}\" inputs then builtins.getAttr \"${alias:-playbook}\" inputs else f; all = src.packages or {}; packages = if builtins.hasAttr builtins.currentSystem all then builtins.getAttr builtins.currentSystem all else {}; in if packages ? prettier then packages.prettier.drvPath else \"\"" 2>/dev/null || true)
 for tool in playbook-lint playbook-lsp playbook-skills playbook-rules playbook-agents project prettier; do
-  pattern="-$tool\.drv$"
-  case "$tool" in
-    prettier) pattern="-prettier-.*\.drv$" ;;
-  esac
-  if grep -q -- "$pattern" <<<"$shell_inputs"; then
+  present=false
+  if [ "$tool" = prettier ]; then
+    if [ -n "$prettier_drv" ] && grep -qxF -- "${prettier_drv##*/}" <<<"$shell_inputs"; then
+      present=true
+    fi
+  elif grep -q -- "-$tool\.drv$" <<<"$shell_inputs"; then
+    present=true
+  fi
+  if $present; then
     pass "dev shell: $tool"
   else
     case "$tool" in
