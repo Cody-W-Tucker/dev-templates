@@ -6,13 +6,10 @@ disable-model-invocation: false
 
 # Request a feature
 
-A lesson learned in one project is worth most when every project gets it.
-This is how it goes home: as a feature request on the playbook's repository, for the people who run the playbook to take in.
 A playbook bug is different; that goes through `playbook-report-issue`.
 
 ## When to offer
 
-- `playbook-extract` finished a run and the person chose which of its checks to send.
 - A lesson in this project's `lessons` directory reached `extracted`, or `proven` with a clear mechanism.
 - This project changed or switched off one of the playbook's rules, and `playbook-rules status` shows it as `modified`, `off` or `disabled`.
 - A check, skill or script written here stopped a mistake that would happen in other projects too.
@@ -34,20 +31,4 @@ The request is public, so it carries the lesson and not the project.
 - **Where it belongs:** the playbook itself if it holds across kinds of work, or the template for the one kind of project it fits.
 - **Version:** the playbook revision this project has locked.
 
-Find the repository and revision in this project's `flake.lock`:
-
-```sh
-jq -r '.nodes[.nodes.root.inputs.playbook] | "\(.original.owner)/\(.original.repo) \(.locked.rev)"' flake.lock
-```
-
-## Send it
-
-Show the person the full title and body, and send only after they agree to that text.
-Search the repository's open issues for the same lesson first; if one exists, offer to add this project's case to it instead.
-
-```sh
-gh issue create --repo <owner>/<repo> --title "<title>" --body-file <file>
-```
-
-Give the person the link.
-If `gh` is missing or not signed in, give them the draft and the repository instead, and stop.
+Follow [the submission procedure](submission.md) to find the version and, only with approval of the exact draft, submit it.
