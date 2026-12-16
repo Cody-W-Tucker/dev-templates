@@ -6,6 +6,8 @@ Adoption adds the locked starter rules to an existing project. Your own rules st
 
 A `checks/playbook.yml` file appears in your project after the first dev shell. It names the adopted languages. You commit it.
 
+Your dev shell also carries Prettier from the locked playbook, as a template shell does. The doctor reports a shell without it.
+
 No rule copy lives in your repository. The rules run from the locked playbook. Your editor shows them while you edit. `nix flake check` runs them with your rules.
 
 Every template in [`src/`](../../src/) already wires this baseline. In a project started from a template, the first dev shell writes `checks/playbook.yml` for you. In an existing project, adoption adds the same file through the bootstrap. Each rule origin lives in [`lessons/`](../../lessons/).
