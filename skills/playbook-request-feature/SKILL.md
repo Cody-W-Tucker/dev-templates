@@ -10,7 +10,6 @@ A playbook bug is different; that goes through `playbook-report-issue`.
 
 ## When to offer
 
-- `playbook-extract` finished a run and the person chose which of its checks to send.
 - A lesson in this project's `lessons` directory reached `extracted`, or `proven` with a clear mechanism.
 - This project changed or switched off one of the playbook's rules, and `playbook-rules status` shows it as `modified`, `off` or `disabled`.
 - A check, skill or script written here stopped a mistake that would happen in other projects too.

@@ -22,7 +22,6 @@ A test you are unsure about is `deleted`: if what it guarded matters, a scenario
 
 Prove a change by driving its scenario and putting what was driven, and what it showed, in the change.
 Write a test only as a workaround's probe.
-Once scenarios have shown how something behaves across changes, `playbook-extract` can turn what keeps holding into a check.
 
 ## Prove it
 
