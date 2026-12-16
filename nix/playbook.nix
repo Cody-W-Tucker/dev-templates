@@ -17,7 +17,11 @@ let
       dir = ../skills + "/${name}";
     in
     "${
-      source ([ dir ] ++ lib.optional (builtins.pathExists (dir + "/rules")) ../checks/rules)
+      source (
+        [ dir ]
+        ++ lib.optional (builtins.pathExists (dir + "/rules")) ../checks/rules
+        ++ lib.optional (builtins.pathExists (dir + "/submission.md")) ../submission.md
+      )
     }/skills/${name}"
   );
   lessonFiles = lib.filterAttrs (name: type: type == "regular" && lib.hasSuffix ".json" name) (
@@ -46,6 +50,15 @@ in
     "playbook-workarounds"
   ];
   integrations = source [ ../integrations ] + "/integrations";
+
+  integrationSkills = lib.pipe ../integrations [
+    builtins.readDir
+    builtins.attrNames
+    (builtins.filter (lib.hasSuffix ".json"))
+    (map (file: lib.importJSON (../integrations + "/${file}")))
+    (builtins.filter (record: record.status != "retired" && record ? skill))
+    (lib.concatMapStringsSep " " (record: "${record.skill}:${record.program}"))
+  ];
   rules = ../checks/rules;
   tests = ../checks/tests;
   lessons = "${
