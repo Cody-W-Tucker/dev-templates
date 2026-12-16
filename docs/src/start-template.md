@@ -10,7 +10,7 @@ The shell opens with those packages on `PATH`. Your edits stay ordinary project 
 
 ## Which tools and checks you see
 
-Each shell carries its language tools and its lint. The lint runs in the No Mistakes pipeline.
+Each shell carries its language tools and its lint. The lint runs in the No Mistakes pipeline. Each shell also carries Prettier from the playbook version your project locks, for Markdown you format yourself. No hook, check or pipeline step runs it for you.
 
 | For | Template identifier |
 | --- | --- |
@@ -34,3 +34,4 @@ The linked directory shows what its shell carries. The identifier names the temp
 | --- | --- |
 | Template list | [nix/templates.nix](../../nix/templates.nix) |
 | Template shell contents | [src/go/flake.nix](../../src/go/flake.nix) |
+| Markdown formatter | [nix/packages/prettier.nix](../../nix/packages/prettier.nix) |

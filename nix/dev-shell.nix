@@ -6,6 +6,7 @@
   mkShellNoCC,
   nix,
   nixfmt,
+  prettier,
   project,
   script,
   stdenv,
@@ -31,6 +32,7 @@ mkShellNoCC {
   packages = [
     langfuse
     nixfmt
+    prettier
     project
     tear
   ]

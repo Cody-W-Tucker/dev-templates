@@ -56,8 +56,17 @@ else
 fi
 
 shell_inputs=$(input_drvs ".#devShells.$system.default")
-for tool in playbook-lint playbook-lsp playbook-skills playbook-rules playbook-agents project; do
-  if grep -q -- "-$tool\.drv$" <<<"$shell_inputs"; then
+prettier_drv=$(nix eval --impure --raw --expr "let f = builtins.getFlake (toString ./.); inputs = f.inputs or {}; src = if builtins.hasAttr \"${alias:-playbook}\" inputs then builtins.getAttr \"${alias:-playbook}\" inputs else f; all = src.packages or {}; packages = if builtins.hasAttr builtins.currentSystem all then builtins.getAttr builtins.currentSystem all else {}; in if packages ? prettier then packages.prettier.drvPath else \"\"" 2>/dev/null || true)
+for tool in playbook-lint playbook-lsp playbook-skills playbook-rules playbook-agents project prettier; do
+  present=false
+  if [ "$tool" = prettier ]; then
+    if [ -n "$prettier_drv" ] && grep -qxF -- "${prettier_drv##*/}" <<<"$shell_inputs"; then
+      present=true
+    fi
+  elif grep -q -- "-$tool\.drv$" <<<"$shell_inputs"; then
+    present=true
+  fi
+  if $present; then
     pass "dev shell: $tool"
   else
     case "$tool" in
@@ -67,6 +76,7 @@ for tool in playbook-lint playbook-lsp playbook-skills playbook-rules playbook-a
       playbook-rules) why="Run playbook-rules init with the project's languages from the default dev shell's hook, so a fresh checkout of this kind of project names the playbook's baseline for its languages. Once checks/playbook.yml is committed init does nothing, so an existing project takes another language with playbook-rules add instead of listing it here." ;;
       playbook-agents) why="Run playbook-agents init from the default dev shell's hook, so AGENTS.md carries the playbook's delivery route from one shared copy." ;;
       project) why="Put the playbook's project package on the default dev shell's path, so project start, ship, status and finish behave as the locked playbook's AGENTS.md says rather than as whatever version is installed system-wide." ;;
+      prettier) why="Put the playbook's prettier package on the default dev shell's path, so Markdown formatting uses the version the locked Nixpkgs ships instead of a copy this project carries itself." ;;
     esac
     fail "dev shell: $tool" "$why"
   fi
