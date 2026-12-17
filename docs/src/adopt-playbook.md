@@ -6,9 +6,15 @@ Adoption adds the locked starter rules to an existing project. Your own rules st
 
 A `checks/playbook.yml` file appears in your project after the first dev shell. It names the adopted languages. You commit it.
 
-Your dev shell also carries Prettier from the locked playbook, as a template shell does. The doctor reports a shell without it.
+Your dev shell carries the playbook tools together, Prettier included. The doctor reports a shell without them.
 
-No rule copy lives in your repository. The rules run from the locked playbook. Your editor shows them while you edit. `nix flake check` runs them with your rules.
+No copy of a playbook rule lives in your repository. The rules run from the version you lock. Your editor shows them while you edit. `nix flake check` runs them with your rules.
+
+You cannot keep your own version of a playbook rule. The lint refuses a local rule with a playbook rule's id. Delete the copy with its tests, and send the change it makes home as a feature request. A rule only this project needs keeps its own id and stays.
+
+Adoption wires the project once. After that, moving the lock is the whole update for rules, agent instructions and tools. New and changed pieces arrive with it. Your `AGENTS.md` points at the shared instructions instead of carrying a copy of them.
+
+A project may run without the playbook input. Every playbook command then runs the newest published version. Nothing pins its rules or tools. Add the input when a run must be repeatable.
 
 Every template in [`src/`](../../src/) already wires this baseline. In a project started from a template, the first dev shell writes `checks/playbook.yml` for you. In an existing project, adoption adds the same file through the bootstrap. Each rule origin lives in [`lessons/`](../../lessons/).
 
@@ -31,6 +37,8 @@ Separately, the doctor offers optional integrations: outside tools that apply to
 | To change | File |
 | --- | --- |
 | Starter rules | [checks/rules](../../checks/rules/) |
+| Playbook tools | [nix/packages/playbook-tools.nix](../../nix/packages/playbook-tools.nix) |
+| Shared agent instructions | [starter/agents](../../starter/agents/) |
 | Rule origins | [lessons/](../../lessons/) |
 | Workaround options | [nix/workarounds.nix](../../nix/workarounds.nix) |
 | Need options | [nix/needs.nix](../../nix/needs.nix) |

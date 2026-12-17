@@ -117,6 +117,7 @@ git init -q legacy
     sed -i "s/^metadata:$/metadata:\n  playbook: $hash/" "checks/rules/$language/$id.yml"
   done
   sed -i 's/^severity: error$/severity: warning/' checks/rules/bash/no-comments-bash.yml
+  rm checks/tests/bash/no-comments-bash-test.yml
   cp "$PLAYBOOK_CHECKS/rules/python/no-comments-python.yml" checks/rules/python/
   cp "$PLAYBOOK_CHECKS/tests/python/no-comments-python-test.yml" checks/tests/python/
   chmod u+w checks/rules/python/no-comments-python.yml checks/tests/python/no-comments-python-test.yml

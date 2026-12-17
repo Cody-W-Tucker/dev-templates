@@ -221,7 +221,7 @@ migrate() {
     reason=$(rule_meta "${here[$id]}" disabled)
     stamped=$(rule_meta "${here[$id]}" playbook)
     test_changed=false
-    if [ -d "$local_tests" ] && [ "$(grep -rlx --include='*.yml' --include='*.yaml' "id: $id" "$local_tests" | wc -l)" -gt 1 ]; then test_changed=true; fi
+    if [ -d "$local_tests" ] && [ "$(grep -rlx --include='*.yml' --include='*.yaml' "id: $id" "$local_tests" | wc -l || true)" -gt 1 ]; then test_changed=true; fi
     if [ -f "$local_tests/__snapshots__/$id-snapshot.yml" ]; then test_changed=true; fi
     test_file=$(rule_test_of "$local_tests" "$id")
     if [ -n "${upstream[$id]:-}" ] && [ -n "$test_file" ]; then

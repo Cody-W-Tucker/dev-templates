@@ -232,6 +232,6 @@ rule_test_path() {
 rule_test_of() {
   local tests=$1 id=$2
   if [ -d "$tests" ]; then
-    grep -rlx --include='*.yml' --include='*.yaml' "id: $id" "$tests" | sort | head -n 1
+    grep -rlx --include='*.yml' --include='*.yaml' "id: $id" "$tests" | sort | head -n 1 || true
   fi
 }
