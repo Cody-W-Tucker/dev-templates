@@ -59,6 +59,7 @@ in
     (builtins.filter (record: record.status != "retired" && record ? skill))
     (lib.concatMapStringsSep " " (record: "${record.skill}:${record.program}"))
   ];
+  url = "github:Cody-W-Tucker/dev-templates";
   rules = ../checks/rules;
   tests = ../checks/tests;
   lessons = "${

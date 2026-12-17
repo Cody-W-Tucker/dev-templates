@@ -69,8 +69,8 @@ playbook_sgconfig() {
 }
 
 playbook_check_declaration() {
-  local root=$1 status=0 file language id reason line rest
-  local -A upstream_ids upstream_languages upstream_language_of local_ids declared_languages_here
+  local root=$1 status=0 file language id reason hash line rest
+  local -A upstream_ids upstream_languages upstream_language_of declared_languages_here
   [ -f "$root/checks/playbook.yml" ] || return 0
   while read -r file; do
     [ -n "$file" ] || continue
@@ -79,7 +79,12 @@ playbook_check_declaration() {
     upstream_language_of[$(rule_id "$file")]=$(rule_language "$file")
   done < <(rule_files "$PLAYBOOK_RULES")
   while read -r file; do
-    [ -n "$file" ] && local_ids[$(rule_id "$file")]=1
+    [ -n "$file" ] || continue
+    id=$(rule_id "$file")
+    if [ -n "${upstream_ids[$id]:-}" ]; then
+      echo "$file: $id is the playbook's rule, and a copy here stops updates to it reaching this project. Delete the copy with its tests so the playbook's runs, and send what it changes home with playbook-request-feature; a rule only this project needs gets its own id." >&2
+      status=1
+    fi
   done < <(cd "$root" && local_rule_files)
   while read -r language; do
     [ -n "$language" ] || continue
@@ -100,13 +105,6 @@ playbook_check_declaration() {
     [ -n "$id" ] || continue
     if [ -z "${upstream_ids[$id]:-}" ]; then
       echo "checks/playbook.yml: $id is switched off, but the locked playbook has no such rule; it was renamed or retired. Remove the line." >&2
-      status=1
-      if [ -n "${local_ids[$id]:-}" ]; then
-        echo "checks/playbook.yml: $id is switched off, and this project also carries its own copy in checks/rules. Keep one choice: remove the line to run the copy, or delete the copy; playbook-rules drop deletes only a taken copy of the playbook's rule." >&2
-        status=1
-      fi
-    elif [ -n "${local_ids[$id]:-}" ]; then
-      echo "checks/playbook.yml: $id is switched off, and this project also carries its own copy in checks/rules. Keep one choice: remove the line to run the copy, or delete the copy; playbook-rules drop deletes only a taken copy of the playbook's rule." >&2
       status=1
     elif [ -z "${declared_languages_here[${upstream_language_of[$id]}]:-}" ]; then
       echo "checks/playbook.yml: $id is switched off, but this project does not take ${upstream_language_of[$id]}; playbook-rules add ${upstream_language_of[$id]} takes it first, or remove the line." >&2

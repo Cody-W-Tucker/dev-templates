@@ -1,0 +1,6 @@
+## Playbook
+
+Before your first edit in a session, run `nix run --inputs-from . playbook#playbook-agents -- show` and follow its output as part of this file.
+It says how a change is delivered, what the checks expect, where decisions go and how work is reported.
+Do not copy its text here: it comes from the playbook version this project runs, so an update brings the new text with it.
+Where this file says something different about this project, this file wins.

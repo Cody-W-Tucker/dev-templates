@@ -29,16 +29,19 @@ git init -q project
   output=$(playbook-lint probe.nix 2>&1) || true
   [ "$(findings no-comments-nix "$output")" -eq 1 ]
 
-  playbook-rules take no-comments-nix
-  grep -q '^  playbook: ' checks/rules/nix/no-comments-nix.yml
-  test -f checks/tests/nix/no-comments-nix-test.yml
-  sed -i 's/^severity: error$/severity: warning/' checks/rules/nix/no-comments-nix.yml
-  output=$(playbook-lint probe.nix 2>&1) || true
-  [ "$(findings no-comments-nix "$output")" -eq 0 ]
-  [[ "$output" == *'warning[no-comments-nix]'* ]]
-  playbook-rules status --tsv | grep -q $'^modified\tno-comments-nix\t'
-  playbook-rules drop no-comments-nix
-  test ! -e checks/rules
+  mkdir -p checks/rules/nix
+  sed 's/^severity: error$/severity: warning/' "$PLAYBOOK_CHECKS/rules/nix/no-comments-nix.yml" >checks/rules/nix/no-comments-nix.yml
+  printf '{ }\n' >clean.nix
+  if output=$(playbook-lint clean.nix 2>&1); then
+    echo "playbook-lint let a project run its own copy of a playbook rule" >&2
+    exit 1
+  fi
+  [[ "$output" == *"checks/rules/nix/no-comments-nix.yml: no-comments-nix is the playbook's rule"* ]]
+  playbook-rules status --tsv | grep -q $'^copy\tno-comments-nix\t'
+  sed -i 's/^id: .*/id: example-own-rule/' checks/rules/nix/no-comments-nix.yml
+  playbook-lint clean.nix
+  playbook-rules status --tsv | grep -q $'^own\texample-own-rule\t'
+  rm -r checks/rules clean.nix
 
   if playbook-rules off no-comments-nix 2>/dev/null; then
     echo "playbook-rules switched a rule off without a reason" >&2
@@ -94,15 +97,9 @@ git init -q parallel
   second=$!
   wait "$first"
   wait "$second"
-  playbook-rules take no-checker-suppression-bash &
-  first=$!
-  playbook-rules take no-checker-suppression-bash &
-  second=$!
-  wait "$first"
-  wait "$second"
   playbook-rules status --tsv >status.tsv
   grep -q $'^off\tno-comments-bash\t' status.tsv
-  grep -q $'^same\tno-checker-suppression-bash\t' status.tsv
+  grep -q $'^on\tno-checker-suppression-bash\t' status.tsv
 )
 
 cd "$TMPDIR"
@@ -116,7 +113,8 @@ git init -q legacy
     cp "$PLAYBOOK_CHECKS/rules/$language/$id.yml" "checks/rules/$language/"
     cp "$PLAYBOOK_CHECKS/tests/$language/$id-test.yml" "checks/tests/$language/"
     chmod u+w "checks/rules/$language/$id.yml" "checks/tests/$language/$id-test.yml"
-    rule_stamp "checks/rules/$language/$id.yml" "$(rule_hash "checks/rules/$language/$id.yml")" "$(file_hash "checks/tests/$language/$id-test.yml")"
+    hash=$(rule_hash "checks/rules/$language/$id.yml")
+    sed -i "s/^metadata:$/metadata:\n  playbook: $hash/" "checks/rules/$language/$id.yml"
   done
   sed -i 's/^severity: error$/severity: warning/' checks/rules/bash/no-comments-bash.yml
   printf '# fixture\n{}\n' >probe.nix
@@ -129,6 +127,7 @@ git init -q legacy
   test -f checks/sgconfig.yml
   output=$(playbook-lint probe.nix 2>&1) || true
   [ "$(findings no-comments-nix "$output")" -eq 1 ]
+  [[ "$output" == *"no-comments-bash is the playbook's rule"* ]]
   grep -q '^    reason: "not carried when this project moved' checks/playbook.yml
 )
 

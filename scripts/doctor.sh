@@ -33,61 +33,70 @@ alias=""
 if [ -f flake.lock ]; then
   alias=$(jq -r '.nodes as $n | $n.root.inputs | to_entries[] | select(.key != "playbook" and (.value | type) == "string" and $n[.value].original.repo == "dev-templates") | .key' flake.lock | head -n 1)
 fi
+floating=false
 if [ -f flake.lock ] && [ "$(jq -r '.nodes.root.inputs.playbook // empty' flake.lock)" != "" ]; then
-  pass "flake input: playbook is locked in flake.lock"
+  stuck=$(jq -r '.nodes as $n | $n.root.inputs.playbook | select(type == "string") | $n[.].original
+    | if .rev then "pinned to revision \(.rev)"
+      elif .type == "github" and .repo != "dev-templates" then "read from \(.owner)/\(.repo)"
+      else empty end' flake.lock)
+  if [ -n "$stuck" ]; then
+    fail "flake input" "The playbook input is $stuck, so nix flake update playbook cannot bring in a newer playbook. Set its url to $PLAYBOOK_URL in flake.nix and lock it again."
+  else
+    pass "flake input: playbook is locked in flake.lock"
+  fi
 elif [ -n "$alias" ]; then
   fail "flake input" "The playbook is locked as input $alias; rename it to playbook in flake.nix and flake.lock, as the bootstrap skill's wire.md shows, so every playbook#<tool> command and skill resolves it."
+elif grep -qsF "$PLAYBOOK_URL#playbook-agents" AGENTS.md; then
+  floating=true
+  note "no flake input" "Every playbook command here runs the newest published version from $PLAYBOOK_URL, so nothing needs updating and nothing pins it; add the playbook flake input when a run must be repeatable."
 else
-  fail "flake input" "Add the playbook as a flake input named playbook and lock it; every other piece runs the version that lock pins."
+  fail "flake input" "Add the playbook as a flake input named playbook and lock it; every other piece runs the version that lock pins. A project that should not carry the input runs nix run $PLAYBOOK_URL#playbook-agents -- adopt instead, and every command then runs the newest published version."
 fi
 
-check_names=$(nix eval --json ".#checks.$system" --apply builtins.attrNames 2>/dev/null | jq -r '.[]' || true)
-lint_check=""
-for name in $check_names; do
-  if input_drvs ".#checks.$system.$name" | grep -q -- '-playbook-lint\.drv$'; then
-    lint_check=$name
-    break
+if grep -qsxF '## Playbook' AGENTS.md; then
+  pass "instructions: AGENTS.md points at playbook-agents show"
+  if grep -qsixF '## Making changes' AGENTS.md; then
+    note "instructions" "AGENTS.md also has its own Making changes section, which wins over the playbook's and never updates. Delete what it copied from the playbook and keep only what is particular to this project."
   fi
-done
-if [ -n "$lint_check" ]; then
-  pass "flake checks: checks.$system.$lint_check runs playbook-lint"
 else
-  fail "flake checks" "Add a check that runs playbook-lint over the project, so nix flake check fails on a finding and no change merges past a lesson."
+  fail "instructions" "Run playbook-agents adopt, then delete the sections AGENTS.md copied from the playbook, so the instructions agents read come from the playbook version this project runs instead of an old copy."
+fi
+
+if ! $floating; then
+  check_names=$(nix eval --json ".#checks.$system" --apply builtins.attrNames 2>/dev/null | jq -r '.[]' || true)
+  lint_check=""
+  for name in $check_names; do
+    if input_drvs ".#checks.$system.$name" | grep -q -- '-playbook-lint\.drv$'; then
+      lint_check=$name
+      break
+    fi
+  done
+  if [ -n "$lint_check" ]; then
+    pass "flake checks: checks.$system.$lint_check runs playbook-lint"
+  else
+    fail "flake checks" "Add a check that runs playbook-lint over the project, so nix flake check fails on a finding and no change merges past a lesson."
+  fi
+
 fi
 
 shell_inputs=$(input_drvs ".#devShells.$system.default")
-prettier_drv=$(nix eval --impure --raw --expr "let f = builtins.getFlake (toString ./.); inputs = f.inputs or {}; src = if builtins.hasAttr \"${alias:-playbook}\" inputs then builtins.getAttr \"${alias:-playbook}\" inputs else f; all = src.packages or {}; packages = if builtins.hasAttr builtins.currentSystem all then builtins.getAttr builtins.currentSystem all else {}; in if packages ? prettier then packages.prettier.drvPath else \"\"" 2>/dev/null || true)
-for tool in playbook-lint playbook-lsp playbook-skills playbook-rules playbook-agents project prettier; do
-  present=false
-  if [ "$tool" = prettier ]; then
-    if [ -n "$prettier_drv" ] && grep -qxF -- "${prettier_drv##*/}" <<<"$shell_inputs"; then
-      present=true
-    fi
-  elif grep -q -- "-$tool\.drv$" <<<"$shell_inputs"; then
-    present=true
-  fi
-  if $present; then
-    pass "dev shell: $tool"
-  else
-    case "$tool" in
-      playbook-lint) why="Put playbook-lint on the default dev shell's path, so the agent can run the checks itself before its turn ends." ;;
-      playbook-lsp) why="Put playbook-lsp on the default dev shell's path, so the editor shows findings while code is written." ;;
-      playbook-skills) why="Run playbook-skills from the default dev shell's hook, so the skills in the project match the locked playbook version." ;;
-      playbook-rules) why="Run playbook-rules init with the project's languages from the default dev shell's hook, so a fresh checkout of this kind of project names the playbook's baseline for its languages. Once checks/playbook.yml is committed init does nothing, so an existing project takes another language with playbook-rules add instead of listing it here." ;;
-      playbook-agents) why="Run playbook-agents init from the default dev shell's hook, so AGENTS.md carries the playbook's delivery route from one shared copy." ;;
-      project) why="Put the playbook's project package on the default dev shell's path, so project start, ship, status and finish behave as the locked playbook's AGENTS.md says rather than as whatever version is installed system-wide." ;;
-      prettier) why="Put the playbook's prettier package on the default dev shell's path, so Markdown formatting uses the version the locked Nixpkgs ships instead of a copy this project carries itself." ;;
-    esac
-    fail "dev shell: $tool" "$why"
-  fi
-done
+if $floating; then
+  :
+elif grep -q -- '-playbook-tools\.drv$' <<<"$shell_inputs"; then
+  pass "dev shell: playbook-tools carries every playbook tool"
+else
+  fail "dev shell" "Put inputs.playbook.packages.\${system}.playbook-tools on the default dev shell in place of the separate playbook packages, and run playbook-open with the project's languages from its hook, so a tool the playbook adds or changes arrives with the lock."
+fi
 
-turn_name=$(nix eval --raw ".#packages.$system.turn-check.name" 2>/dev/null || true)
-case "$turn_name" in
-  playbook-turn-check) pass "end of turn: packages.$system.turn-check is playbook-turn-check" ;;
-  "") fail "end of turn" "Expose playbook-turn-check as packages.$system.turn-check, so every harness runs it with nix run .#turn-check when an agent turn ends." ;;
-  *) pass "end of turn: packages.$system.turn-check is this project's own check, $turn_name" ;;
-esac
+if ! $floating; then
+  turn_name=$(nix eval --raw ".#packages.$system.turn-check.name" 2>/dev/null || true)
+  case "$turn_name" in
+    playbook-turn-check) pass "end of turn: packages.$system.turn-check is playbook-turn-check" ;;
+    "") fail "end of turn" "Expose playbook-turn-check as packages.$system.turn-check, so every harness runs it with nix run .#turn-check when an agent turn ends." ;;
+    *) pass "end of turn: packages.$system.turn-check is this project's own check, $turn_name" ;;
+  esac
+
+fi
 
 if command -v playbook-harness >/dev/null 2>&1; then
   pass "harness: playbook-harness runs .#turn-check when an agent turn ends"
@@ -100,11 +109,19 @@ if [ -f .claude/settings.json ] && jq -e '[.hooks.Stop[]?.hooks[]?.command] | an
 fi
 
 if [ -f .no-mistakes.yaml ]; then
-  if grep -q 'nix flake check' .no-mistakes.yaml; then
+  if $floating; then
+    if grep -qF "$PLAYBOOK_URL#playbook-lint" .no-mistakes.yaml; then
+      pass "pipeline: .no-mistakes.yaml runs the newest playbook-lint"
+    else
+      fail "pipeline" "Make the pipeline's lint command run nix run $PLAYBOOK_URL#playbook-lint, so the playbook checks gate every change."
+    fi
+  elif grep -q 'nix flake check' .no-mistakes.yaml; then
     pass "pipeline: .no-mistakes.yaml runs nix flake check"
   else
     fail "pipeline" "Make the pipeline's lint command run nix flake check from a clean worktree, so the playbook checks gate every change."
   fi
+elif $floating; then
+  fail "pipeline" "Add a .no-mistakes.yaml whose lint command runs nix run $PLAYBOOK_URL#playbook-lint, so the playbook checks gate every change."
 else
   fail "pipeline" "Add a pipeline configuration whose lint command runs nix flake check from a clean worktree without an approved .envrc."
 fi
@@ -114,17 +131,16 @@ if [ -f checks/playbook.yml ]; then
   rules_status=$(playbook-rules status --tsv)
   while IFS=$'\t' read -r state id _ detail; do
     case "$state" in
-      behind | diverged | disabled-behind | off-with-copy) fail "rule $id" "$detail; playbook-rules diff $id shows both versions." ;;
+      copy) fail "rule $id" "$detail." ;;
       off-untaken) fail "rule $id" "$detail." ;;
       off-behind) fail "rule $id" "$detail." ;;
-      retired | off-retired) fail "rule $id" "$detail." ;;
-      modified) note "rule $id" "$detail; playbook-rules diff $id shows the change, and playbook-request-feature sends it." ;;
-      disabled | off) note "rule $id" "$detail" ;;
+      off-retired) fail "rule $id" "$detail." ;;
+      off) note "rule $id" "$detail" ;;
       missing) note "rule $id" "$detail, or leave it out." ;;
     esac
   done <<<"$rules_status"
 elif [ -f checks/sgconfig.yml ] && grep -rqs '^[[:space:]]*playbook:' checks/rules; then
-  fail "rules" "This project carries copies of the playbook's rules. Run playbook-rules migrate and commit the result: it keeps the copies changed here, switches off with their reasons the ones disabled here, and names the rest of the baseline in checks/playbook.yml so they run from the locked playbook."
+  fail "rules" "This project carries copies of the playbook's rules. Run playbook-rules migrate and commit the result: it deletes the copies never changed here, names the ones that were, switches off with their reasons the ones disabled here, and names the rest of the baseline in checks/playbook.yml so they run from the locked playbook."
 elif [ -f checks/sgconfig.yml ]; then
   note "rules" "checks/sgconfig.yml runs only this project's own rules; run playbook-rules migrate to name the playbook baseline in checks/playbook.yml, keeping these rules."
 else

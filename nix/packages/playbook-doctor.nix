@@ -21,6 +21,7 @@ script {
   env = {
     PLAYBOOK_RULES = "${playbook.rules}";
     PLAYBOOK_INTEGRATIONS = playbook.integrations;
+    PLAYBOOK_URL = playbook.url;
   };
   files = [
     ../../scripts/lib/rules.sh

@@ -1,62 +1,61 @@
 usage() {
   cat <<'EOF'
-Usage: playbook-agents init
+Usage: playbook-agents show
+       playbook-agents init
+       playbook-agents adopt
 
-init  Add the playbook's shared instructions to AGENTS.md once: the
-      route for delivering a change through project start, ship and
-      finish. Does nothing once "## Making changes" is there.
+show   Print the shared instructions of the playbook version this project runs:
+       checks, decisions, the delivery route and reporting.
+init   Point a new project's AGENTS.md at show. Does nothing once "## Playbook"
+       is there, or while the file still has its own "## Making changes".
+adopt  Point an existing AGENTS.md at show, whatever else it says, and name the
+       sections that may be old copies of the shared instructions.
 EOF
 }
 
-agents_error() {
-  printf 'playbook-agents: %s\n' "$*" >&2
-  exit 1
+agents_root() {
+  git rev-parse --show-toplevel 2>/dev/null || pwd -P
 }
 
-agents_init() {
-  local root file tmp
-  [ -n "${PLAYBOOK_AGENTS-}" ] && [ -f "$PLAYBOOK_AGENTS" ] ||
-    agents_error "PLAYBOOK_AGENTS is not set; run the packaged playbook-agents."
-  root=$(git rev-parse --show-toplevel 2>/dev/null || pwd -P)
-  file=$root/AGENTS.md
-  if [ -f "$file" ] && grep -qxF '## Making changes' "$file"; then
-    return 0
-  fi
-  [ -f "$file" ] || : >"$file"
-  tmp=$(mktemp "$file.XXXXXX")
-  if grep -qxF '## Reporting' "$file"; then
-    awk -v block="$PLAYBOOK_AGENTS" '
-      !placed && $0 == "## Reporting" {
-        while ((getline line < block) > 0) print line
-        close(block)
-        print ""
-        placed = 1
-      }
-      { print }
-    ' "$file" >"$tmp"
+agents_text() {
+  if [ -f "$1/flake.lock" ] && jq -e '.nodes.root.inputs.playbook' "$1/flake.lock" >/dev/null 2>&1; then
+    cat "$2"
   else
-    {
-      if [ -s "$file" ]; then
-        cat "$file"
-        [ -z "$(tail -c 1 "$file")" ] || printf '\n'
-        printf '\n'
-      fi
-      cat "$PLAYBOOK_AGENTS"
-    } >"$tmp"
+    sed "s|nix run --inputs-from \. playbook#|nix run $PLAYBOOK_URL#|g" "$2"
   fi
-  mv "$tmp" "$file"
-  printf 'Added the playbook instructions to %s.\n' "$file"
 }
 
-[ $# -ge 1 ] || {
-  usage
-  exit 1
+agents_point() {
+  local root=$1 file=$1/AGENTS.md
+  if [ -s "$file" ]; then
+    [ -z "$(tail -c 1 "$file")" ] || printf '\n' >>"$file"
+    printf '\n' >>"$file"
+  fi
+  agents_text "$root" "$PLAYBOOK_AGENTS_POINTER" >>"$file"
+  printf 'Pointed %s at the playbook instructions.\n' "$file"
 }
 
-case "$1" in
-  init) agents_init ;;
+agents_has() {
+  [ -f "$1/AGENTS.md" ] && grep -qixF "$2" "$1/AGENTS.md"
+}
+
+root=$(agents_root)
+case "${1:-}" in
+  show) agents_text "$root" "$PLAYBOOK_AGENTS" ;;
+  init)
+    agents_has "$root" '## Playbook' || agents_has "$root" '## Making changes' || agents_point "$root"
+    ;;
+  adopt)
+    agents_has "$root" '## Playbook' || agents_point "$root"
+    for heading in '## Checks' '## Decisions' '## Making changes' '## Reporting'; do
+      if agents_has "$root" "$heading"; then
+        printf 'AGENTS.md still has "%s". Delete what it copied from the playbook; keep only what is particular to this project.\n' "$heading"
+      fi
+    done
+    ;;
+  -h | --help) usage ;;
   *)
-    usage
-    exit 1
+    usage >&2
+    exit 2
     ;;
 esac

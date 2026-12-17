@@ -2,11 +2,11 @@
 
 ## Vision
 
-<!-- vision: author-approved 2026-12-09 -->
+<!-- vision: author-approved 2026-12-09; how the playbook reaches a project revised 2026-12-17, awaiting author approval -->
 
 `playbook` exists so that a lesson that costs real work in one project turns into real value in all the others.
 It serves anyone who works with agents, alone or as a company, and the agents themselves.
-It is a starter template of deterministic checks and verification pipelines, and four skills that run the loop.
+It is a set of deterministic checks, verification pipelines and instructions that every project runs, and four skills that run the loop.
 It owns exactly one thing: the loop that turns a hard-won lesson into a mechanism and carries it to the next project.
 
 ### The flywheel
@@ -20,15 +20,15 @@ Developers and their agents just do the work, with the easiest experience the pr
 A person or team whose job is the flywheel decides when to run the skills, and steers every project from one place: the playbook, which takes in the lessons each project sends back.
 One person may hold both roles, but an agent never does in one session, because an agent reviewing what it just did only restates it.
 
-### The starter template
+### What every project runs
 
-Every project opts into a starter template of checks and verification pipelines that fit how agents are best used today.
+Everything here is the real thing, not an example to adapt: the checks, pipelines, tools and instructions that have earned their place in every project that takes the playbook.
 It ships each check with what puts it in front of the agent: a language server, a linter, a harness plugin, and a short skill on using them.
-It stays small, because everything an agent carries costs attention in every session, so it holds only what applies nearly everywhere.
-The playbook is the floor, not the ceiling: it supplies a small baseline for routine work and the tools to turn a project's own lessons into checks.
-The playbook keeps the canonical starter rules and their tests by language, and runs them from the version a project locks, so the project tracks only its choices about them, never their text.
-A project names the languages whose baseline it takes, switches off any rule with a reason, and takes a copy of a rule it wants to change, which from then on is its own.
-Moving the lock brings the baseline's changes with it, never overrides a rule the project switched off or took, and shows the project when a rule it took changed upstream.
+It stays small, because everything an agent carries costs attention in every session, so it holds only what applies nearly everywhere, and what does belongs here as a working mechanism rather than as advice to build one.
+The playbook is the floor, not the ceiling: a project adds checks for its own lessons beside the playbook's, and never edits the playbook's.
+The playbook keeps the one copy of its rules, instructions and tools, and a project runs them from the version it locks, or from the newest version when it carries no lock.
+A project names the languages whose rules it takes and may switch one off with a reason; a rule that is wrong is changed here, for everyone, not copied and changed there.
+Moving the lock is the whole update: new and changed rules, instructions and tools arrive with it, and a change that would need an edit in every project is redesigned until it does not.
 It changes as models change, in the smallest steps: each change or retirement branches from the current check and is compared against it before it is locked in, and again whenever a later change touches it.
 
 ### Evaluate
@@ -54,11 +54,11 @@ In the project, the mechanism stands on its own: every piece is tested against t
 A check's message says why the usual pattern is wrong here, so the agent fixes the cause instead of working around the check.
 At the end of a run, Extract shows what it applied and which new or changed checks could help other projects.
 With the person's approval, those go back to the playbook as feature requests with the lesson, the check, and the tests that show what it catches.
-The playbook incorporates what transfers into its starter baseline and leaves project-specific choices with the project.
+The playbook ships what transfers to every project, and leaves what only one project needs with that project.
 
 ### Adopt
 
-Adopt points the project at the starter rules that fit its work; what the project tracks of them is its choices, and its own rules are what it learned.
+Adopt wires the project to the playbook once; what the project tracks is its languages, the rules it switched off and why, and its own rules.
 A project adopts the approach whole, when its owners take it on; one-off work in someone else's project follows that project's rules.
 Moving an existing project over includes reviewing every comment and instruction already in it, keeping what becomes a mechanism and dropping the rest.
 A lesson with no version for a kind of work is a gap the next project of that kind fills and sends back, from code to copy and back again.
@@ -88,5 +88,5 @@ It is open and free to use; the value lies in steering a system with it, not in 
 It is portable: it carries mechanisms, origins told without private details, and versions any project can install.
 It holds itself to its own lessons: its skills and template pass its own checks.
 
-A change aligns when it turns the loop, uncovers the intent under a correction, replaces a standing instruction with a correction in the moment, verifies a change against the whole project the way its user would meet it, or changes a check in a small step it can compare against the last.
-A change should be resisted when it adds a rule without an origin, or asks an agent to run the flywheel in the same session as its work.
+A change aligns when it turns the loop, uncovers the intent under a correction, replaces a standing instruction with a correction in the moment, reaches every project through the lock alone, verifies a change against the whole project the way its user would meet it, or changes a check in a small step it can compare against the last.
+A change should be resisted when it adds a rule without an origin, copies the playbook's text into a project, or asks an agent to run the flywheel in the same session as its work.

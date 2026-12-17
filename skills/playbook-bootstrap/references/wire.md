@@ -23,6 +23,18 @@ nix flake lock
 
 `nix flake metadata` should then show `playbook` at the revision the old name had.
 
+## Without an input
+
+A project that should not carry the input, such as one with no flake, runs the newest published version instead.
+`--inputs-from .` fails there, so every command is `nix run github:Cody-W-Tucker/dev-templates#<tool>`:
+
+1. `playbook-rules -- add` names the languages, and `playbook-agents -- adopt` points `AGENTS.md` at the shared instructions, written with commands that work without an input.
+2. The `lint` command in `.no-mistakes.yaml` runs `nix run github:Cody-W-Tucker/dev-templates#playbook-lint`.
+3. `playbook-doctor` then checks this shape, and asks for no dev shell, flake check or turn check.
+
+Nothing is pinned: Nix reuses a fetched version for up to an hour unless given `--refresh`, and a new rule can fail a change that has nothing to do with it.
+Take the input when runs must be repeatable.
+
 ## Run the doctor
 
 ```sh
@@ -41,7 +53,7 @@ The doctor says what is missing; this is how to add it to a flake you have not s
 - Add the input as `playbook`, with `inputs.nixpkgs.follows = "nixpkgs"`, then run `nix flake lock`.
 - Reach the tools as `inputs.playbook.packages.${system}.<name>` inside the project's existing per-system helper; do not add a second one.
 - The flake check is a `runCommandLocal` that changes into `${self}` and runs `playbook-lint`, then touches `$out`.
-- `playbook-lint`, `playbook-lsp`, `playbook-roots`, `project` and `prettier` go in the default dev shell's `packages`, plus the language's map tools; `playbook-skills` runs first in its `shellHook`, then `playbook-agents init` and `playbook-rules init <languages>`.
+- `playbook-tools` goes in the default dev shell's `packages`, plus the language's map tools, and `playbook-open <languages>` from the same package is the one playbook line in its `shellHook`. It links the skills, points a new `AGENTS.md` at the shared instructions and names the rule baseline. Do not list the playbook's tools one by one: a tool added later would then never arrive.
 - The end-of-turn package is `turn-check = inputs.playbook.packages.${system}.playbook-turn-check;`. It answers only whether the project still evaluates: it lists untracked `.nix` files, which no evaluation can see, and in a flake with `nixosConfigurations` evaluates every host with iets, falling back to `nix`, reporting the flake or any host that no longer evaluates. The harness runs it only when `.nix` files or the lock changed since the previous turn, so a turn that changes no Nix starts no check. Warnings, the workarounds check and builds are left to `nix flake check` in the pipeline. A project whose code no language server checks for compile errors adds the compile as a step: `turn-check = inputs.playbook.lib.turnCheck { inherit pkgs; steps = [ <package> ]; };` runs the playbook's check, then each step, each exiting 1 with its report on stdout when the agent must act.
 - Lint runs in the pipeline, never at the end of a turn: the `lint` command in `.no-mistakes.yaml` runs `nix flake check`, which runs `playbook-lint`, then the language's own linter, as a template's `packages.lint` does with `nix flake check && nix run .#lint`. In a flake with `nixosConfigurations`, `review.path_instructions` for `**/*.nix` and `flake.lock` has the reviewer run `playbook-roots added` and raise each root and need it lists as an ask-user finding, as the nixos-vps template's `.no-mistakes.yaml` does.
 - Nothing in the project wires a harness: the system configuration enables `programs.playbook` from the playbook's `homeManagerModules.default` once, and every harness then runs `nix run .#turn-check` when a turn ends and `playbook-lsp` while it edits.
@@ -49,7 +61,7 @@ The doctor says what is missing; this is how to add it to a flake you have not s
 - A Nix project with workaround probes merges `inputs.playbook.lib.workaroundProbes self.nixosConfigurations` into each system's `checks` (`//` inside `forEachSupportedSystem`). Any other flake declares workarounds in a root `workarounds.nix` and merges `inputs.playbook.lib.workaroundChecks { inherit pkgs; today = self.lastModifiedDate; workarounds = import ./workarounds.nix { inherit pkgs; }; needs = import ./needs.nix; }` the same way.
 - When the project is the system configuration that enables `programs.playbook`, the harness already installs the locked skills, and `playbook-skills` leaves out each one it finds installed at the same version.
 - The pipeline's lint command runs `nix flake check` and any project lint from a clean worktree, through `nix develop` with no approved `.envrc`.
-- A template's `shellHook` runs `playbook-agents init` and `playbook-rules init <languages>` after `playbook-skills`. `playbook-agents init` seeds the delivery route into `AGENTS.md` once and does nothing once `## Making changes` is there; `playbook-rules init` writes `checks/playbook.yml` once, for a new project, naming the languages whose starter rules it runs from the locked playbook, and does nothing once that file (or a legacy `checks/sgconfig.yml`) exists, whatever languages it lists; the doctor asks for the calls so a fresh checkout of the template starts with both.
+- `AGENTS.md` carries only a pointer to `playbook-agents show`, which prints the shared instructions of the locked version. In a project with an `AGENTS.md`, run `nix run --inputs-from . playbook#playbook-agents -- adopt`, then delete the sections it names wherever they repeat the playbook, keeping what is particular to this project. `playbook-rules init`, which `playbook-open` runs, writes `checks/playbook.yml` once and does nothing after that, whatever languages it lists.
 - `AGENTS.md` names where the project records decisions, as a `## Decisions` section such as the templates carry: code carries no comments, and a decision the project must keep goes in `docs/decisions.md`, one entry per decision with its reason. The no-comments message and the no-comments step send reasons there, so without it they point nowhere.
 - In an existing project, use `nix run --inputs-from . playbook#playbook-rules -- add` to name the baseline for its languages, later `add <language>` for one it takes on, and `off <id> <reason>` for a rule it does not want; the languages listed to `init` change nothing there. Commit `checks/playbook.yml`; nothing of the baseline is copied in. A project that still runs `checks/sgconfig.yml` without `checks/playbook.yml` runs `playbook-rules migrate` first, which keeps its own rules and names the baseline.
 - `playbook-lint` replaces a project's own `ast-grep scan`, `ast-grep test` and `ast-grep-ignore` ban. It checks that every rule switched off says why, runs the tests in `checks/tests` and, when `checks/tests/__snapshots__` exists, compares each snapshotted rule's output with its snapshot, scans with the baseline `checks/playbook.yml` names plus the project's own rule directories, and fails on an `ast-grep-ignore` in any file a rule checks and on a tracked `SKILL.md` whose frontmatter is not valid YAML with a string `name` and `description`; a rule's `ignores` and files no rule's language covers, such as prose, are outside the ban. Cite this line when a reviewer asks where a replaced check went.
