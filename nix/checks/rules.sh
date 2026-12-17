@@ -106,7 +106,7 @@ cd "$TMPDIR"
 git init -q legacy
 (
   cd legacy
-  mkdir -p checks/rules/nix checks/tests/nix checks/rules/bash checks/tests/bash checks/rules/python checks/tests/python checks/rules/go checks/tests/go
+  mkdir -p checks/rules/nix checks/tests/nix checks/rules/bash checks/tests/bash checks/rules/python checks/tests/python checks/rules/go checks/tests/go checks/rules/lua checks/tests/lua
   printf 'ruleDirs:\n  - rules\ntestConfigs:\n  - testDir: tests\n' >checks/sgconfig.yml
   for id in no-comments-nix no-comments-bash; do
     language=${id##*-}
@@ -124,17 +124,24 @@ git init -q legacy
   cp "$PLAYBOOK_CHECKS/tests/go/no-comments-go-test.yml" checks/tests/go/
   chmod u+w checks/rules/go/no-comments-go.yml checks/tests/go/no-comments-go-test.yml
   sed -i 's/^severity: error$/severity: warning/' checks/rules/go/no-comments-go.yml
+  printf '# an added local case\n' >>checks/tests/python/no-comments-python-test.yml
+  cp "$PLAYBOOK_CHECKS/rules/lua/no-comments-lua.yml" checks/rules/lua/
+  cp "$PLAYBOOK_CHECKS/tests/lua/no-comments-lua-test.yml" checks/tests/lua/
+  chmod u+w checks/rules/lua/no-comments-lua.yml checks/tests/lua/no-comments-lua-test.yml
   printf '# fixture\n{}\n' >probe.nix
   git add .
   playbook-rules migrate
   test ! -e checks/rules/nix
-  test ! -e checks/rules/python
+  test -f checks/rules/python/no-comments-python.yml
+  test -f checks/tests/python/no-comments-python-test.yml
+  test ! -e checks/rules/lua
   test -f checks/rules/bash/no-comments-bash.yml
   test -f checks/rules/go/no-comments-go.yml
   grep -qx '  - nix' checks/playbook.yml
   grep -qx '  - bash' checks/playbook.yml
   grep -qx '  - python' checks/playbook.yml
   grep -qx '  - go' checks/playbook.yml
+  grep -qx '  - lua' checks/playbook.yml
   test -f checks/sgconfig.yml
   output=$(playbook-lint probe.nix 2>&1) || true
   [ "$(findings no-comments-nix "$output")" -eq 1 ]

@@ -200,7 +200,7 @@ switch_on() {
 }
 
 migrate() {
-  local id reason language removed=0 kept=0 stamped
+  local id reason language removed=0 kept=0 stamped test_file recorded_tests test_changed
   local -A carried=()
   if [ -f "$baseline_declaration" ]; then
     echo "playbook-rules: $baseline_declaration already names this project's baseline." >&2
@@ -220,8 +220,23 @@ migrate() {
   for id in $(printf '%s\n' "${!carried[@]}" | sort); do
     reason=$(rule_meta "${here[$id]}" disabled)
     stamped=$(rule_meta "${here[$id]}" playbook)
+    test_changed=false
+    test_file=$(rule_test_of "$local_tests" "$id")
+    if [ -n "${upstream[$id]:-}" ] && [ -n "$test_file" ]; then
+      recorded_tests=$(rule_meta "${here[$id]}" playbook-tests)
+      if [ -n "$recorded_tests" ]; then
+        if [ "$(sha256sum "$test_file" | cut -c1-16)" != "$recorded_tests" ]; then test_changed=true; fi
+      elif [ -f "$(rule_test_path "$PLAYBOOK_RULES" "$PLAYBOOK_TESTS" "${upstream[$id]}")" ]; then
+        if ! cmp -s "$test_file" "$(rule_test_path "$PLAYBOOK_RULES" "$PLAYBOOK_TESTS" "${upstream[$id]}")"; then test_changed=true; fi
+      else
+        test_changed=true
+      fi
+    fi
     if [ -z "${upstream[$id]:-}" ]; then
       echo "kept ${here[$id]}: the playbook retired it; delete it with its tests, or remove metadata.playbook to keep it as this project's own"
+      kept=$((kept + 1))
+    elif $test_changed; then
+      echo "kept ${here[$id]}: it changed here, and playbook-lint refuses it until it goes; send the change home with playbook-request-feature, then delete it with its tests"
       kept=$((kept + 1))
     elif [ -n "$reason" ]; then
       off[$id]=$reason

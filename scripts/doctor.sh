@@ -35,8 +35,10 @@ if [ -f flake.lock ]; then
 fi
 floating=false
 locked=false
+input_name=""
 if [ -f flake.lock ] && [ "$(jq -r '.nodes.root.inputs.playbook // empty' flake.lock)" != "" ]; then
   locked=true
+  input_name=playbook
   stuck=$(jq -r '.nodes as $n | $n.root.inputs.playbook | select(type == "string") | $n[.].original
     | if .rev then "pinned to revision \(.rev)"
       elif .type == "github" and .repo != "dev-templates" then "read from \(.owner)/\(.repo)"
@@ -48,6 +50,7 @@ if [ -f flake.lock ] && [ "$(jq -r '.nodes.root.inputs.playbook // empty' flake.
   fi
 elif [ -n "$alias" ]; then
   locked=true
+  input_name=$alias
   fail "flake input" "The playbook is locked as input $alias; rename it to playbook in flake.nix and flake.lock, as the bootstrap skill's wire.md shows, so every playbook#<tool> command and skill resolves it."
 elif grep -qsF "$PLAYBOOK_URL#playbook-agents" AGENTS.md; then
   floating=true
@@ -56,8 +59,13 @@ else
   fail "flake input" "Add the playbook as a flake input named playbook and lock it; every other piece runs the version that lock pins. A project that should not carry the input runs nix run $PLAYBOOK_URL#playbook-agents -- adopt instead, and every command then runs the newest published version."
 fi
 
-if grep -qsixF '## Playbook' AGENTS.md && $locked && grep -qsF "$PLAYBOOK_URL#playbook-agents" AGENTS.md; then
-  fail "instructions" "AGENTS.md points at the newest published playbook-agents from $PLAYBOOK_URL, but this project locks the playbook, so that pointer bypasses the lock. Delete its Playbook section and run playbook-agents adopt, so the pointer resolves the playbook from this project's inputs."
+if [ -n "$input_name" ]; then
+  expected_pointer="nix run --inputs-from . $input_name#playbook-agents"
+else
+  expected_pointer="nix run $PLAYBOOK_URL#playbook-agents"
+fi
+if grep -qsixF '## Playbook' AGENTS.md && ! grep -qsF "$expected_pointer" AGENTS.md; then
+  fail "instructions" "AGENTS.md's Playbook pointer does not run the playbook version this project uses; it must run '$expected_pointer -- show'. Delete its Playbook section and run playbook-agents adopt, so the pointer matches how this project resolves the playbook."
 elif grep -qsixF '## Playbook' AGENTS.md; then
   pass "instructions: AGENTS.md points at playbook-agents show"
   if grep -qsixF '## Making changes' AGENTS.md; then
@@ -131,6 +139,18 @@ else
   fail "pipeline" "Add a pipeline configuration whose lint command runs nix flake check from a clean worktree without an approved .envrc."
 fi
 
+legacy_copy=false
+if [ -f checks/sgconfig.yml ]; then
+  upstream_ids=" $(rule_files "$PLAYBOOK_RULES" | while read -r rule_file; do rule_id "$rule_file"; done | tr '\n' ' ') "
+  while read -r rule_file; do
+    [ -n "$rule_file" ] || continue
+    if [ -n "$(rule_meta "$rule_file" playbook)" ] || [[ "$upstream_ids" == *" $(rule_id "$rule_file") "* ]]; then
+      legacy_copy=true
+      break
+    fi
+  done < <(local_rule_files)
+fi
+
 if [ -f checks/playbook.yml ]; then
   pass "rules: checks/playbook.yml names the playbook baseline this project takes"
   rules_status=$(playbook-rules status --tsv)
@@ -144,7 +164,7 @@ if [ -f checks/playbook.yml ]; then
       missing) note "rule $id" "$detail, or leave it out." ;;
     esac
   done <<<"$rules_status"
-elif [ -f checks/sgconfig.yml ] && grep -rqs '^[[:space:]]*playbook:' checks/rules; then
+elif [ -f checks/sgconfig.yml ] && $legacy_copy; then
   fail "rules" "This project carries copies of the playbook's rules. Run playbook-rules migrate and commit the result: it deletes the copies never changed here, names the ones that were, switches off with their reasons the ones disabled here, and names the rest of the baseline in checks/playbook.yml so they run from the locked playbook."
 elif [ -f checks/sgconfig.yml ]; then
   note "rules" "checks/sgconfig.yml runs only this project's own rules; run playbook-rules migrate to name the playbook baseline in checks/playbook.yml, keeping these rules."
