@@ -33,11 +33,16 @@ alias=""
 if [ -f flake.lock ]; then
   alias=$(jq -r '.nodes as $n | $n.root.inputs | to_entries[] | select(.key != "playbook" and (.value | type) == "string" and $n[.value].original.repo == "dev-templates") | .key' flake.lock | head -n 1)
 fi
+playbook_section=""
+if [ -f AGENTS.md ]; then
+  playbook_section=$(awk '
+    started && /^## / {exit}
+    started {print; next}
+    tolower($0) == "## playbook" {started = 1; print}' AGENTS.md)
+fi
 floating=false
-locked=false
 input_name=""
 if [ -f flake.lock ] && [ "$(jq -r '.nodes.root.inputs.playbook // empty' flake.lock)" != "" ]; then
-  locked=true
   input_name=playbook
   stuck=$(jq -r '.nodes as $n | $n.root.inputs.playbook | select(type == "string") | $n[.].original
     | if .rev then "pinned to revision \(.rev)"
@@ -49,10 +54,9 @@ if [ -f flake.lock ] && [ "$(jq -r '.nodes.root.inputs.playbook // empty' flake.
     pass "flake input: playbook is locked in flake.lock"
   fi
 elif [ -n "$alias" ]; then
-  locked=true
   input_name=$alias
   fail "flake input" "The playbook is locked as input $alias; rename it to playbook in flake.nix and flake.lock, as the bootstrap skill's wire.md shows, so every playbook#<tool> command and skill resolves it."
-elif grep -qsF "$PLAYBOOK_URL#playbook-agents" AGENTS.md; then
+elif grep -qsF "$PLAYBOOK_URL#playbook-agents" <<<"$playbook_section"; then
   floating=true
   note "no flake input" "Every playbook command here runs the newest published version from $PLAYBOOK_URL, so nothing needs updating and nothing pins it; add the playbook flake input when a run must be repeatable."
 else
@@ -64,9 +68,9 @@ if [ -n "$input_name" ]; then
 else
   expected_pointer="nix run $PLAYBOOK_URL#playbook-agents"
 fi
-if grep -qsixF '## Playbook' AGENTS.md && ! grep -qsF "$expected_pointer" AGENTS.md; then
+if [ -n "$playbook_section" ] && ! grep -qsF "$expected_pointer" <<<"$playbook_section"; then
   fail "instructions" "AGENTS.md's Playbook pointer does not run the playbook version this project uses; it must run '$expected_pointer -- show'. Delete its Playbook section and run playbook-agents adopt, so the pointer matches how this project resolves the playbook."
-elif grep -qsixF '## Playbook' AGENTS.md; then
+elif [ -n "$playbook_section" ]; then
   pass "instructions: AGENTS.md points at playbook-agents show"
   if grep -qsixF '## Making changes' AGENTS.md; then
     note "instructions" "AGENTS.md also has its own Making changes section, which wins over the playbook's and never updates. Delete what it copied from the playbook and keep only what is particular to this project."

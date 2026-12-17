@@ -106,7 +106,7 @@ cd "$TMPDIR"
 git init -q legacy
 (
   cd legacy
-  mkdir -p checks/rules/nix checks/tests/nix checks/rules/bash checks/tests/bash checks/rules/python checks/tests/python checks/rules/go checks/tests/go checks/rules/lua checks/tests/lua
+  mkdir -p checks/rules/nix checks/tests/nix checks/rules/bash checks/tests/bash checks/rules/python checks/tests/python checks/rules/go checks/tests/go checks/rules/lua checks/tests/lua checks/rules/elixir checks/tests/elixir
   printf 'ruleDirs:\n  - rules\ntestConfigs:\n  - testDir: tests\n' >checks/sgconfig.yml
   for id in no-comments-nix no-comments-bash; do
     language=${id##*-}
@@ -128,13 +128,20 @@ git init -q legacy
   cp "$PLAYBOOK_CHECKS/rules/lua/no-comments-lua.yml" checks/rules/lua/
   cp "$PLAYBOOK_CHECKS/tests/lua/no-comments-lua-test.yml" checks/tests/lua/
   chmod u+w checks/rules/lua/no-comments-lua.yml checks/tests/lua/no-comments-lua-test.yml
+  mkdir -p checks/tests/__snapshots__
+  printf 'snapshot\n' >checks/tests/__snapshots__/no-comments-lua-snapshot.yml
+  cp "$PLAYBOOK_CHECKS/rules/elixir/no-comments-elixir.yml" checks/rules/elixir/
+  cp "$PLAYBOOK_CHECKS/tests/elixir/no-comments-elixir-test.yml" checks/tests/elixir/
+  chmod u+w checks/rules/elixir/no-comments-elixir.yml checks/tests/elixir/no-comments-elixir-test.yml
   printf '# fixture\n{}\n' >probe.nix
   git add .
   playbook-rules migrate
   test ! -e checks/rules/nix
   test -f checks/rules/python/no-comments-python.yml
   test -f checks/tests/python/no-comments-python-test.yml
-  test ! -e checks/rules/lua
+  test -f checks/rules/lua/no-comments-lua.yml
+  test -f checks/tests/__snapshots__/no-comments-lua-snapshot.yml
+  test ! -e checks/rules/elixir
   test -f checks/rules/bash/no-comments-bash.yml
   test -f checks/rules/go/no-comments-go.yml
   grep -qx '  - nix' checks/playbook.yml
@@ -142,6 +149,7 @@ git init -q legacy
   grep -qx '  - python' checks/playbook.yml
   grep -qx '  - go' checks/playbook.yml
   grep -qx '  - lua' checks/playbook.yml
+  grep -qx '  - elixir' checks/playbook.yml
   test -f checks/sgconfig.yml
   output=$(playbook-lint probe.nix 2>&1) || true
   [ "$(findings no-comments-nix "$output")" -eq 1 ]
