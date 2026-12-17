@@ -200,14 +200,17 @@ switch_on() {
 }
 
 migrate() {
-  local id reason language removed=0 kept=0
+  local id reason language removed=0 kept=0 stamped
   local -A carried=()
   if [ -f "$baseline_declaration" ]; then
     echo "playbook-rules: $baseline_declaration already names this project's baseline." >&2
     exit 0
   fi
   for id in "${!here[@]}"; do
-    [ -n "$(rule_meta "${here[$id]}" playbook)" ] || continue
+    stamped=$(rule_meta "${here[$id]}" playbook)
+    if [ -z "$stamped" ] && [ -z "${upstream[$id]:-}" ]; then
+      continue
+    fi
     carried[$id]=1
     if [ -n "${upstream[$id]:-}" ]; then
       language=$(rule_language "${upstream[$id]}")
@@ -216,15 +219,16 @@ migrate() {
   done
   for id in $(printf '%s\n' "${!carried[@]}" | sort); do
     reason=$(rule_meta "${here[$id]}" disabled)
+    stamped=$(rule_meta "${here[$id]}" playbook)
     if [ -z "${upstream[$id]:-}" ]; then
       echo "kept ${here[$id]}: the playbook retired it; delete it with its tests, or remove metadata.playbook to keep it as this project's own"
       kept=$((kept + 1))
     elif [ -n "$reason" ]; then
       off[$id]=$reason
-      off_hash[$id]=$(rule_meta "${here[$id]}" playbook)
+      off_hash[$id]=${stamped:-$(rule_hash "${upstream[$id]}")}
       remove_copy "$id"
       removed=$((removed + 1))
-    elif [ "$(rule_hash "${here[$id]}")" = "$(rule_meta "${here[$id]}" playbook)" ]; then
+    elif [ "$(rule_hash "${here[$id]}")" = "${stamped:-$(rule_hash "${upstream[$id]}")}" ]; then
       remove_copy "$id"
       removed=$((removed + 1))
     else

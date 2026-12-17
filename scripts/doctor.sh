@@ -34,7 +34,9 @@ if [ -f flake.lock ]; then
   alias=$(jq -r '.nodes as $n | $n.root.inputs | to_entries[] | select(.key != "playbook" and (.value | type) == "string" and $n[.value].original.repo == "dev-templates") | .key' flake.lock | head -n 1)
 fi
 floating=false
+locked=false
 if [ -f flake.lock ] && [ "$(jq -r '.nodes.root.inputs.playbook // empty' flake.lock)" != "" ]; then
+  locked=true
   stuck=$(jq -r '.nodes as $n | $n.root.inputs.playbook | select(type == "string") | $n[.].original
     | if .rev then "pinned to revision \(.rev)"
       elif .type == "github" and .repo != "dev-templates" then "read from \(.owner)/\(.repo)"
@@ -45,6 +47,7 @@ if [ -f flake.lock ] && [ "$(jq -r '.nodes.root.inputs.playbook // empty' flake.
     pass "flake input: playbook is locked in flake.lock"
   fi
 elif [ -n "$alias" ]; then
+  locked=true
   fail "flake input" "The playbook is locked as input $alias; rename it to playbook in flake.nix and flake.lock, as the bootstrap skill's wire.md shows, so every playbook#<tool> command and skill resolves it."
 elif grep -qsF "$PLAYBOOK_URL#playbook-agents" AGENTS.md; then
   floating=true
@@ -53,7 +56,9 @@ else
   fail "flake input" "Add the playbook as a flake input named playbook and lock it; every other piece runs the version that lock pins. A project that should not carry the input runs nix run $PLAYBOOK_URL#playbook-agents -- adopt instead, and every command then runs the newest published version."
 fi
 
-if grep -qsxF '## Playbook' AGENTS.md; then
+if grep -qsixF '## Playbook' AGENTS.md && $locked && grep -qsF "$PLAYBOOK_URL#playbook-agents" AGENTS.md; then
+  fail "instructions" "AGENTS.md points at the newest published playbook-agents from $PLAYBOOK_URL, but this project locks the playbook, so that pointer bypasses the lock. Delete its Playbook section and run playbook-agents adopt, so the pointer resolves the playbook from this project's inputs."
+elif grep -qsixF '## Playbook' AGENTS.md; then
   pass "instructions: AGENTS.md points at playbook-agents show"
   if grep -qsixF '## Making changes' AGENTS.md; then
     note "instructions" "AGENTS.md also has its own Making changes section, which wins over the playbook's and never updates. Delete what it copied from the playbook and keep only what is particular to this project."

@@ -106,7 +106,7 @@ cd "$TMPDIR"
 git init -q legacy
 (
   cd legacy
-  mkdir -p checks/rules/nix checks/tests/nix checks/rules/bash checks/tests/bash
+  mkdir -p checks/rules/nix checks/tests/nix checks/rules/bash checks/tests/bash checks/rules/python checks/tests/python checks/rules/go checks/tests/go
   printf 'ruleDirs:\n  - rules\ntestConfigs:\n  - testDir: tests\n' >checks/sgconfig.yml
   for id in no-comments-nix no-comments-bash; do
     language=${id##*-}
@@ -117,13 +117,24 @@ git init -q legacy
     sed -i "s/^metadata:$/metadata:\n  playbook: $hash/" "checks/rules/$language/$id.yml"
   done
   sed -i 's/^severity: error$/severity: warning/' checks/rules/bash/no-comments-bash.yml
+  cp "$PLAYBOOK_CHECKS/rules/python/no-comments-python.yml" checks/rules/python/
+  cp "$PLAYBOOK_CHECKS/tests/python/no-comments-python-test.yml" checks/tests/python/
+  chmod u+w checks/rules/python/no-comments-python.yml checks/tests/python/no-comments-python-test.yml
+  cp "$PLAYBOOK_CHECKS/rules/go/no-comments-go.yml" checks/rules/go/
+  cp "$PLAYBOOK_CHECKS/tests/go/no-comments-go-test.yml" checks/tests/go/
+  chmod u+w checks/rules/go/no-comments-go.yml checks/tests/go/no-comments-go-test.yml
+  sed -i 's/^severity: error$/severity: warning/' checks/rules/go/no-comments-go.yml
   printf '# fixture\n{}\n' >probe.nix
   git add .
   playbook-rules migrate
   test ! -e checks/rules/nix
+  test ! -e checks/rules/python
   test -f checks/rules/bash/no-comments-bash.yml
+  test -f checks/rules/go/no-comments-go.yml
   grep -qx '  - nix' checks/playbook.yml
   grep -qx '  - bash' checks/playbook.yml
+  grep -qx '  - python' checks/playbook.yml
+  grep -qx '  - go' checks/playbook.yml
   test -f checks/sgconfig.yml
   output=$(playbook-lint probe.nix 2>&1) || true
   [ "$(findings no-comments-nix "$output")" -eq 1 ]

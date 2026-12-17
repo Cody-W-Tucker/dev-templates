@@ -45,3 +45,16 @@ if grep -F -- '--inputs-from' AGENTS.md "$temp/shown"; then
   echo "a project with no playbook input was told to resolve the playbook from its inputs" >&2
   exit 1
 fi
+
+git init -q -b main "$temp/aliased"
+cd "$temp/aliased"
+printf '{"nodes":{"root":{"inputs":{"pb":"pb"}},"pb":{"original":{"repo":"dev-templates"}}}}\n' >flake.lock
+printf '# Agent instructions\n' >AGENTS.md
+playbook-agents adopt
+grep -qF 'nix run --inputs-from . pb#playbook-agents -- show' AGENTS.md
+playbook-agents show >"$temp/shown"
+grep -qF 'nix run --inputs-from . pb#playbook-rules' "$temp/shown"
+if grep -qF "${floating}playbook-agents" AGENTS.md "$temp/shown"; then
+  echo "a project locking the playbook under another name was pointed at the newest published playbook instead of its lock" >&2
+  exit 1
+fi
