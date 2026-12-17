@@ -7,6 +7,8 @@ disable-model-invocation: true
 # Update
 
 Move the lock, then fix what the new version reports.
+For most versions the lock is the whole update, and `nix flake update playbook` with passing checks needs no session like this one; use this skill when the checks or the doctor report something.
+A project without a playbook input always runs the newest version, so it has no lock to move: start at the doctor, with `nix run github:Cody-W-Tucker/dev-templates#playbook-doctor`.
 
 ## Before you start
 
@@ -19,10 +21,10 @@ Note the old revision's `lastModified` from `flake.lock`, then run `nix flake up
 Read what changed in the playbook between the old and new revisions: new lessons, changed messages, retired checks.
 When a change needs every project to act, the playbook ships an update note for it in its `updates` directory, named by date; apply every note dated after the old revision, in order.
 
-## Reconcile the rule choices
+## Reconcile the rules switched off
 
-The starter rules run from the locked playbook, so moving the lock already brought in every new and changed rule for the languages `checks/playbook.yml` names.
-What the project tracks is its choices about them, and those an update never overrides:
+Moving the lock already brought in every new and changed rule, instruction and tool.
+What is left is the rules this project switched off:
 
 ```sh
 nix run --inputs-from . playbook#playbook-rules -- status
@@ -30,14 +32,10 @@ nix run --inputs-from . playbook#playbook-rules -- status
 
 Show the person each row that asks for a decision and apply what they choose:
 
-- A taken copy the playbook changed (`behind`): `take <id>` brings in the new version, `keep <id>` stays on this one, or `drop <id>` runs the playbook's from now on.
-- A taken copy changed on both sides (`diverged`): merge the playbook's change into it by hand, then `keep <id>`.
-- A taken copy switched off here that the playbook changed (`disabled-behind`): check the reason still holds against the change, then `keep <id>`.
 - A rule switched off that the playbook changed (`off-behind`): read the new rule in the playbook's `checks/rules` at the locked revision, check the recorded reason still holds against it, then `off <id> <reason>` again, which records the new version, or `on <id>` to run it.
-- A retired rule (`retired`, `off-retired`): delete the copy and its tests or remove its `metadata.playbook` to keep it as the project's own; for an `off` line, `on <id>` removes it.
+- A switched-off rule the playbook retired (`off-retired`): `on <id>` removes the line.
+- A copy of a playbook rule (`copy`): send what it changes home through `playbook-request-feature`, then delete it with its tests.
 - A new language here (`missing`): `add <language>`, or leave it out.
-
-`keep` records that the copy is reconciled with the new version, so the doctor stops reporting it.
 
 ## Meet the new version
 
