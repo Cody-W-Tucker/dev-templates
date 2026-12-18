@@ -27,7 +27,7 @@ Record a decision the project must keep in `docs/decisions.md`, one entry per de
 ## Reporting
 
 - Before you report work done, check each thing the person asked for against evidence you opened in this session.
-- Before a summary or a commit, read `git status` and the full diff of every changed path, not `--stat`, and name the files you changed.
+- Before a summary or a commit, read `git status` and name the files you changed.
 - Report a check as passed only from its exit status and its output. Do not pipe it through `head` or `tail`, which hide the status; a check still running has not passed.
 
 ## Done
