@@ -12,6 +12,10 @@ No copy of a playbook rule lives in your repository. The rules run from the vers
 
 You cannot keep your own version of a playbook rule. The lint refuses a local rule with a playbook rule's id. Delete the copy with its tests, and send the change it makes home as a feature request. A rule only this project needs keeps its own id and stays.
 
+Claude Code, Codex and Antigravity run ratchet before each tool call. Ratchet checks the call against rules compiled from the project's markdown guidance. A rule can block the call before it runs.
+
+The lint also typechecks agent guidance, such as skills and instruction files. It reports conflicts, unchecked claims and stale references. An error fails the lint that gates the change.
+
 Adoption wires the project once. After that, moving the lock is the whole update for rules, agent instructions and tools. New and changed pieces arrive with it. Your `AGENTS.md` points at the shared instructions instead of carrying a copy of them.
 
 A project may run without the playbook input. Every playbook command then runs the newest published version. Nothing pins its rules or tools. Add the input when a run must be repeatable.
@@ -42,3 +46,5 @@ Separately, the doctor offers optional integrations: outside tools that apply to
 | Rule origins | [lessons/](../../lessons/) |
 | Workaround options | [nix/workarounds.nix](../../nix/workarounds.nix) |
 | Need options | [nix/needs.nix](../../nix/needs.nix) |
+| Ratchet package | [nix/packages/ratchet.nix](../../nix/packages/ratchet.nix) |
+| PreToolUse hooks | [nix/home-manager/default.nix](../../nix/home-manager/default.nix) |
