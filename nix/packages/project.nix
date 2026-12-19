@@ -19,6 +19,7 @@ script {
   );
   files = [
     ./project-pr.sh
+    ./project-check.sh
     ./project.sh
   ];
 }

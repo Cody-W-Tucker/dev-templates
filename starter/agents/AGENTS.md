@@ -27,4 +27,4 @@ Pick the route before writing any repository file. No explicit direct-to-main au
 
 - Before you report work done, check each thing the person asked for against evidence you opened in this session.
 - Before a summary or a commit, read `git status` and name the files you changed.
-- Report a check as passed only from its exit status and its output. Do not pipe it through `head` or `tail`, which hide the status; a check still running has not passed.
+- For noisy checks use `project check -- <command> [args...]`. It returns the command's status and reports a private log path. Use `project check --flake <name>` to reuse a local Nix check result. Report success only from a completed check's status and output.

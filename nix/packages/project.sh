@@ -7,6 +7,8 @@ show_help() {
   echo "  init <template>       Initialize a flake template in the current directory"
   echo "  new <template> <dir>  Create a new project with the specified template"
   echo "  start <branch> [dir]  Create a worktree from origin's default branch"
+  echo "  check -- <command> [args...]  Keep a private log and report the check's exit status"
+  echo "  check --flake <name>  Build a local flake check, reusing its Nix result"
   echo "  ship '<what the user asked for>'  Submit committed work to No Mistakes"
   echo "  ship --intent-file <path>          Submit it with a longer intent written to a file"
   echo "  ship                  Reattach to the branch's run after a wait expires"
@@ -49,7 +51,7 @@ case "$1" in
     echo "Created $2 project in $3"
     echo "Run: cd $3 && direnv allow"
     ;;
-  start | ship | status | finish | pr-workflow | update-workflow | docs-workflow | protect)
+  start | check | ship | status | finish | pr-workflow | update-workflow | docs-workflow | protect)
     command_name=$1
     shift
     case "${1-}" in
