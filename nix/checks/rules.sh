@@ -226,7 +226,12 @@ git init -q skills
   playbook-lint
 
   printf -- '---\nname: colon\ndescription: Use when: a value holds a colon.\n---\n' >skills/colon/SKILL.md
-  playbook-lint
+  if output=$(playbook-lint 2>&1); then
+    echo "playbook-lint passed an untracked SKILL.md whose frontmatter ratchet rejects" >&2
+    exit 1
+  fi
+  [[ "$output" == *"skills/colon/SKILL.md:3:14: error[E006]"* ]]
+  [[ "$output" != *"skills/colon/SKILL.md:3: the frontmatter is not valid YAML"* ]]
   git add .
   if output=$(playbook-lint 2>&1); then
     echo "playbook-lint passed a SKILL.md whose frontmatter is not valid YAML" >&2

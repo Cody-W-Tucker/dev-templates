@@ -17,6 +17,8 @@ let
   harness = packages.${system}.playbook-harness;
   bin = lib.getExe harness;
   agentShell = lib.getExe packages.${system}.playbook-agent-shell;
+  ratchet = packages.${system}.ratchet;
+  ratchetBin = lib.getExe ratchet;
   languages = {
     nix = "nix";
     sh = "shellscript";
@@ -49,13 +51,24 @@ let
     command = bin;
     args = [ "lsp" ];
   };
-  stopHook = format: {
+  hooksFor = stopFormat: ratchetHarness: {
+    PreToolUse = [
+      {
+        hooks = [
+          {
+            type = "command";
+            command = "${ratchetBin} hook PreToolUse --harness ${ratchetHarness}";
+            timeout = 5;
+          }
+        ];
+      }
+    ];
     Stop = [
       {
         hooks = [
           {
             type = "command";
-            command = "${bin} turn --hook=${format}";
+            command = "${bin} turn --hook=${stopFormat}";
             timeout = 300;
           }
         ];
@@ -109,12 +122,13 @@ in
           harness
           agents.no-mistakes
           packages.${system}.backpass
+          ratchet
         ];
       }
       (lib.optionalAttrs (has "claude-code") {
         programs.claude-code = lib.mkIf (enabled "claude-code") {
           settings = {
-            hooks = stopHook "claude";
+            hooks = hooksFor "claude" "claude";
             env = lib.mkIf cfg.shell { CLAUDE_CODE_SHELL = agentShell; };
           };
           plugins.playbook = claudePlugin;
@@ -122,7 +136,7 @@ in
       })
       (lib.optionalAttrs (has "codex") {
         programs.codex = lib.mkIf (enabled "codex") {
-          hooks = stopHook "claude";
+          hooks = hooksFor "claude" "codex";
         };
       })
       (lib.optionalAttrs (has "opencode") (
@@ -166,7 +180,7 @@ in
       (lib.optionalAttrs (has "antigravity-cli") (
         lib.mkIf (enabled "antigravity-cli") {
           home.file.".gemini/config/hooks.json".text = builtins.toJSON {
-            playbook = stopHook "antigravity";
+            playbook = hooksFor "antigravity" "antigravity";
           };
         }
       ))

@@ -9,6 +9,7 @@ fi
 status=0
 playbook_check_rules || status=$?
 playbook_check_skills "$@" || status=1
+ratchet lint --color never --root . "$@" || status=$?
 inspect=$(mktemp -t playbook-inspect.XXXXXX)
 ast-grep scan --inspect entity --config "$(playbook_sgconfig)" "${fix[@]}" "$@" 2>"$inspect" || status=$?
 grep -v '^sg: ' "$inspect" >&2 || true

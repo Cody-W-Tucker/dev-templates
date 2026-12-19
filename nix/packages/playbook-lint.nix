@@ -1,6 +1,7 @@
 {
   astGrep,
   jq,
+  ratchet,
   script,
   yq-go,
 }:
@@ -10,6 +11,7 @@ script (
     name = "playbook-lint";
     runtimeInputs = astGrep.runtimeInputs ++ [
       jq
+      ratchet
       yq-go
     ];
     files = astGrep.files ++ [
