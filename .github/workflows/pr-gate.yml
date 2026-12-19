@@ -13,6 +13,7 @@ jobs:
   no-mistakes:
     name: No Mistakes
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: kunchenguid/no-mistakes/.github/actions/require-no-mistakes@5732d1ed88a1572fa6115d6ede5d69bfec097946
         with:

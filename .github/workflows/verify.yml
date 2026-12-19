@@ -1,0 +1,47 @@
+name: Verify
+on:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  verify:
+    name: Verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: DeterminateSystems/determinate-nix-action@cd3e3d6d91e9e7ba9b416a3ad5e5ea1fbc2c072f
+      - name: Check the flake
+        run: nix flake check --no-write-lock-file --print-build-logs
+      - name: Lint and build
+        run: |
+          outputs=$(nix eval --no-write-lock-file --impure --json --expr '
+            let
+              flake = builtins.getFlake (toString ./.);
+              system = builtins.currentSystem;
+              packages =
+                if (flake ? packages) && builtins.hasAttr system flake.packages
+                then builtins.getAttr system flake.packages
+                else { };
+              devShells =
+                if (flake ? devShells) && builtins.hasAttr system flake.devShells
+                then builtins.getAttr system flake.devShells
+                else { };
+            in {
+              system = system;
+              lint = packages ? lint;
+              defaultPackage = packages ? default;
+              defaultDevShell = devShells ? default;
+            }
+          ')
+          system=$(jq -r '.system' <<<"$outputs")
+          if jq -e '.lint' >/dev/null <<<"$outputs"; then
+            nix run --no-write-lock-file .#lint
+          fi
+          if jq -e '.defaultPackage' >/dev/null <<<"$outputs"; then
+            nix build --no-link --no-write-lock-file --print-build-logs .
+          elif jq -e '.defaultDevShell' >/dev/null <<<"$outputs"; then
+            nix build --no-link --no-write-lock-file --print-build-logs ".#devShells.$system.default"
+          fi

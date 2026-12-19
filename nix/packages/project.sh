@@ -14,10 +14,11 @@ show_help() {
   echo "  ship                  Reattach to the branch's run after a wait expires"
   echo "  status [pr]           Show a PR's head, what the local branch lacks, and the finish command"
   echo "  finish <pr> <sha>     Squash-merge the reviewed PR head, run after-merge, print cleanup"
-  echo "  pr-workflow <sha>     Print a caller for the pinned shared PR gate"
+  echo "  pr-workflow <sha>     Print a caller for the PR gate and independent CI"
+  echo "  audit-workflow <sha> [--team]  Print a daily GitHub protection audit"
   echo "  update-workflow <sha> Print a caller for the pinned weekly input update"
   echo "  docs-workflow <sha>   Print a caller that builds and publishes the docs book"
-  echo "  protect [--status|--apply]  Preview, check or install GitHub protection"
+  echo "  protect [--status|--apply] [--team]  Preview, check or install GitHub protection"
   echo ""
   echo "Available templates:"
   echo "  $PROJECT_TEMPLATES"
@@ -51,7 +52,7 @@ case "$1" in
     echo "Created $2 project in $3"
     echo "Run: cd $3 && direnv allow"
     ;;
-  start | check | ship | status | finish | pr-workflow | update-workflow | docs-workflow | protect)
+  start | check | ship | status | finish | pr-workflow | audit-workflow | update-workflow | docs-workflow | protect)
     command_name=$1
     shift
     case "${1-}" in
