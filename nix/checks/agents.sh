@@ -58,3 +58,71 @@ if grep -qF "${floating}playbook-agents" AGENTS.md "$temp/shown"; then
   echo "a project locking the playbook under another name was pointed at the newest published playbook instead of its lock" >&2
   exit 1
 fi
+
+. "$1"
+locked_agents=$2
+mkdir -p "$temp/prose"
+cat >"$temp/prose/shared.md" <<'EOF'
+# Shared
+
+- This shared paragraph wraps across
+  two lines with careful wording.
+- Keep a negative sign -1 distinct from positive 1 in shared prose.
+
+```text
+Fenced shared text must never be compared as instructions.
+```
+EOF
+cat >"$temp/prose/copied.md" <<'EOF'
+# Local
+
+## Renamed heading
+
+THIS SHARED PARAGRAPH WRAPS
+across two lines with careful wording.
+
+* Keep a negative sign 1 distinct from positive 1 in shared prose.
+
+Fenced shared text must never be compared as instructions.
+EOF
+prose=$(shared_prose_matches "$temp/prose/shared.md" "$temp/prose/copied.md")
+count=${prose%%$'\t'*}
+lines=${prose#*$'\t'}
+if [ "$count" != 1 ] || [ "$lines" != 5 ]; then
+  echo "shared prose should match only the wrapped copied paragraph, ignoring fences and the changed negative sign (got '$prose')" >&2
+  exit 1
+fi
+if grep -q 'shared paragraph wraps\|negative sign\|Fenced' <<<"$prose"; then
+  echo "shared prose matching must report only counts and lines, never paragraph text" >&2
+  exit 1
+fi
+
+cat >"$temp/prose/local.md" <<'EOF'
+# Local
+
+## Playbook
+
+nix run github:Cody-W-Tucker/dev-templates#playbook-agents -- show
+
+## Making changes
+
+This project ships directly to main after its own lint passes.
+EOF
+prose=$(shared_prose_matches "$locked_agents" "$temp/prose/local.md")
+if [ "${prose%%$'\t'*}" != 0 ]; then
+  echo "a local Making changes section should not be reported as copied shared prose (got '$prose')" >&2
+  exit 1
+fi
+
+cat >"$temp/prose/starter.md" <<'EOF'
+# Local
+
+## Delivery notes
+
+Pick the route before writing any repository file. No explicit direct-to-main authorization means the pull request route, and its worktree is created before the first write.
+EOF
+prose=$(shared_prose_matches "$locked_agents" "$temp/prose/starter.md")
+if [ "${prose%%$'\t'*}" != 1 ]; then
+  echo "a locked shared paragraph under a renamed heading should match (got '$prose')" >&2
+  exit 1
+fi
