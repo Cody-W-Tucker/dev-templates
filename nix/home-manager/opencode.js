@@ -33,7 +33,7 @@ async function setup(ctx) {
     const directory = ctx.location?.directory
     let reasonFor = null
     for (const command of event.resources) {
-      const { permissionDecision, permissionDecisionReason } = await ratchet(command.replace(/(^|[\s;&|(`!])["']?(?:[^\s;&|]+\/)?["']?rtk["']?\s+/g, "$1"), directory)
+      const { permissionDecision, permissionDecisionReason } = await ratchet(command.replace(/(^|[^\w"'./=:\\<>-])["'\\]?(?:[^\s;&|"']+\/)?["']?rtk["']?(?![\w./=-])/g, "$1"), directory)
       if (permissionDecision !== "ask" && permissionDecision !== "deny") continue
       if (event.effect !== permissionDecision) {
         if (event.effect === "deny") continue
