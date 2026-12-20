@@ -13,7 +13,7 @@ This project started from the playbook `nixos-vps` template: NixOS servers on a 
 
 ## Checks
 
-- `nix flake check` also builds every host, so a module's assertions refuse a server that would lock its admin out.
+- No Mistakes builds `.#lint` for Playbook rules, then runs `nix flake check` for workaround probes and hosts matching the build system. Module assertions refuse a server that would lock its admin out.
 - A temporary workaround, such as a version pin, a patch awaiting upstream, a permitted insecure package or a temporary `mkForce`, declares `playbook.workarounds.<name>` beside it with its `reason`, `upstream` link, `reviewBy` date, `breaks` text and, where its consumer shows one, an `obsolete` predicate, plus a `probe` where the breakage reproduces in a build sandbox; every build then warns when it is due or no longer needed.
 
 ## Map and needs

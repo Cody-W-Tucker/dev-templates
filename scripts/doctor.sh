@@ -21,6 +21,18 @@ input_drvs() {
   nix derivation show "$1" 2>/dev/null | jq -r '.derivations[].inputs.drvs | keys[]' 2>/dev/null || true
 }
 
+package_runs_lint() {
+  local inputs drv
+  inputs=$(input_drvs ".#packages.$system.lint")
+  grep -q -- '-playbook-lint\.drv$' <<<"$inputs" && return 0
+  for drv in $inputs; do
+    if [[ $drv == *-lint.drv ]] && input_drvs "/nix/store/$drv" | grep -q -- '-playbook-lint\.drv$'; then
+      return 0
+    fi
+  done
+  return 1
+}
+
 if ! root=$(git rev-parse --show-toplevel 2>/dev/null); then
   echo "playbook-doctor: run it inside the project's Git repository; the playbook only works on projects kept in Git." >&2
   exit 2
@@ -94,7 +106,10 @@ if [ -f AGENTS.md ]; then
   fi
 fi
 
-if ! $floating; then
+lint_command=$(yq -r '.commands.lint // ""' .no-mistakes.yaml 2>/dev/null || true)
+if ! $floating && [ "$lint_command" = 'nix build --no-link .#lint && nix flake check' ] && package_runs_lint; then
+  pass "pipeline: packages.$system.lint runs playbook-lint"
+elif ! $floating; then
   check_names=$(nix eval --json ".#checks.$system" --apply builtins.attrNames 2>/dev/null | jq -r '.[]' || true)
   lint_check=""
   for name in $check_names; do
@@ -106,7 +121,7 @@ if ! $floating; then
   if [ -n "$lint_check" ]; then
     pass "flake checks: checks.$system.$lint_check runs playbook-lint"
   else
-    fail "flake checks" "Add a check that runs playbook-lint over the project, so nix flake check fails on a finding and no change merges past a lesson."
+    fail "flake checks" "Run playbook-lint in a flake check, or build a lint package that runs it with 'nix build --no-link .#lint && nix flake check' in the pipeline's lint command."
   fi
 
 fi

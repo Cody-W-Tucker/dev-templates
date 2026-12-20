@@ -17,6 +17,7 @@ script {
     pkgs.gnugrep
     pkgs.gnused
     pkgs.jq
+    pkgs.yq-go
     nix
     playbook-rules
     project

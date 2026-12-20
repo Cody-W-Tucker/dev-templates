@@ -156,4 +156,4 @@ The server then answers only on the tailnet, including SSH; Cloudflare Tunnel st
 
 ## Checks
 
-`nix flake check` lints the project and builds every host. Try a change once on the server after deploying it.
+No Mistakes builds `.#lint` to check the project rules. Then `nix flake check` runs workaround probes and builds hosts matching the build system. Try a change once on the server after deploying it.

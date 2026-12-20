@@ -73,23 +73,21 @@
       );
 
       packages = forEachSupportedSystem (
-        { system, ... }:
+        { pkgs, system }:
         {
           turn-check = inputs.playbook.packages.${system}.playbook-turn-check;
           skills = inputs.playbook.packages.${system}.playbook-skills;
-        }
-      );
-
-      checks = forEachSupportedSystem (
-        { pkgs, system }:
-        {
-          playbook = pkgs.runCommandLocal "playbook-lint" { } ''
+          lint = pkgs.runCommandLocal "lint" { } ''
             cd ${self}
             ${inputs.playbook.packages.${system}.playbook-lint}/bin/playbook-lint
             touch $out
           '';
         }
-        // inputs.playbook.lib.workaroundProbes self.nixosConfigurations
+      );
+
+      checks = forEachSupportedSystem (
+        { system, ... }:
+        inputs.playbook.lib.workaroundProbes self.nixosConfigurations
         // lib.mapAttrs' (name: host: lib.nameValuePair "host-${name}" host.config.system.build.toplevel) (
           lib.filterAttrs (_: host: host.pkgs.stdenv.hostPlatform.system == system) self.nixosConfigurations
         )
