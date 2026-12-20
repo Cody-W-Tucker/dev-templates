@@ -31,12 +31,18 @@ async function setup(ctx) {
   await ctx.permission.hook("evaluate", async (event) => {
     if (event.action !== "shell" || event.effect === "deny") return
     const directory = ctx.location?.directory
+    let reasonFor = null
     for (const command of event.resources) {
-      const { permissionDecision, permissionDecisionReason } = await ratchet(command.replace(/(^|[;&|\n(!])(\s*)rtk\s+/g, "$1$2"), directory)
+      const { permissionDecision, permissionDecisionReason } = await ratchet(command.replace(/(^|[;&|\n(!]|\b(?:then|do|else|elif|if|while|until|command|exec|builtin|time)\s+|\{\s*)(\s*(?:[A-Za-z_][A-Za-z0-9_]*\+?=[^\s]*\s+)*)rtk\s+/g, "$1$2"), directory)
       if (permissionDecision !== "ask" && permissionDecision !== "deny") continue
-      if (event.effect !== "deny" && event.effect !== permissionDecision) {
+      if (event.effect !== permissionDecision) {
+        if (event.effect === "deny") continue
         event.effect = permissionDecision
-        if (permissionDecisionReason) event.message = permissionDecisionReason
+        reasonFor = null
+      }
+      if (!reasonFor && permissionDecisionReason) {
+        event.message = permissionDecisionReason
+        reasonFor = permissionDecision
       }
     }
   })
