@@ -86,7 +86,9 @@ test "$(git -C "$worker_worktree" rev-parse HEAD)" = "$base"
 refuse git -C "$worker_worktree" config --get branch.feat/worker.merge
 printf 'worker\n' >"$worker_worktree/worker.txt"
 (cd "$worktree" && refuse project integrate feat/worker)
+effort_head=$(git -C "$worktree" rev-parse HEAD)
 (cd "$worktree" && refuse project integrate trunk)
+test "$(git -C "$worktree" rev-parse HEAD)" = "$effort_head"
 test -d "$temp/repo"
 git show-ref --verify --quiet refs/heads/trunk
 git tag feat/worker "$base"
