@@ -7,6 +7,7 @@ show_help() {
   echo "  init <template>       Initialize a flake template in the current directory"
   echo "  new <template> <dir>  Create a new project with the specified template"
   echo "  start <branch> [dir]  Create a worktree from origin's default branch"
+  echo "  eval [args...]        Run the pinned iets eval with its native arguments"
   echo "  check -- <command> [args...]  Keep a private log and report the check's exit status"
   echo "  check --flake <name>  Build a local flake check, reusing its Nix result"
   echo "  ship '<what the user asked for>'  Submit committed work to No Mistakes"
@@ -30,6 +31,10 @@ if [ $# -lt 1 ]; then
 fi
 
 case "$1" in
+  eval)
+    shift
+    exec "$PLAYBOOK_IETS" eval "$@"
+    ;;
   init)
     if [ $# -lt 2 ]; then
       echo "Error: Template name required"

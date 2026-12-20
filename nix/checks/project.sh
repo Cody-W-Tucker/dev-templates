@@ -26,6 +26,11 @@ mkdir -p "$PROJECT_TEST_REMOTE_WORKFLOWS"
 printf 'name: Test\non: [push]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps: [{uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262}]\n' >"$PROJECT_TEST_REMOTE_WORKFLOWS/test.yml"
 
 cli=$1
+test "$("$cli" eval --raw -E '"two words"')" = "two words"
+if "$cli" eval -E 'throw "evaluation failed"' 2>"$temp/eval.err"; then
+  exit 1
+fi
+grep -q 'evaluation failed' "$temp/eval.err"
 mkdir "$temp/bin"
 {
   printf '#!%s\n' "$BASH"

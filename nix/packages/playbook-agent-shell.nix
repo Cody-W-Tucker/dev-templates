@@ -4,6 +4,10 @@
   ...
 }:
 let
+  inventory = script {
+    name = "playbook-inventory";
+    files = [ ../../scripts/inventory.sh ];
+  };
   shell = script {
     name = "bash";
     env = {
@@ -24,6 +28,7 @@ let
           gnused
           gnutar
           gzip
+          inventory
           jq
           nodejs
           (python3.withPackages (ps: [ ps.pyyaml ]))
