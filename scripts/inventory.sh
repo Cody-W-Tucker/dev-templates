@@ -6,7 +6,9 @@ for tool in git nix project rg fd jq yq python3 node npm strings xxd; do
 done
 printf 'Tools: %s\n' "${tools[*]}"
 if type -P python3 >/dev/null; then
-  if python3 -P -c 'import yaml' 2>/dev/null || python3 -c 'import yaml' 2>/dev/null; then
+  status=0
+  python3 -P -c 'import yaml' 2>/dev/null || status=$?
+  if [ "$status" -eq 0 ] || { [ "$status" -eq 2 ] && python3 -c 'import yaml' 2>/dev/null; }; then
     echo 'Python yaml: available'
   else
     echo 'Python yaml: unavailable'
