@@ -5,7 +5,8 @@ project_error() {
 
 project_usage() {
   case "$1" in
-    start) echo "Usage: project start <branch> [directory]" ;;
+    start) echo "Usage: project start <branch> [--from <base-branch>] [directory]" ;;
+    integrate) echo "Usage: project integrate <worker-branch>" ;;
     check) echo "Usage: project check -- <command> [args...] | project check --flake <name>" ;;
     ship) echo "Usage: project ship [--] '<what the user asked for>' | project ship --intent-file <path> | project ship (reattach to the branch's run)" ;;
     status) echo "Usage: project status [PR number]" ;;
@@ -26,12 +27,41 @@ project_primary() {
 }
 
 project_start() {
-  [ "$#" -ge 1 ] && [ "$#" -le 2 ] || project_error "$(project_usage start)"
-  local branch=$1 primary remote_head base target
+  local from="" positional=()
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      --from)
+        shift
+        [ "$#" -gt 0 ] || project_error "$(project_usage start)"
+        [ -z "$from" ] || project_error "$(project_usage start)"
+        from=$1
+        ;;
+      -*)
+        project_error "$(project_usage start)"
+        ;;
+      *)
+        positional+=("$1")
+        ;;
+    esac
+    shift
+  done
+  [ "${#positional[@]}" -ge 1 ] && [ "${#positional[@]}" -le 2 ] || project_error "$(project_usage start)"
+  local branch=${positional[0]} primary remote_head base target
   if [[ "$branch" == -* ]] || ! git check-ref-format "refs/heads/$branch"; then
     project_error "Use a valid branch name."
   fi
   primary=$(project_primary)
+  target=${positional[1]:-"${primary}.worktrees/$branch"}
+  if [ -n "$from" ]; then
+    if [[ "$from" == -* ]] || ! git check-ref-format "refs/heads/$from"; then
+      project_error "Use a valid base branch name."
+    fi
+    [ "$from" != "$branch" ] || project_error "Use a worker branch name distinct from $from."
+    git show-ref --verify --quiet "refs/heads/$from" ||
+      project_error "Local branch $from does not exist."
+    git worktree add --no-track -b "$branch" -- "$target" "refs/heads/$from"
+    return
+  fi
   remote_head=$(git ls-remote --symref origin HEAD)
   if [[ "$remote_head" =~ ^ref:\ (refs/heads/[^[:space:]]+)[[:space:]]+HEAD$'\n' ]]; then
     base=${BASH_REMATCH[1]}
@@ -39,9 +69,38 @@ project_start() {
     project_error "origin has no default branch. Push the initial project before starting work."
   fi
   [ "$base" != "refs/heads/$branch" ] || project_error "Use a feature branch, not origin's default branch."
-  target=${2:-"${primary}.worktrees/$branch"}
   git fetch origin "$base:refs/remotes/origin/${base#refs/heads/}"
   git worktree add --no-track -b "$branch" -- "$target" "refs/remotes/origin/${base#refs/heads/}"
+}
+
+project_integrate() {
+  [ "$#" -eq 1 ] || project_error "$(project_usage integrate)"
+  local worker=$1 root primary current worker_worktree changes
+  if [[ "$worker" == -* ]] || ! git check-ref-format "refs/heads/$worker"; then
+    project_error "Use a valid worker branch name."
+  fi
+  root=$(git rev-parse --show-toplevel)
+  primary=$(project_primary)
+  [ "$root" != "$primary" ] || project_error "Run project integrate from the effort branch worktree, not the primary checkout."
+  current=$(git symbolic-ref --short --quiet HEAD) || project_error "Run project integrate on a named effort branch."
+  [ "$worker" != "$current" ] || project_error "Cannot integrate $worker into itself."
+  git show-ref --verify --quiet "refs/heads/$worker" ||
+    project_error "Local branch $worker does not exist."
+  changes=$(git status --porcelain)
+  [ -z "$changes" ] || project_error "Commit or clean changes in $current before integrating $worker."
+  worker_worktree=$(git -C "$primary" worktree list --porcelain |
+    awk -v ref="branch refs/heads/$worker" '/^worktree /{path=substr($0, 10)} $0 == ref {print path}')
+  if [ -n "$worker_worktree" ]; then
+    changes=$(git -C "$worker_worktree" status --porcelain)
+    [ -z "$changes" ] || project_error "Commit or clean changes in $worker_worktree before integrating $worker."
+  fi
+  if ! git merge --no-edit "$worker"; then
+    project_error "Merge conflicts while integrating $worker into $current. Resolve them here and finish the merge; $worker and its worktree were kept."
+  fi
+  if [ -n "$worker_worktree" ]; then
+    git -C "$primary" worktree remove "$worker_worktree"
+  fi
+  git -C "$primary" branch -d "$worker"
 }
 
 project_protect_team_requested() {
