@@ -1,6 +1,10 @@
 ($settings // {}) as $s |
+($classic.restrictions // null) as $restrictions |
 (if $classic.enforce_admins.enabled == true and
-    ([$classic.required_pull_request_reviews.bypass_pull_request_allowances // {} | .[] | .[]?] | length == 0)
+    ([$classic.required_pull_request_reviews.bypass_pull_request_allowances // {} | .[] | .[]?] | length == 0) and
+    ($restrictions == null or
+     (($restrictions | type) == "object" and
+      all($restrictions | .users // [], .teams // [], .apps // []; (type == "array") and length == 0)))
  then $classic else null end) as $c |
 ($rules // []) as $r |
 ($managed // null) as $m |
