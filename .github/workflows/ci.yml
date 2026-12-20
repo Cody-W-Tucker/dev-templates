@@ -1,4 +1,4 @@
-name: Run checks and Determinate CI
+name: Run checks
 
 on:
   pull_request:
@@ -14,6 +14,9 @@ on:
     tags:
       - v?[0-9]+.[0-9]+.[0-9]+*
 
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -21,30 +24,69 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
-      id-token: write
       contents: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: DeterminateSystems/flake-checker-action@main
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: DeterminateSystems/flake-checker-action@8b835765e5dc9bd4ad43dd9493eb594f313f4b7d
         with:
           fail-mode: true
-      - uses: DeterminateSystems/determinate-nix-action@main
-      - uses: DeterminateSystems/flakehub-cache-action@main
+      - uses: DeterminateSystems/determinate-nix-action@cd3e3d6d91e9e7ba9b416a3ad5e5ea1fbc2c072f
+      - uses: DeterminateSystems/flakehub-cache-action@8b985f8a10a3b496a5d0373e30c8d3eeecb7f412
+        with:
+          use-gha-cache: enabled
       - name: Check formatting
         run: nix develop --command check-formatting
       - name: Flake check
         run: nix develop --command check
 
-  determinate-ci:
-    uses: DeterminateSystems/ci/.github/workflows/workflow.yml@main
+  build:
+    name: Build (${{ matrix.system }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include: >-
+          ${{ fromJSON(github.event_name == 'pull_request'
+          && '[{"system":"aarch64-linux","runner":"ubuntu-24.04-arm"}]'
+          || '[{"system":"x86_64-linux","runner":"ubuntu-latest"},{"system":"aarch64-linux","runner":"ubuntu-24.04-arm"}]') }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: DeterminateSystems/determinate-nix-action@cd3e3d6d91e9e7ba9b416a3ad5e5ea1fbc2c072f
+      - uses: DeterminateSystems/flakehub-cache-action@8b985f8a10a3b496a5d0373e30c8d3eeecb7f412
+        with:
+          use-gha-cache: enabled
+      - name: Flake check
+        run: nix flake check --no-write-lock-file --print-build-logs
+      - name: Build templates
+        if: github.event_name != 'pull_request'
+        run: nix develop . --command build
+
+  publish:
+    name: Publish to FlakeHub
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/'))
+    needs: [check, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       id-token: write
       contents: read
-    with:
-      visibility: public
-      runner-map: |
-        {
-          "x86_64-linux": "ubuntu-latest",
-          "aarch64-linux": "ubuntu-24.04-arm"
-        }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: DeterminateSystems/determinate-nix-action@cd3e3d6d91e9e7ba9b416a3ad5e5ea1fbc2c072f
+      - uses: DeterminateSystems/flakehub-cache-action@8b985f8a10a3b496a5d0373e30c8d3eeecb7f412
+      - uses: DeterminateSystems/flakehub-push@377e1b7e37762a6593d452bbe39e9b9b144e950e
+        with:
+          rolling: ${{ github.ref == 'refs/heads/main' }}
+          visibility: public
+          include-output-paths: true

@@ -10,7 +10,20 @@ export PROJECT_TEST_RUN="$temp/run.log" PROJECT_TEST_SYNC="$temp/sync.log"
 export PROJECT_TEST_RULE="$temp/rule.json"
 export PROJECT_TEST_SETTINGS="$temp/settings.json"
 export PROJECT_TEST_NIX="$temp/nix.log"
-printf '{"allow_squash_merge":true,"delete_branch_on_merge":false}\n' >"$PROJECT_TEST_SETTINGS"
+export PROJECT_TEST_TEMP="$temp"
+export PROJECT_TEST_ACTIONS="$temp/actions.json"
+export PROJECT_TEST_WORKFLOW_PERMS="$temp/workflow-perms.json"
+export PROJECT_TEST_CLASSIC="$temp/classic.json"
+export PROJECT_TEST_EFFECTIVE_RULES="$temp/effective-rules.json"
+export PROJECT_TEST_RULESETS="$temp/rulesets.json"
+export PROJECT_TEST_PULLS="$temp/pulls.json"
+export PROJECT_TEST_CHECKS="$temp/checks.json"
+export PROJECT_TEST_REMOTE_WORKFLOWS="$temp/remote-workflows"
+printf '{"default_branch":"trunk","allow_squash_merge":true,"delete_branch_on_merge":false,"allow_merge_commit":false,"allow_rebase_merge":false}\n' >"$PROJECT_TEST_SETTINGS"
+printf '{"enabled":true,"allowed_actions":"all","sha_pinning_required":false}\n' >"$PROJECT_TEST_ACTIONS"
+printf '{"default_workflow_permissions":"read","can_approve_pull_request_reviews":false}\n' >"$PROJECT_TEST_WORKFLOW_PERMS"
+mkdir -p "$PROJECT_TEST_REMOTE_WORKFLOWS"
+printf 'name: Test\non: [push]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps: [{uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262}]\n' >"$PROJECT_TEST_REMOTE_WORKFLOWS/test.yml"
 
 cli=$1
 mkdir "$temp/bin"
@@ -38,6 +51,8 @@ refuse() {
     exit 1
   fi
 }
+gh() { return 1; }
+export -f gh
 
 git init -q --bare -b trunk "$temp/origin.git"
 git clone -q "$temp/origin.git" "$temp/repo"
@@ -68,7 +83,7 @@ git add doc.txt
 git commit -qm "no-mistakes(document): pushed by the pipeline"
 PROJECT_TEST_HEAD=$(git rev-parse HEAD)
 git reset -q --hard HEAD~1
-for command in start check ship status finish pr-workflow update-workflow docs-workflow protect; do
+for command in start check ship status finish pr-workflow audit-workflow update-workflow docs-workflow protect; do
   for flag in --help -h; do
     project "$command" "$flag" | grep -q "^Usage: project $command"
   done
@@ -85,6 +100,20 @@ test "$status" = 42
 grep -qx 'error: broken' "$temp/excerpt"
 log=$(jq -er 'select(.status == 42) | .log' <<<"$report")
 grep -qx 10000 "$log"
+refuse project pr-workflow main
+project pr-workflow "$PROJECT_TEST_HEAD" |
+  grep -qx "    uses: Cody-W-Tucker/dev-templates/.github/workflows/pr-gate.yml@$PROJECT_TEST_HEAD"
+project pr-workflow "$PROJECT_TEST_HEAD" |
+  grep -qx "    uses: Cody-W-Tucker/dev-templates/.github/workflows/verify.yml@$PROJECT_TEST_HEAD"
+refuse project audit-workflow main
+project audit-workflow "$PROJECT_TEST_HEAD" >"$temp/audit.yml"
+grep -qx "    uses: Cody-W-Tucker/dev-templates/.github/workflows/protection.yml@$PROJECT_TEST_HEAD" "$temp/audit.yml"
+grep -qx "      revision: $PROJECT_TEST_HEAD" "$temp/audit.yml"
+grep -qx "      team: false" "$temp/audit.yml"
+project audit-workflow "$PROJECT_TEST_HEAD" --team >"$temp/audit-team.yml"
+grep -qx "      team: true" "$temp/audit-team.yml"
+refuse project audit-workflow "$PROJECT_TEST_HEAD" --team extra
+refuse project audit-workflow "$PROJECT_TEST_HEAD" --other
 refuse project update-workflow main
 project update-workflow "$PROJECT_TEST_HEAD" |
   grep -qx "    uses: Cody-W-Tucker/dev-templates/.github/workflows/update-inputs.yml@$PROJECT_TEST_HEAD"
@@ -92,7 +121,7 @@ refuse project docs-workflow main
 project docs-workflow "$PROJECT_TEST_HEAD" |
   grep -qx "    uses: Cody-W-Tucker/dev-templates/.github/workflows/docs.yml@$PROJECT_TEST_HEAD"
 project docs-workflow "$PROJECT_TEST_HEAD" |
-  grep -qxF "      publish: \${{ github.event_name != 'pull_request' }}"
+  grep -qxF "      publish: \${{ github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}"
 refuse project ship -x
 refuse project ship --intent "Ship the thing"
 test ! -e "$PROJECT_TEST_RUN"
@@ -153,8 +182,13 @@ test ! -e "$PROJECT_TEST_RUN"
 git reset -q --hard "$feature"
 
 gh() {
-  local payload
+  local payload last entries f now page_num per_page
   printf '%s\n' "$*" >>"$PROJECT_TEST_LOG"
+  last=${!#}
+  page_num=1
+  per_page=100
+  case "$last" in *'&page='*) page_num=${last##*&page=} ;; esac
+  case "$last" in *'&per_page='*) per_page=${last##*&per_page=}; per_page=${per_page%%&*} ;; esac
   case "$*" in
     *'--method PUT repos/owner/demo/pulls/9/merge'*)
       [[ "$*" == *"merge_method=squash -f sha=$PROJECT_TEST_HEAD" ]] || return 1
@@ -163,6 +197,25 @@ gh() {
       printf '{"merged":true}\n'
       ;;
     *'repos/owner/demo/pulls?state=open&head=owner:feat/test'*) printf '9\n' ;;
+    *'repos/owner/demo/pulls?state=all&'*"base=trunk"*)
+      if [ -f "$PROJECT_TEST_PULLS" ]; then
+        jq -c --argjson p "$page_num" --argjson n "$per_page" '.[($p - 1) * $n : $p * $n]' "$PROJECT_TEST_PULLS"
+      else
+        jq -n --arg sha "$PROJECT_TEST_HEAD" '[{number: 9, base: {ref: "trunk"}, head: {sha: $sha}}]'
+      fi
+      ;;
+    *'repos/owner/demo/commits/'*'/check-runs?'*)
+      local sha=${last#repos/owner/demo/commits/}
+      sha=${sha%%/*}
+      if [ -f "$PROJECT_TEST_TEMP/checks-$sha.json" ]; then
+        jq -c --argjson p "$page_num" --argjson n "$per_page" '{check_runs: ((.check_runs // [])[($p - 1) * $n : $p * $n])}' "$PROJECT_TEST_TEMP/checks-$sha.json"
+      elif [ -f "$PROJECT_TEST_CHECKS" ]; then
+        jq -c --argjson p "$page_num" --argjson n "$per_page" '{check_runs: ((.check_runs // [])[($p - 1) * $n : $p * $n])}' "$PROJECT_TEST_CHECKS"
+      else
+        now=$(date -u '+%Y-%m-%dT%H:%M:%SZ')
+        printf '{"check_runs":[{"name":"Playbook PR gate / No Mistakes","status":"completed","conclusion":"success","app":{"id":15368},"completed_at":"%s"},{"name":"Playbook CI / Verify","status":"completed","conclusion":"success","app":{"id":15368},"completed_at":"%s"}]}\n' "$now" "$now"
+      fi
+      ;;
     *'repos/owner/demo/pulls/9')
       jq -n --arg sha "$PROJECT_TEST_HEAD" '{
         state: "open", draft: false, base: {ref: "trunk", repo: {default_branch: "trunk"}},
@@ -172,24 +225,130 @@ gh() {
     *'--method POST repos/owner/demo/rulesets --input -')
       test ! -e "$PROJECT_TEST_RULE" || return 1
       payload=$(cat)
-      jq -e '.bypass_actors == [] and .conditions.ref_name.include == ["~DEFAULT_BRANCH"]
+      jq -e '.bypass_actors == [] and .target == "branch" and .enforcement == "active"
+        and (.conditions.ref_name.include | contains(["~DEFAULT_BRANCH"]))
+        and .conditions.ref_name.exclude == []
+        and any(.rules[]; .type == "deletion")
+        and any(.rules[]; .type == "non_fast_forward")
+        and any(.rules[]; .type == "pull_request" and .parameters.allowed_merge_methods == ["squash"]
+          and .parameters.required_review_thread_resolution == true)
+        and any(.rules[]; .type == "required_status_checks"
+          and .parameters.strict_required_status_checks_policy == true
+          and .parameters.required_status_checks == [
+            {context: "Playbook PR gate / No Mistakes", integration_id: 15368},
+            {context: "Playbook CI / Verify", integration_id: 15368}
+          ])' <<<"$payload" >/dev/null || return 1
+      printf '%s\n' "$payload" >"$PROJECT_TEST_RULE"
+      ;;
+    *'--method PUT repos/owner/demo/rulesets/1 --input -')
+      payload=$(cat)
+      jq -e '.bypass_actors == [] and .target == "branch" and .enforcement == "active"
         and any(.rules[]; .type == "pull_request" and .parameters.allowed_merge_methods == ["squash"])
-        and any(.rules[]; .type == "required_status_checks" and
-          .parameters.required_status_checks == [{context: "Playbook PR gate / No Mistakes", integration_id: 15368}])' \
-        <<<"$payload" >/dev/null || return 1
+        and any(.rules[]; .type == "required_status_checks"
+          and .parameters.strict_required_status_checks_policy == true)' <<<"$payload" >/dev/null || return 1
       printf '%s\n' "$payload" >"$PROJECT_TEST_RULE"
       ;;
     *'--method PATCH repos/owner/demo -F delete_branch_on_merge=true')
-      printf '{"allow_squash_merge":true,"delete_branch_on_merge":true}\n' >"$PROJECT_TEST_SETTINGS"
+      jq '.delete_branch_on_merge = true' "$PROJECT_TEST_SETTINGS" >"$PROJECT_TEST_TEMP/settings.tmp"
+      mv "$PROJECT_TEST_TEMP/settings.tmp" "$PROJECT_TEST_SETTINGS"
       ;;
-    *'repos/owner/demo/rulesets?includes_parents=false')
-      if [ -f "$PROJECT_TEST_RULE" ]; then
-        printf '[[{"id":1,"name":"Playbook PR protection"}]]\n'
+    *'--method PUT repos/owner/demo/actions/permissions/workflow'*)
+      [[ "$*" == *"default_workflow_permissions=read"* && "$*" == *"can_approve_pull_request_reviews=false"* ]] || return 1
+      printf '{"default_workflow_permissions":"read","can_approve_pull_request_reviews":false}\n' >"$PROJECT_TEST_WORKFLOW_PERMS"
+      ;;
+    *'--method PUT repos/owner/demo/actions/permissions --input -')
+      payload=$(cat)
+      jq -e --slurpfile cur "$PROJECT_TEST_ACTIONS" '
+        .enabled == true and
+        (if ($cur[0] | has("allowed_actions")) then
+           (($cur[0].allowed_actions) as $a | ((.allowed_actions // $a) == $a))
+         else true end) and
+        (if ($cur[0].sha_pinning_required == true) then .sha_pinning_required != false else true end)
+      ' <<<"$payload" >/dev/null || return 1
+      jq --argjson payload "$payload" '. * $payload' "$PROJECT_TEST_ACTIONS" >"$PROJECT_TEST_TEMP/actions.tmp"
+      mv "$PROJECT_TEST_TEMP/actions.tmp" "$PROJECT_TEST_ACTIONS"
+      ;;
+    *'repos/owner/demo/actions/permissions/workflow'*)
+      if [ -n "${PROJECT_TEST_WORKFLOW_PERMS_ERROR-}" ]; then
+        printf 'HTTP/2.0 %s Error\r\n\r\n{"message":"error"}\n' "$PROJECT_TEST_WORKFLOW_PERMS_ERROR"
+        return 1
+      fi
+      cat "$PROJECT_TEST_WORKFLOW_PERMS"
+      ;;
+    *'repos/owner/demo/actions/permissions'*)
+      if [ -n "${PROJECT_TEST_ACTIONS_ERROR-}" ]; then
+        printf 'HTTP/2.0 %s Error\r\n\r\n{"message":"error"}\n' "$PROJECT_TEST_ACTIONS_ERROR"
+        return 1
+      fi
+      cat "$PROJECT_TEST_ACTIONS"
+      ;;
+    *'repos/owner/demo/rulesets?includes_parents=true'*)
+      if [ -n "${PROJECT_TEST_RULESETS_ERROR-}" ]; then
+        printf 'HTTP/2.0 %s Error\r\n\r\n{"message":"error"}\n' "$PROJECT_TEST_RULESETS_ERROR"
+        return 1
+      fi
+      if [ -f "$PROJECT_TEST_RULESETS" ]; then
+        cat "$PROJECT_TEST_RULESETS"
+      elif [ -f "$PROJECT_TEST_RULE" ]; then
+        printf '[[{"id":1,"name":"Playbook PR protection","source_type":"Repository"}]]\n'
       else
         printf '[[]]\n'
       fi
       ;;
-    *'repos/owner/demo/rulesets/1') cat "$PROJECT_TEST_RULE" ;;
+    *'repos/owner/demo/rulesets/7'*)
+      printf '{"id":7,"name":"Org protection","source_type":"Organization","target":"branch","enforcement":"%s","bypass_actors":[]}\n' "${PROJECT_TEST_RULESET7_ENFORCEMENT:-active}"
+      ;;
+    *'repos/owner/demo/rulesets/1'*)
+      if [ -n "${PROJECT_TEST_RULE_ERROR-}" ]; then
+        printf 'HTTP/2.0 %s Error\r\n\r\n{"message":"error"}\n' "$PROJECT_TEST_RULE_ERROR"
+        return 1
+      fi
+      cat "$PROJECT_TEST_RULE"
+      ;;
+    *'repos/owner/demo/rules/branches/trunk'*)
+      if [ -n "${PROJECT_TEST_RULES_ERROR-}" ]; then
+        printf 'HTTP/2.0 %s Error\r\n\r\n{"message":"error"}\n' "$PROJECT_TEST_RULES_ERROR"
+        return 1
+      fi
+      if [ -f "$PROJECT_TEST_EFFECTIVE_RULES" ]; then
+        cat "$PROJECT_TEST_EFFECTIVE_RULES"
+      elif [ -f "$PROJECT_TEST_RULE" ] && jq -e '.enforcement == "active"' "$PROJECT_TEST_RULE" >/dev/null; then
+        jq -c '[ [(.rules // [])[] | . + {ruleset_id: 1, ruleset_source_type: "Repository", ruleset_source: "owner/demo"}] ]' "$PROJECT_TEST_RULE"
+      else
+        printf '[[]]\n'
+      fi
+      ;;
+    *'repos/owner/demo/branches/trunk/protection'*)
+      if [ -n "${PROJECT_TEST_CLASSIC_ERROR-}" ]; then
+        printf 'HTTP/2.0 %s Error\r\n\r\n{"message":"error"}\n' "$PROJECT_TEST_CLASSIC_ERROR"
+        return 1
+      fi
+      if [ -f "$PROJECT_TEST_CLASSIC" ]; then
+        cat "$PROJECT_TEST_CLASSIC"
+      else
+        printf 'HTTP/2.0 404 Not Found\r\n\r\n{"message":"Branch not protected"}\n'
+        return 1
+      fi
+      ;;
+    *'repos/owner/demo/contents/.github/workflows'*)
+      if [ "$last" = 'repos/owner/demo/contents/.github/workflows' ]; then
+        if [ ! -d "$PROJECT_TEST_REMOTE_WORKFLOWS" ]; then
+          printf 'HTTP/2.0 404 Not Found\r\n\r\n{"message":"Not Found"}\n'
+          return 1
+        fi
+        entries='[]'
+        for f in "$PROJECT_TEST_REMOTE_WORKFLOWS"/*.yml "$PROJECT_TEST_REMOTE_WORKFLOWS"/*.yaml; do
+          [ -f "$f" ] || continue
+          entries=$(jq -c --arg name "$(basename "$f")" --arg path ".github/workflows/$(basename "$f")" \
+            '. + [{name: $name, path: $path, type: "file"}]' <<<"$entries")
+        done
+        printf '%s\n' "$entries"
+      else
+        f="$PROJECT_TEST_REMOTE_WORKFLOWS/${last##*/}"
+        [ -f "$f" ] || return 1
+        jq -n --arg content "$(base64 <"$f" | tr -d '\n')" '{encoding: "base64", content: $content}'
+      fi
+      ;;
     *'repos/owner/demo') cat "$PROJECT_TEST_SETTINGS" ;;
     *) return 99 ;;
   esac
@@ -210,15 +369,311 @@ nix() {
 export -f nix
 export PROJECT_TEST_AFTER_MERGE=passes
 
+project protect | jq -e '.enforcement == "active"
+  and .bypass_actors == []
+  and any(.rules[]; .type == "pull_request" and .parameters.allowed_merge_methods == ["squash"]
+    and .parameters.required_review_thread_resolution == true
+    and .parameters.required_approving_review_count == 0)
+  and any(.rules[]; .type == "required_status_checks"
+    and .parameters.strict_required_status_checks_policy == true
+    and .parameters.required_status_checks == [
+      {context: "Playbook PR gate / No Mistakes", integration_id: 15368},
+      {context: "Playbook CI / Verify", integration_id: 15368}
+    ])' >/dev/null
+project protect --team | jq -e '.rules[] | select(.type == "pull_request").parameters
+  | .required_approving_review_count == 1
+    and .dismiss_stale_reviews_on_push == true
+    and .require_last_push_approval == true' >/dev/null
+: >"$PROJECT_TEST_LOG"
 project protect | jq -e '.enforcement == "active"' >/dev/null
-test ! -e "$PROJECT_TEST_LOG"
-refuse project protect --status
+test ! -s "$PROJECT_TEST_LOG"
+refuse project protect --repo owner/demo
+refuse project protect --apply --repo owner/demo
+refuse project protect --status --repo bad
+refuse project protect --bogus
+
+refuse project protect --status >"$temp/status.out" 2>"$temp/status.err"
+grep -q 'Actions: enabled=true allowed_actions=all sha_pinning_required=false' "$temp/status.out"
+grep -q 'workflows_sha_pinned=true workflow_files=1' "$temp/status.out"
+refuse grep -q -- '--method' "$PROJECT_TEST_LOG"
+
+printf '{"check_runs":[{"name":"Playbook PR gate / No Mistakes","status":"completed","conclusion":"success","app":{"id":15368},"completed_at":"%s"},{"name":"Playbook CI / Verify","status":"completed","conclusion":"failure","app":{"id":15368},"completed_at":"%s"}]}\n' \
+  "$(date -u '+%Y-%m-%dT%H:%M:%SZ')" "$(date -u '+%Y-%m-%dT%H:%M:%SZ')" >"$PROJECT_TEST_CHECKS"
+refuse project protect --apply >"$temp/apply.out" 2>"$temp/apply.err"
+grep -q 'within 7 days' "$temp/apply.err"
+test ! -e "$PROJECT_TEST_RULE"
+refuse grep -q -- '--method' "$PROJECT_TEST_LOG"
+rm "$PROJECT_TEST_CHECKS"
+
+stale=$(date -u -d '8 days ago' '+%Y-%m-%dT%H:%M:%SZ')
+printf '{"check_runs":[{"name":"Playbook PR gate / No Mistakes","status":"completed","conclusion":"success","app":{"id":15368},"completed_at":"%s"},{"name":"Playbook CI / Verify","status":"completed","conclusion":"success","app":{"id":15368},"completed_at":"%s"}]}\n' \
+  "$stale" "$stale" >"$PROJECT_TEST_CHECKS"
+refuse project protect --apply 2>"$temp/apply.err"
+grep -q 'within 7 days' "$temp/apply.err"
+test ! -e "$PROJECT_TEST_RULE"
+rm "$PROJECT_TEST_CHECKS"
+
+now=$(date -u '+%Y-%m-%dT%H:%M:%SZ')
+printf '{"check_runs":[{"name":"Playbook PR gate / No Mistakes","status":"completed","conclusion":"success","app":{"id":999},"completed_at":"%s"},{"name":"Playbook CI / Verify","status":"completed","conclusion":"success","app":{"id":15368},"completed_at":"%s"}]}\n' \
+  "$now" "$now" >"$PROJECT_TEST_CHECKS"
+refuse project protect --apply 2>"$temp/apply.err"
+grep -q 'within 7 days' "$temp/apply.err"
+rm "$PROJECT_TEST_CHECKS"
+jq -n --arg sha "$PROJECT_TEST_HEAD" '[{number: 9, base: {ref: "other"}, head: {sha: $sha}}]' >"$PROJECT_TEST_PULLS"
+refuse project protect --apply 2>"$temp/apply.err"
+grep -q 'within 7 days' "$temp/apply.err"
+rm "$PROJECT_TEST_PULLS"
+
+jq -cn --arg now "$now" '{check_runs: ([range(100) | {name: "filler", status: "completed", conclusion: "success", app: {id: 15368}, completed_at: $now}] + [{name: "Playbook PR gate / No Mistakes", status: "completed", conclusion: "success", app: {id: 15368}, completed_at: $now}, {name: "Playbook CI / Verify", status: "completed", conclusion: "success", app: {id: 15368}, completed_at: $now}])}' >"$PROJECT_TEST_TEMP/checks-goodsha.json"
+printf '{"check_runs":[]}\n' >"$PROJECT_TEST_CHECKS"
+jq -cn '[range(100) | {number: ., base: {ref: "trunk"}, head: {sha: ("dummy" + tostring)}}] + [{number: 101, base: {ref: "trunk"}, head: {sha: "goodsha"}}]' >"$PROJECT_TEST_PULLS"
 project protect --apply
-project protect --status
+rm "$PROJECT_TEST_PULLS" "$PROJECT_TEST_CHECKS" "$PROJECT_TEST_TEMP/checks-goodsha.json"
+
 project protect --apply
-jq '.enforcement = "disabled"' "$PROJECT_TEST_RULE" >"$temp/drift.json"
-mv "$temp/drift.json" "$PROJECT_TEST_RULE"
-refuse project protect --apply
+project protect --status >"$temp/status.out"
+grep -q 'Protection audit for owner/demo (branch trunk, solo):' "$temp/status.out"
+grep -q 'Effective:.*strict_checks=true.*approvals=0' "$temp/status.out"
+grep -q 'Actions: enabled=true allowed_actions=all sha_pinning_required=true sha_pinning_supported=true workflows_sha_pinned=true workflow_files=1' "$temp/status.out"
+grep -q 'Workflow permissions: default_workflow_permissions=read can_approve_pull_request_reviews=false' "$temp/status.out"
+grep -q 'delete_branch_on_merge=true' "$temp/status.out"
+jq -e '.rules[] | select(.type == "pull_request").parameters
+  | .required_approving_review_count == 0
+    and .dismiss_stale_reviews_on_push == false
+    and .require_last_push_approval == false' "$PROJECT_TEST_RULE" >/dev/null
+jq -e '.rules[] | select(.type == "required_status_checks").parameters
+  | .strict_required_status_checks_policy == true and (.required_status_checks | length) == 2' "$PROJECT_TEST_RULE" >/dev/null
+: >"$PROJECT_TEST_LOG"
+project protect --apply
+refuse grep -qE -- '--method (POST|PUT|PATCH)' "$PROJECT_TEST_LOG"
+project protect --apply --team
+project protect --status --team >"$temp/status.out"
+grep -q 'Protection audit for owner/demo (branch trunk, team):' "$temp/status.out"
+grep -q 'approvals=1 dismiss_stale=true last_push_approval=true' "$temp/status.out"
+project protect --status >"$temp/status.out"
+grep -q 'Protection audit for owner/demo (branch trunk, team):' "$temp/status.out"
+: >"$PROJECT_TEST_LOG"
+project protect --apply
+refuse grep -qE -- '--method (POST|PUT|PATCH)' "$PROJECT_TEST_LOG"
+
+jq '
+  .rules |= map(select(.type != "deletion"))
+  | .rules |= map(if .type == "pull_request" then
+      .parameters.required_approving_review_count = 2
+      | .parameters.require_code_owner_review = true
+    else . end)
+  | .rules |= map(if .type == "required_status_checks" then
+      .parameters.required_status_checks |= map(select(.context == "Playbook PR gate / No Mistakes"))
+      | .parameters.required_status_checks += [{context: "Other / Check", integration_id: 42}]
+    else . end)
+  | .rules += [{type: "required_linear_history"}]
+' "$PROJECT_TEST_RULE" >"$temp/rule.tmp"
+mv "$temp/rule.tmp" "$PROJECT_TEST_RULE"
+refuse project protect --status 2>"$temp/status.err"
+jq '.conditions.ref_name.include = ["~DEFAULT_BRANCH", "refs/heads/release"]' "$PROJECT_TEST_RULE" >"$temp/rule.tmp"
+mv "$temp/rule.tmp" "$PROJECT_TEST_RULE"
+refuse project protect --apply 2>"$temp/apply.err"
+grep -q 'Review the existing ruleset scope' "$temp/apply.err"
+jq '.conditions.ref_name = {include: ["~DEFAULT_BRANCH"], exclude: []}' "$PROJECT_TEST_RULE" >"$temp/rule.tmp"
+mv "$temp/rule.tmp" "$PROJECT_TEST_RULE"
+project protect --apply
+jq -e '.rules | any(.type == "deletion")' "$PROJECT_TEST_RULE" >/dev/null
+jq -e '.rules | any(.type == "required_linear_history")' "$PROJECT_TEST_RULE" >/dev/null
+jq -e '.rules[] | select(.type == "pull_request").parameters
+  | .required_approving_review_count == 2 and .require_code_owner_review == true' "$PROJECT_TEST_RULE" >/dev/null
+jq -e '.rules[] | select(.type == "required_status_checks").parameters.required_status_checks
+  | contains([
+      {context: "Playbook PR gate / No Mistakes", integration_id: 15368},
+      {context: "Playbook CI / Verify", integration_id: 15368},
+      {context: "Other / Check", integration_id: 42}
+    ])' "$PROJECT_TEST_RULE" >/dev/null
+project protect --status >/dev/null
+jq '.rules |= map(if .type == "required_status_checks" then .parameters.required_status_checks |= map(if .context == "Playbook CI / Verify" then .integration_id = 999 else . end) else . end)' "$PROJECT_TEST_RULE" >"$temp/rule.tmp"
+mv "$temp/rule.tmp" "$PROJECT_TEST_RULE"
+project protect --apply
+jq -e '.rules[] | select(.type == "required_status_checks").parameters.required_status_checks
+  | map(select(.context == "Playbook CI / Verify")) == [{context: "Playbook CI / Verify", integration_id: 15368}]
+    and any(.[]; .context == "Other / Check" and .integration_id == 42)
+    and any(.[]; .context == "Playbook PR gate / No Mistakes" and .integration_id == 15368)' "$PROJECT_TEST_RULE" >/dev/null
+jq '.conditions.ref_name.include = ["~DEFAULT_BRANCH", "refs/heads/release"]' "$PROJECT_TEST_RULE" >"$temp/rule.tmp"
+mv "$temp/rule.tmp" "$PROJECT_TEST_RULE"
+refuse project protect --apply 2>"$temp/apply.err"
+grep -q 'Review the existing ruleset scope' "$temp/apply.err"
+jq '.conditions.ref_name = {include: ["~DEFAULT_BRANCH"], exclude: []}' "$PROJECT_TEST_RULE" >"$temp/rule.tmp"
+mv "$temp/rule.tmp" "$PROJECT_TEST_RULE"
+
+jq '.bypass_actors = [{actor_id: 5, actor_type: "User", bypass_mode: "always"}]' "$PROJECT_TEST_RULE" >"$temp/rule.tmp"
+mv "$temp/rule.tmp" "$PROJECT_TEST_RULE"
+refuse project protect --status 2>"$temp/status.err"
+grep -q 'no bypass actors' "$temp/status.err"
+project protect --apply
+jq -e '.bypass_actors == []' "$PROJECT_TEST_RULE" >/dev/null
+project protect --status >/dev/null
+
+mv "$PROJECT_TEST_RULE" "$temp/rule.saved"
+jq -n '{
+  enforce_admins: {enabled: true},
+  required_status_checks: {strict: true, contexts: [], checks: [
+    {context: "Playbook PR gate / No Mistakes", app_id: 15368},
+    {context: "Playbook CI / Verify", app_id: 15368}
+  ]},
+  required_pull_request_reviews: {
+    required_approving_review_count: 0, dismiss_stale_reviews: false,
+    require_code_owner_reviews: false, require_last_push_approval: false
+  },
+  restrictions: null,
+  required_conversation_resolution: {enabled: true},
+  allow_force_pushes: {enabled: false},
+  allow_deletions: {enabled: false}
+}' >"$PROJECT_TEST_CLASSIC"
+project protect --status >"$temp/status.out"
+grep -q 'Managed ruleset: absent' "$temp/status.out"
+jq '.enforce_admins.enabled = false' "$PROJECT_TEST_CLASSIC" >"$temp/classic.tmp"
+mv "$temp/classic.tmp" "$PROJECT_TEST_CLASSIC"
+refuse project protect --status 2>"$temp/status.err"
+jq '.enforce_admins.enabled = true | .restrictions = {users: [{login: "alice"}], teams: [], apps: []}' "$PROJECT_TEST_CLASSIC" >"$temp/classic.tmp"
+mv "$temp/classic.tmp" "$PROJECT_TEST_CLASSIC"
+refuse project protect --status 2>"$temp/status.err"
+jq '.restrictions = {users: [], teams: [{slug: "team"}], apps: []}' "$PROJECT_TEST_CLASSIC" >"$temp/classic.tmp"
+mv "$temp/classic.tmp" "$PROJECT_TEST_CLASSIC"
+refuse project protect --status 2>"$temp/status.err"
+jq '.restrictions = {users: [], teams: [], apps: [{slug: "app"}]}' "$PROJECT_TEST_CLASSIC" >"$temp/classic.tmp"
+mv "$temp/classic.tmp" "$PROJECT_TEST_CLASSIC"
+refuse project protect --status 2>"$temp/status.err"
+rm "$PROJECT_TEST_CLASSIC"
+mv "$temp/rule.saved" "$PROJECT_TEST_RULE"
+
+mv "$PROJECT_TEST_RULE" "$temp/rule.saved"
+printf '[[{"type":"deletion","ruleset_id":7,"ruleset_source_type":"Organization","ruleset_source":"org"},{"type":"non_fast_forward","ruleset_id":7,"ruleset_source_type":"Organization","ruleset_source":"org"},{"type":"pull_request","ruleset_id":7,"ruleset_source_type":"Organization","ruleset_source":"org","parameters":{"allowed_merge_methods":["squash"],"required_approving_review_count":0,"dismiss_stale_reviews_on_push":false,"require_code_owner_review":false,"require_last_push_approval":false,"required_review_thread_resolution":true}},{"type":"required_status_checks","ruleset_id":7,"ruleset_source_type":"Organization","ruleset_source":"org","parameters":{"strict_required_status_checks_policy":true,"required_status_checks":[{"context":"Playbook PR gate / No Mistakes","integration_id":15368},{"context":"Playbook CI / Verify","integration_id":15368}]}}]]\n' >"$PROJECT_TEST_EFFECTIVE_RULES"
+: >"$PROJECT_TEST_LOG"
+project protect --status >/dev/null
+grep -q 'repos/owner/demo/rulesets/7' "$PROJECT_TEST_LOG"
+rm "$PROJECT_TEST_EFFECTIVE_RULES"
+mv "$temp/rule.saved" "$PROJECT_TEST_RULE"
+
+mv "$PROJECT_TEST_RULE" "$temp/rule.saved"
+printf '[[{"type":"deletion","ruleset_id":7,"ruleset_source_type":"Organization","ruleset_source":"org"},{"type":"non_fast_forward","ruleset_id":7,"ruleset_source_type":"Organization","ruleset_source":"org"},{"type":"pull_request","ruleset_id":7,"ruleset_source_type":"Organization","ruleset_source":"org","parameters":{"allowed_merge_methods":["squash"],"required_approving_review_count":0,"dismiss_stale_reviews_on_push":false,"require_code_owner_review":false,"require_last_push_approval":false,"required_review_thread_resolution":true}},{"type":"required_status_checks","ruleset_id":7,"ruleset_source_type":"Organization","ruleset_source":"org","parameters":{"strict_required_status_checks_policy":true,"required_status_checks":[{"context":"Playbook PR gate / No Mistakes","integration_id":15368},{"context":"Playbook CI / Verify","integration_id":15368}]}}]]\n' >"$PROJECT_TEST_EFFECTIVE_RULES"
+export PROJECT_TEST_RULESET7_ENFORCEMENT=evaluate
+refuse project protect --status >"$temp/status.out" 2>"$temp/status.err"
+grep -q 'Protect the default branch from deletion' "$temp/status.err"
+unset PROJECT_TEST_RULESET7_ENFORCEMENT
+rm "$PROJECT_TEST_EFFECTIVE_RULES"
+mv "$temp/rule.saved" "$PROJECT_TEST_RULE"
+
+export PROJECT_TEST_ACTIONS_ERROR=403
+refuse project protect --status >"$temp/status.out" 2>"$temp/status.err"
+grep -q 'inaccessible or unsupported' "$temp/status.err"
+grep -q 'sha_pinning_required=inaccessible' "$temp/status.out"
+: >"$PROJECT_TEST_LOG"
+refuse project protect --apply 2>"$temp/apply.err"
+grep -q 'inaccessible or unsupported' "$temp/apply.err"
+refuse grep -q -- '--method' "$PROJECT_TEST_LOG"
+unset PROJECT_TEST_ACTIONS_ERROR
+export PROJECT_TEST_CLASSIC_ERROR=403
+refuse project protect --status 2>"$temp/status.err"
+grep -q 'Classic branch protection' "$temp/status.err"
+unset PROJECT_TEST_CLASSIC_ERROR
+
+printf '{"default_workflow_permissions":"write","can_approve_pull_request_reviews":true}\n' >"$PROJECT_TEST_WORKFLOW_PERMS"
+refuse project protect --status 2>"$temp/status.err"
+grep -q 'default GitHub Actions workflow permissions to read' "$temp/status.err"
+grep -q 'Disable GitHub Actions approval of pull request reviews' "$temp/status.err"
+project protect --apply
+grep -q '"default_workflow_permissions":"read"' "$PROJECT_TEST_WORKFLOW_PERMS"
+grep -q '"can_approve_pull_request_reviews":false' "$PROJECT_TEST_WORKFLOW_PERMS"
+
+printf 'name: Test\non: [push]\njobs:\n  test:\n    steps: [{uses: actions/checkout@v4}]\n' >"$PROJECT_TEST_REMOTE_WORKFLOWS/test.yml"
+refuse project protect --status >"$temp/status.out" 2>"$temp/status.err"
+grep -q 'Pin external workflow actions to full commit SHAs' "$temp/status.err"
+grep -q 'workflows_sha_pinned=false workflow_files=1' "$temp/status.out"
+: >"$PROJECT_TEST_LOG"
+refuse project protect --apply 2>"$temp/apply.err"
+grep -q 'Pin external workflow actions' "$temp/apply.err"
+refuse grep -q -- '--method' "$PROJECT_TEST_LOG"
+printf 'name: Test\non: [push]\njobs:\n  test:\n    steps: [{uses: docker://alpine:latest}]\n' >"$PROJECT_TEST_REMOTE_WORKFLOWS/test.yml"
+refuse project protect --status >"$temp/status.out" 2>"$temp/status.err"
+grep -q 'Pin external workflow actions to full commit SHAs' "$temp/status.err"
+grep -q 'workflows_sha_pinned=false workflow_files=1' "$temp/status.out"
+: >"$PROJECT_TEST_LOG"
+refuse project protect --apply 2>"$temp/apply.err"
+grep -q 'Pin external workflow actions' "$temp/apply.err"
+refuse grep -q -- '--method' "$PROJECT_TEST_LOG"
+printf 'name: Test\non: [push]\njobs:\n  test:\n    steps: [{uses: docker://alpine@sha256:%064d}]\n' 0 >"$PROJECT_TEST_REMOTE_WORKFLOWS/test.yml"
+project protect --status >"$temp/status.out"
+grep -q 'workflows_sha_pinned=true workflow_files=1' "$temp/status.out"
+printf 'name: Test\non: [push]\njobs:\n  test:\n    steps: [{uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262}]\n' >"$PROJECT_TEST_REMOTE_WORKFLOWS/test.yml"
+rm -rf "$PROJECT_TEST_REMOTE_WORKFLOWS"
+refuse project protect --status 2>"$temp/status.err"
+grep -q 'Install the PR workflows' "$temp/status.err"
+: >"$PROJECT_TEST_LOG"
+refuse project protect --apply 2>"$temp/apply.err"
+grep -q 'Install the PR workflows' "$temp/apply.err"
+refuse grep -q -- '--method' "$PROJECT_TEST_LOG"
+mkdir -p "$PROJECT_TEST_REMOTE_WORKFLOWS"
+printf 'name: Test\non: [push]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps: [{uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262}]\n' >"$PROJECT_TEST_REMOTE_WORKFLOWS/test.yml"
+
+printf '{"enabled":false,"allowed_actions":"local_only","sha_pinning_required":false}\n' >"$PROJECT_TEST_ACTIONS"
+refuse project protect --status >"$temp/status.out" 2>"$temp/status.err"
+grep -q 'Actions: enabled=false allowed_actions=local_only' "$temp/status.out"
+grep -q 'GitHub Actions is disabled' "$temp/status.err"
+: >"$PROJECT_TEST_LOG"
+refuse project protect --apply 2>"$temp/apply.err"
+grep -q 'GitHub Actions is disabled' "$temp/apply.err"
+refuse grep -q -- '--method' "$PROJECT_TEST_LOG"
+jq -e '.enabled == false' "$PROJECT_TEST_ACTIONS" >/dev/null
+printf '{"enabled":true,"allowed_actions":"local_only","sha_pinning_required":false}\n' >"$PROJECT_TEST_ACTIONS"
+refuse project protect --status 2>"$temp/status.err"
+grep -q 'pinned to full-length commit SHAs' "$temp/status.err"
+project protect --apply
+jq -e '.enabled == true and .allowed_actions == "local_only" and .sha_pinning_required == true' "$PROJECT_TEST_ACTIONS" >/dev/null
+project protect --status >/dev/null
+printf '{"enabled":true,"allowed_actions":"local_only"}\n' >"$PROJECT_TEST_ACTIONS"
+project protect --status >"$temp/status.out"
+grep -q 'sha_pinning_required=unsupported sha_pinning_supported=false' "$temp/status.out"
+project protect --apply
+jq -e '.enabled == true and .allowed_actions == "local_only" and (has("sha_pinning_required") | not)' "$PROJECT_TEST_ACTIONS" >/dev/null
+printf '{"enabled":true,"allowed_actions":"local_only","sha_pinning_required":false}\n' >"$PROJECT_TEST_ACTIONS"
+refuse project protect --status 2>/dev/null
+project protect --apply
+jq -e '.sha_pinning_required == true and .allowed_actions == "local_only"' "$PROJECT_TEST_ACTIONS" >/dev/null
+
+mkdir -p "$worktree/.github/workflows"
+printf 'jobs:\n  local:\n    steps: [{uses: actions/checkout@v4}]\n' >"$worktree/.github/workflows/local.yml"
+project protect --status --team >/dev/null
+: >"$PROJECT_TEST_LOG"
+(cd "$temp" && project protect --status --repo owner/demo --team) >"$temp/status.out"
+grep -q 'Protection audit for owner/demo (branch trunk, team):' "$temp/status.out"
+grep -q 'Actions: enabled=true allowed_actions=local_only sha_pinning_required=true sha_pinning_supported=true workflows_sha_pinned=true workflow_files=1' "$temp/status.out"
+refuse grep -qE -- '--method (POST|PUT|PATCH|DELETE)' "$PROJECT_TEST_LOG"
+(cd "$temp" && project protect --status --repo owner/demo) >"$temp/status.out"
+grep -q 'branch trunk, team' "$temp/status.out"
+rm -rf "$worktree/.github"
+jq '.rules |= map(if .type == "pull_request" then .parameters.required_approving_review_count = 0 | .parameters.dismiss_stale_reviews_on_push = false | .parameters.require_last_push_approval = false else . end)' "$PROJECT_TEST_RULE" >"$temp/rule.tmp"
+mv "$temp/rule.tmp" "$PROJECT_TEST_RULE"
+before_team_ship=$(git rev-parse HEAD)
+mkdir -p .github/workflows
+printf 'jobs:\n  audit:\n    uses: Cody-W-Tucker/dev-templates/.github/workflows/protection.yml@%064d\n    with:\n      team: true\n' 0 >"$worktree/.github/workflows/protection.yml"
+git add .github/workflows/protection.yml
+git commit -qm protection
+project ship "Ship the thing" 2>"$temp/ship.err"
+grep -q 'for team protection' "$temp/ship.err"
+grep -q 'WARNING: GitHub protection is unverified' "$temp/ship.err"
+rm -f "$PROJECT_TEST_RUN"
+git reset -q --hard "$before_team_ship"
+rm -rf "$PROJECT_TEST_REMOTE_WORKFLOWS"
+(cd "$temp" && refuse project protect --status --repo owner/demo --team 2>"$temp/status.err")
+grep -q 'Install the PR workflows' "$temp/status.err"
+mkdir -p "$PROJECT_TEST_REMOTE_WORKFLOWS"
+printf 'name: Test\non: [push]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps: [{uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262}]\n' >"$PROJECT_TEST_REMOTE_WORKFLOWS/test.yml"
+
+rm -rf "$worktree/.github" "$PROJECT_TEST_CLASSIC" "$PROJECT_TEST_EFFECTIVE_RULES" "$PROJECT_TEST_RULESETS" "$PROJECT_TEST_PULLS" "$PROJECT_TEST_CHECKS"
+printf '{"enabled":true,"allowed_actions":"all","sha_pinning_required":true}\n' >"$PROJECT_TEST_ACTIONS"
+printf '{"default_workflow_permissions":"read","can_approve_pull_request_reviews":false}\n' >"$PROJECT_TEST_WORKFLOW_PERMS"
+jq '.enforcement = "active" | .bypass_actors = []' "$PROJECT_TEST_RULE" >"$temp/rule.tmp"
+mv "$temp/rule.tmp" "$PROJECT_TEST_RULE"
+project protect --apply
+project protect --status >/dev/null
+: >"$PROJECT_TEST_LOG"
 refuse project status x
 project status >"$temp/status.out"
 grep -qx "Once the person approves this head: project finish 9 $PROJECT_TEST_HEAD" "$temp/status.out"
@@ -226,6 +681,39 @@ grep -q "no-mistakes(document): pushed by the pipeline" "$temp/status.out"
 project status 9 | cmp - "$temp/status.out"
 refuse project finish 9 "$base"
 refuse grep -q 'method PUT' "$PROJECT_TEST_LOG"
+jq '.enforcement = "disabled"' "$PROJECT_TEST_RULE" >"$temp/rule.tmp"
+mv "$temp/rule.tmp" "$PROJECT_TEST_RULE"
+refuse project finish 9 "$PROJECT_TEST_HEAD" >"$temp/finish.out" 2>"$temp/finish.err"
+grep -q 'not effective' "$temp/finish.err"
+refuse grep -q 'pulls/9/merge' "$PROJECT_TEST_LOG"
+jq '.enforcement = "active"' "$PROJECT_TEST_RULE" >"$temp/rule.tmp"
+mv "$temp/rule.tmp" "$PROJECT_TEST_RULE"
+project protect --status >/dev/null
+jq '.rules |= map(if .type == "pull_request" then .parameters.required_approving_review_count = 0 | .parameters.dismiss_stale_reviews_on_push = false | .parameters.require_last_push_approval = false else . end)' "$PROJECT_TEST_RULE" >"$temp/rule.tmp"
+mv "$temp/rule.tmp" "$PROJECT_TEST_RULE"
+project protect --status >/dev/null
+mkdir -p "$worktree/.github/workflows"
+printf 'jobs:\n  audit:\n    uses: Cody-W-Tucker/dev-templates/.github/workflows/protection.yml@%064d\n    with:\n      team: true\n' 0 >"$worktree/.github/workflows/protection.yml"
+: >"$PROJECT_TEST_LOG"
+refuse project finish 9 "$PROJECT_TEST_HEAD" >"$temp/finish.out" 2>"$temp/finish.err"
+grep -q 'for team protection' "$temp/finish.err"
+refuse grep -q 'pulls/9/merge' "$PROJECT_TEST_LOG"
+rm -rf "$worktree/.github"
+mkdir -p "$PROJECT_TEST_REMOTE_WORKFLOWS"
+printf 'jobs:\n  audit:\n    uses: Cody-W-Tucker/dev-templates/.github/workflows/protection.yml@%040d\n    with:\n      team: true\n' 0 >"$PROJECT_TEST_REMOTE_WORKFLOWS/protection.yml"
+refuse project protect --status >"$temp/status.out" 2>"$temp/status.err"
+grep -q 'for team protection' "$temp/status.err"
+: >"$PROJECT_TEST_LOG"
+refuse project finish 9 "$PROJECT_TEST_HEAD" >"$temp/finish.out" 2>"$temp/finish.err"
+grep -q 'for team protection' "$temp/finish.err"
+refuse grep -q 'pulls/9/merge' "$PROJECT_TEST_LOG"
+rm -f "$PROJECT_TEST_REMOTE_WORKFLOWS/protection.yml"
+mkdir -p "$worktree/.github/workflows"
+printf 'jobs:\n  audit:\n    uses: Cody-W-Tucker/dev-templates/.github/workflows/protection.yml@%064d\n    with:\n      team: true\n' 0 >"$worktree/.github/workflows/protection.yml"
+project protect --status --repo owner/demo >"$temp/status.out"
+grep -q 'branch trunk, solo' "$temp/status.out"
+rm -rf "$worktree/.github"
+: >"$PROJECT_TEST_LOG"
 project finish 9 "$PROJECT_TEST_HEAD" >"$temp/finish.out" 2>"$temp/finish.err"
 grep -q "Git could not fast-forward it" "$temp/finish.err"
 test ! -e "$PROJECT_TEST_NIX"

@@ -11,9 +11,10 @@ project_usage() {
     status) echo "Usage: project status [PR number]" ;;
     finish) echo "Usage: project finish <PR number> <full reviewed head SHA>" ;;
     pr-workflow) echo "Usage: project pr-workflow <full dev-templates commit SHA>" ;;
+    audit-workflow) echo "Usage: project audit-workflow <full dev-templates commit SHA> [--team]" ;;
     update-workflow) echo "Usage: project update-workflow <full dev-templates commit SHA>" ;;
     docs-workflow) echo "Usage: project docs-workflow <full dev-templates commit SHA>" ;;
-    protect) echo "Usage: project protect [--status|--apply]" ;;
+    protect) echo "Usage: project protect [--status|--apply] [--team] [--repo owner/name (status only)]" ;;
   esac
 }
 
@@ -41,6 +42,19 @@ project_start() {
   target=${2:-"${primary}.worktrees/$branch"}
   git fetch origin "$base:refs/remotes/origin/${base#refs/heads/}"
   git worktree add --no-track -b "$branch" -- "$target" "refs/remotes/origin/${base#refs/heads/}"
+}
+
+project_protect_team_requested() {
+  local root workflow
+  root=$(git rev-parse --show-toplevel 2>/dev/null) || return 1
+  for workflow in "$root"/.github/workflows/*; do
+    [ -f "$workflow" ] || continue
+    if grep -q 'dev-templates/\.github/workflows/protection\.yml@' "$workflow" &&
+      grep -qE '^[[:space:]]*team:[[:space:]]*true[[:space:]]*$' "$workflow"; then
+      return 0
+    fi
+  done
+  return 1
 }
 
 project_ship() {
@@ -73,6 +87,10 @@ project_ship() {
     changes=$(git status --porcelain)
     [ -z "$changes" ] || project_error "Commit your work before submitting it."
     project_catch_up "$branch"
+    if (project_repo) >/dev/null 2>&1; then
+      "$0" protect --status >&2 ||
+        printf 'WARNING: GitHub protection is unverified. You can submit a repair PR, but project finish requires protection.\n' >&2
+    fi
     if [ "${intent[0]}" = --intent-file ]; then
       printf 'Submitting to No Mistakes with the intent in %s\n' "${intent[1]}" >&2
     else
@@ -126,6 +144,7 @@ project_finish() {
   head=$(jq -er --arg repo "$repo" 'select((.head.repo.full_name | ascii_downcase) == ($repo | ascii_downcase)) | .head.ref' <<<"$pr") ||
     head=""
   primary=$(project_primary)
+  project_protect --status
   result=$(gh api --hostname github.com --method PUT "repos/$repo/pulls/$1/merge" -f merge_method=squash -f "sha=$2")
   jq -e '.merged == true' <<<"$result" >/dev/null || project_error "GitHub did not merge the PR."
   printf 'Merged https://github.com/%s/pull/%s\n' "$repo" "$1"
@@ -226,6 +245,39 @@ jobs:
   pr-gate:
     name: Playbook PR gate
     uses: Cody-W-Tucker/dev-templates/.github/workflows/pr-gate.yml@$1
+  verify:
+    name: Playbook CI
+    permissions:
+      contents: read
+    uses: Cody-W-Tucker/dev-templates/.github/workflows/verify.yml@$1
+EOF
+}
+
+project_audit_workflow() {
+  local team=false
+  if [ "$#" -eq 2 ] && [ "$2" = --team ]; then
+    team=true
+  elif [ "$#" -ne 1 ]; then
+    project_error "$(project_usage audit-workflow)"
+  fi
+  [[ "$1" =~ ^[0-9a-f]{40}$ ]] ||
+    project_error "$(project_usage audit-workflow)"
+  cat <<EOF
+name: Repository protection
+on:
+  schedule:
+    - cron: "23 6 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    uses: Cody-W-Tucker/dev-templates/.github/workflows/protection.yml@$1
+    with:
+      revision: $1
+      team: $team
+    secrets:
+      PROTECTION_READ_TOKEN: \${{ secrets.PROTECTION_READ_TOKEN }}
 EOF
 }
 
@@ -239,12 +291,13 @@ on:
   schedule:
     - cron: "0 0 * * 0"
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 jobs:
   update:
     name: Update flake inputs
     uses: Cody-W-Tucker/dev-templates/.github/workflows/update-inputs.yml@$1
+    secrets:
+      UPDATE_PR_TOKEN: \${{ secrets.UPDATE_PR_TOKEN }}
 EOF
 }
 
@@ -269,68 +322,252 @@ jobs:
     name: Docs
     uses: Cody-W-Tucker/dev-templates/.github/workflows/docs.yml@$1
     with:
-      publish: \${{ github.event_name != 'pull_request' }}
+      publish: \${{ github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
 EOF
 }
 
 project_protect() {
-  local mode=${1:---plan} repo desired listed id settings
   local name='Playbook PR protection'
-  local context='Playbook PR gate / No Mistakes'
-  [ "$#" -le 1 ] || project_error "$(project_usage protect)"
-  case "$mode" in
-    --plan | --status | --apply) ;;
-    *) project_error "$(project_usage protect)" ;;
-  esac
-  desired=$(jq -n --arg name "$name" --arg context "$context" '{
-    name: $name, target: "branch", enforcement: "active", bypass_actors: [],
-    conditions: {ref_name: {include: ["~DEFAULT_BRANCH"], exclude: []}},
-    rules: [
-      {type: "deletion"},
-      {type: "non_fast_forward"},
-      {type: "pull_request", parameters: {
-        allowed_merge_methods: ["squash"], required_approving_review_count: 0,
-        dismiss_stale_reviews_on_push: false, require_code_owner_review: false,
-        require_last_push_approval: false, required_review_thread_resolution: false
-      }},
-      {type: "required_status_checks", parameters: {
-        strict_required_status_checks_policy: false,
-        required_status_checks: [{context: $context, integration_id: 15368}]
-      }}
-    ]
-  }')
+  local mode='' mode_set=false repo='' repo_given=false team_requested=false
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      --status | --apply | --plan)
+        [ "$mode_set" = false ] || project_error "$(project_usage protect)"
+        mode=$1
+        mode_set=true
+        ;;
+      --team)
+        team_requested=true
+        ;;
+      --repo)
+        shift
+        [ "$#" -gt 0 ] || project_error "$(project_usage protect)"
+        repo=$1
+        repo_given=true
+        [[ "$repo" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] ||
+          project_error "Use --repo owner/name."
+        ;;
+      *)
+        project_error "$(project_usage protect)"
+        ;;
+    esac
+    shift
+  done
+  if [ "$mode_set" = false ]; then
+    mode=--plan
+  fi
+  if [ -n "$repo" ] && [ "$mode" != --status ]; then
+    project_error "--repo is only valid with --status."
+  fi
   if [ "$mode" = --plan ]; then
-    printf '%s\n' "$desired"
+    jq -n --arg name "$name" --argjson team "$team_requested" -f "$PROJECT_PROTECT_DESIRED"
     return
   fi
 
-  repo=$(project_repo)
-  settings=$(gh api --hostname github.com "repos/$repo")
-  jq -e '.allow_squash_merge' <<<"$settings" >/dev/null ||
-    project_error "Enable squash merges in GitHub settings first."
-  listed=$(gh api --hostname github.com --paginate --slurp "repos/$repo/rulesets?includes_parents=false")
-  id=$(jq -er --arg name "$name" '[.[][] | select(.name == $name) | .id] |
-    if length > 1 then error("multiple Playbook PR rulesets") else .[0] // "" end' <<<"$listed")
-  if [ -z "$id" ]; then
-    [ "$mode" = --apply ] || project_error "No Playbook PR ruleset on $repo."
-    gh api --hostname github.com --method POST "repos/$repo/rulesets" --input - <<<"$desired" >/dev/null
+  if [ -z "$repo" ]; then
+    repo=$(project_repo)
+  fi
+  local settings branch
+  if ! project_protect_http_get "repos/$repo"; then
+    project_error "Could not read repository settings for $repo (HTTP $PROTECT_HTTP_STATUS)."
+  fi
+  settings=$PROTECT_HTTP_BODY
+  branch=$(jq -er '.default_branch' <<<"$settings") ||
+    project_error "Could not read the default branch for $repo."
+
+  local classic=null classic_inaccessible=false
+  if project_protect_http_get "repos/$repo/branches/$branch/protection"; then
+    classic=$PROTECT_HTTP_BODY
+  elif [ "$PROTECT_HTTP_STATUS" = 404 ]; then
+    classic=null
   else
-    gh api --hostname github.com "repos/$repo/rulesets/$id" |
-      jq -e --argjson expected "$desired" '
-        .target == $expected.target and .enforcement == $expected.enforcement and
-        .bypass_actors == [] and .conditions.ref_name == $expected.conditions.ref_name and
-        ([.rules[].type] | contains(["deletion", "non_fast_forward"])) and
-        any(.rules[]; .type == "pull_request" and .parameters.allowed_merge_methods == ["squash"]) and
-        any(.rules[]; .type == "required_status_checks" and
-          (.parameters.required_status_checks | contains($expected.rules[3].parameters.required_status_checks)))
-      ' >/dev/null || project_error "The existing ruleset differs from the baseline or cannot be fully read. Review it on GitHub; it was not overwritten."
+    classic=null
+    classic_inaccessible=true
   fi
 
-  if [ "$mode" = --apply ]; then
-    gh api --hostname github.com --method PATCH "repos/$repo" -F delete_branch_on_merge=true >/dev/null
+  local rulesets='[]' listed matched count id
+  local managed=null managed_state=absent multiple_managed=false
+  local rulesets_inaccessible=false
+  if listed=$(gh api --hostname github.com --paginate --slurp "repos/$repo/rulesets?includes_parents=true" 2>/dev/null); then
+    if ! rulesets=$(jq -c 'if type == "array" and length > 0 and (.[0] | type) == "array" then [.[][]] else . end' <<<"$listed" 2>/dev/null); then
+      rulesets='[]'
+      rulesets_inaccessible=true
+    fi
   else
-    jq -e '.delete_branch_on_merge' <<<"$settings" >/dev/null ||
-      project_error "Enable automatic branch deletion in GitHub settings."
+    rulesets='[]'
+    rulesets_inaccessible=true
   fi
-  printf 'Playbook PR ruleset is active on %s.\n' "$repo"
+  matched=$(jq -c --arg name "$name" '[.[] | select(.name == $name and ((.source_type // "Repository") == "Repository"))]' <<<"$rulesets")
+  count=$(jq 'length' <<<"$matched")
+  if [ "$count" -gt 1 ]; then
+    multiple_managed=true
+  elif [ "$count" -eq 1 ]; then
+    id=$(jq -r '.[0].id' <<<"$matched")
+    if project_protect_http_get "repos/$repo/rulesets/$id"; then
+      managed=$PROTECT_HTTP_BODY
+      managed_state=present
+    else
+      managed_state=inaccessible
+    fi
+  fi
+
+  local rules='[]' rules_raw rules_inaccessible=false
+  if rules_raw=$(gh api --hostname github.com --paginate --slurp "repos/$repo/rules/branches/$branch" 2>/dev/null); then
+    if ! rules=$(jq -c 'if type == "array" and length > 0 and (.[0] | type) == "array" then [.[][]] else . end' <<<"$rules_raw" 2>/dev/null); then
+      rules='[]'
+      rules_inaccessible=true
+    fi
+  else
+    rules='[]'
+    rules_inaccessible=true
+  fi
+
+  local source_id source_detail trusted='[]'
+  while IFS= read -r source_id; do
+    [[ "$source_id" =~ ^[0-9]+$ ]] || continue
+    if [ "$source_id" = "${id-}" ]; then
+      source_detail=$managed
+    elif project_protect_http_get "repos/$repo/rulesets/$source_id"; then
+      source_detail=$PROTECT_HTTP_BODY
+    else
+      source_detail=null
+    fi
+    if jq -e '.enforcement == "active" and .target == "branch" and .bypass_actors == []' <<<"$source_detail" >/dev/null 2>&1; then
+      trusted=$(jq -c --argjson id "$source_id" '. + [$id]' <<<"$trusted")
+    else
+      printf 'Ruleset %s is not an active ruleset without bypass actors or is inaccessible; ignoring its guarantees.\n' "$source_id" >&2
+    fi
+  done < <(jq -r 'map(.ruleset_id) | unique[]' <<<"$rules")
+  rules=$(jq -c --argjson trusted "$trusted" 'map(select(.ruleset_id as $id | $trusted | index($id) != null))' <<<"$rules")
+
+  local actions=null actions_error=''
+  if project_protect_http_get "repos/$repo/actions/permissions"; then
+    if jq -e 'type == "object"' <<<"$PROTECT_HTTP_BODY" >/dev/null 2>&1; then
+      actions=$PROTECT_HTTP_BODY
+    else
+      actions_error="GitHub Actions permissions are inaccessible or unsupported on $repo (HTTP $PROTECT_HTTP_STATUS)."
+    fi
+  else
+    actions_error="GitHub Actions permissions are inaccessible or unsupported on $repo (HTTP $PROTECT_HTTP_STATUS)."
+  fi
+
+  local workflow_permissions=null workflow_permissions_error=''
+  if project_protect_http_get "repos/$repo/actions/permissions/workflow"; then
+    if jq -e 'type == "object"' <<<"$PROTECT_HTTP_BODY" >/dev/null 2>&1; then
+      workflow_permissions=$PROTECT_HTTP_BODY
+    else
+      workflow_permissions_error="GitHub Actions workflow permissions are inaccessible or unsupported on $repo (HTTP $PROTECT_HTTP_STATUS)."
+    fi
+  else
+    workflow_permissions_error="GitHub Actions workflow permissions are inaccessible or unsupported on $repo (HTTP $PROTECT_HTTP_STATUS)."
+  fi
+
+  local workflows=null workflows_error=''
+  if ! workflows=$(project_protect_remote_workflows "$repo"); then
+    workflows=null
+    workflows_error="Workflow files are inaccessible or unsupported on $repo."
+  fi
+
+  local team_effective_requested=$team_requested
+  if [ "$team_effective_requested" = false ] && [ "$(jq -r '.team // false' <<<"$workflows")" = true ]; then
+    team_effective_requested=true
+  fi
+  if [ "$team_effective_requested" = false ] && [ "$repo_given" = false ] && project_protect_team_requested; then
+    team_effective_requested=true
+  fi
+
+  local evaluation
+  evaluation=$(jq -n \
+    --argjson settings "$settings" \
+    --argjson classic "$classic" \
+    --argjson rules "$rules" \
+    --argjson managed "$managed" \
+    --argjson actions "$actions" \
+    --argjson workflow_permissions "$workflow_permissions" \
+    --argjson workflows "$workflows" \
+    --argjson team_requested "$team_effective_requested" \
+    --arg branch "$branch" \
+    --arg repo "$repo" \
+    --arg managed_state "$managed_state" \
+    --argjson rulesets_inaccessible "$rulesets_inaccessible" \
+    --argjson rules_inaccessible "$rules_inaccessible" \
+    --argjson classic_inaccessible "$classic_inaccessible" \
+    --argjson multiple_managed "$multiple_managed" \
+    --arg actions_error "$actions_error" \
+    --arg workflow_permissions_error "$workflow_permissions_error" \
+    --arg workflows_error "$workflows_error" \
+    -f "$PROJECT_PROTECT_EFFECTIVE")
+
+  if [ "$mode" = --status ]; then
+    project_protect_print_audit "$evaluation" "$repo" "$branch"
+    if [ "$(jq '.blockers + .issues | length' <<<"$evaluation")" -gt 0 ]; then
+      project_protect_print_findings "$evaluation"
+      project_error "Playbook PR protection is not effective on $repo."
+    fi
+    printf 'Playbook PR protection is effective on %s.\n' "$repo"
+    return
+  fi
+
+  if [ "$(jq '.blockers | length' <<<"$evaluation")" -gt 0 ]; then
+    jq -r '.blockers[] | "Protection blocker: \(.)"' <<<"$evaluation" >&2
+    project_error "Cannot apply Playbook PR protection on $repo while protection settings are inaccessible or unsupported."
+  fi
+  if [ "$(jq -r '.summary.allow_squash_merge' <<<"$evaluation")" != true ]; then
+    project_error "Enable squash merges in GitHub settings first."
+  fi
+  project_protect_checks_ready "$repo" "$branch"
+
+  local team_effective desired merged existing_core merged_core
+  team_effective=$(jq -r '.team' <<<"$evaluation")
+  desired=$(jq -n --arg name "$name" --argjson team "$team_effective" -f "$PROJECT_PROTECT_DESIRED")
+  if [ "$managed_state" = present ]; then
+    jq -e '.target == "branch" and (.bypass_actors | type == "array") and
+      .conditions.ref_name == {include: ["~DEFAULT_BRANCH"], exclude: []}' <<<"$managed" >/dev/null ||
+      project_error "Review the existing ruleset scope and bypass list on GitHub before applying protection."
+    merged=$(jq -n --argjson existing "$managed" --argjson desired "$desired" --arg branch "$branch" -f "$PROJECT_PROTECT_MERGE")
+    existing_core=$(jq -S -c '{name, target, enforcement, bypass_actors, conditions, rules}' <<<"$managed")
+    merged_core=$(jq -S -c . <<<"$merged")
+    if [ "$existing_core" != "$merged_core" ]; then
+      gh api --hostname github.com --method PUT "repos/$repo/rulesets/$id" --input - <<<"$merged" >/dev/null
+    fi
+  elif [ "$managed_state" = absent ]; then
+    gh api --hostname github.com --method POST "repos/$repo/rulesets" --input - <<<"$desired" >/dev/null
+  fi
+
+  if [ "$(jq -r '.summary.delete_branch_on_merge' <<<"$evaluation")" != true ]; then
+    gh api --hostname github.com --method PATCH "repos/$repo" -F delete_branch_on_merge=true >/dev/null
+  fi
+
+  local actions_changed actions_payload
+  actions_changed=$(jq -r '
+    .summary.actions as $a | .summary.workflows as $w |
+    if $a.available != true then false
+    elif $a.enabled != true then false
+    elif $a.sha_pinning_supported then
+      (if ($a.sha_pinning_required == true or $w.require_sha_pinning) then ($a.sha_pinning_required != true) else false end)
+    else false end
+  ' <<<"$evaluation")
+  if [ "$actions_changed" = true ]; then
+    actions_payload=$(jq -c '
+      .summary.actions as $a | .summary.workflows as $w |
+      {enabled: true}
+      + (if $a.allowed_actions != null then {allowed_actions: $a.allowed_actions} else {} end)
+      + (if $a.sha_pinning_supported then
+          {sha_pinning_required: (if $a.sha_pinning_required == true or $w.require_sha_pinning then true else false end)}
+         else {} end)
+    ' <<<"$evaluation")
+    gh api --hostname github.com --method PUT "repos/$repo/actions/permissions" --input - <<<"$actions_payload" >/dev/null
+  fi
+
+  local workflow_permissions_changed
+  workflow_permissions_changed=$(jq -r '
+    .summary.workflow_permissions as $w |
+    if $w.available != true then false
+    else (($w.default_workflow_permissions != "read") or ($w.can_approve_pull_request_reviews != false)) end
+  ' <<<"$evaluation")
+  if [ "$workflow_permissions_changed" = true ]; then
+    gh api --hostname github.com --method PUT "repos/$repo/actions/permissions/workflow" \
+      -F default_workflow_permissions=read -F can_approve_pull_request_reviews=false >/dev/null
+  fi
+  printf 'Playbook PR protection applied on %s.\n' "$repo"
 }

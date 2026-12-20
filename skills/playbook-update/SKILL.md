@@ -20,6 +20,7 @@ If they do not, fix that first in its own change, so the update shows only what 
 Note the old revision's `lastModified` from `flake.lock`, then run `nix flake update playbook` and change nothing else.
 Read what changed in the playbook between the old and new revisions: new lessons, changed messages, retired checks.
 When a change needs every project to act, the playbook ships an update note for it in its `updates` directory, named by date; apply every note dated after the old revision, in order.
+Generated workflow callers are pinned by commit SHA, not by `flake.lock`; when a note changes them, re-pin them with `project pr-workflow`, `project update-workflow`, `project docs-workflow` and `project audit-workflow` using the new revision.
 
 ## Reconcile the rules switched off
 
@@ -45,9 +46,10 @@ Then repeat the steps of `playbook-bootstrap` the change touches, following thei
 - New tools or changed wiring: run the doctor and follow `wire.md`.
 - New lessons or new languages in the project: `fit.md`.
 - A lesson that now catches comments already in the project: `no-comments.md`.
+- Protection or workflow changes: follow the update note, re-pin the generated callers, set any required repository secrets, and run the doctor. Its `project protect --status` check is live; an offline `note` is not adoption, so repeat it when GitHub is reachable. Prove both checks on a pull request before a repository admin runs `project protect --apply` (or `--apply --team`), then confirm `project protect --status` passes (with `--team` when team protection is used). For a `UPDATE_PR_TOKEN` update pull request, route it through the pipeline or exempt only that dedicated automation in the PR gate for the same repository and exact update branch; never exempt Verify.
 
 ## Prove it
 
-Run `nix flake check` and the project's pipeline from a clean worktree.
+Run `nix flake check` and the project's pipeline from a clean worktree, and confirm `project protect --status` passes live for a GitHub project (with `--team` when applicable); an unverified offline note is not full adoption.
 Report the old and new revisions, what changed in the playbook, and what the project changed to meet it.
 A person approves the update; this session does not.

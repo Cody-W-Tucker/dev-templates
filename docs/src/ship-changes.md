@@ -22,11 +22,13 @@ Green means the checks pass. It does not merge the change. Your approval covers 
 
 When the pull request changes after review, the merge refuses. You review the new head before it merges. `project status` shows the head and the matching merge command.
 
+`project finish` also rechecks live GitHub protection before it merges. Unverified or weakened protection blocks the merge, even when the checks are green. `project ship` warns in that case, but still submits your change.
+
 ## What your approval covers
 
 Your approval covers the request in your words and the decisions made along the way. No Mistakes owns the review, the checks, and the pull request itself.
 
-The shared PR gate and the weekly update pull request stay one-time opt-ins. They appear in [Enable the shared PR gate](../../updates/2026-12-04-pr-workflow.md) and [Update flake inputs every week](../../updates/2026-12-06-update-workflow.md).
+The shared pull request checks and repository protection stay one-time opt-ins. Your pull request then shows two required checks: the PR gate and independent CI. [Protect a repository on GitHub](../../updates/2026-12-19-repository-protection.md) gives the adoption steps.
 
 ## Changing it
 
@@ -35,4 +37,7 @@ The shared PR gate and the weekly update pull request stay one-time opt-ins. The
 | Ship command | [nix/packages/project.nix](../../nix/packages/project.nix) |
 | Check command | [nix/packages/project-check.sh](../../nix/packages/project-check.sh) |
 | Shared PR gate caller | [.github/workflows/pr-gate.yml](../../.github/workflows/pr-gate.yml) |
+| Pull request checks caller | [.github/workflows/playbook-pr.yml](../../.github/workflows/playbook-pr.yml) |
+| Daily protection audit | [.github/workflows/protection.yml](../../.github/workflows/protection.yml) |
+| Finish protection check | [nix/packages/project-pr.sh](../../nix/packages/project-pr.sh) |
 | Shared update caller | [.github/workflows/update-inputs.yml](../../.github/workflows/update-inputs.yml) |

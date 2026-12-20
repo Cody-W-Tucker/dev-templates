@@ -8,16 +8,24 @@ script {
   name = "project";
   runtimeInputs = [
     pkgs.coreutils
+    pkgs.gawk
     pkgs.gh
     pkgs.git
     pkgs.gnugrep
     pkgs.jq
     pkgs.nix
+    pkgs.yq-go
   ];
-  env.PROJECT_TEMPLATES = pkgs.lib.concatStringsSep ", " (
-    builtins.attrNames (builtins.removeAttrs templates [ "default" ])
-  );
+  env = {
+    PROJECT_TEMPLATES = pkgs.lib.concatStringsSep ", " (
+      builtins.attrNames (builtins.removeAttrs templates [ "default" ])
+    );
+    PROJECT_PROTECT_DESIRED = "${./project-protect-desired.jq}";
+    PROJECT_PROTECT_MERGE = "${./project-protect-merge.jq}";
+    PROJECT_PROTECT_EFFECTIVE = "${./project-protect-effective.jq}";
+  };
   files = [
+    ./project-protect.sh
     ./project-pr.sh
     ./project-check.sh
     ./project.sh

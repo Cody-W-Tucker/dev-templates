@@ -158,6 +158,34 @@ else
   fail "pipeline" "Add a pipeline configuration whose lint command runs nix flake check from a clean worktree without an approved .envrc."
 fi
 
+github_repo=""
+origin=$(git remote get-url origin 2>/dev/null || true)
+if [[ "$origin" =~ ^(https://github\.com/|git@github\.com:|ssh://git@github\.com/)([[:alnum:]_.-]+/[[:alnum:]_.-]+)$ ]]; then
+  github_repo=${BASH_REMATCH[2]%.git}
+fi
+if [ -n "$github_repo" ]; then
+  if ! command -v project >/dev/null 2>&1; then
+    note "protection: not verified" "The project command is not available here, so GitHub repository protection on $github_repo was not checked. Run project protect --status once project is available."
+  else
+    protect_status=0
+    protect_output=$(timeout 60 project protect --status 2>&1) || protect_status=$?
+    if [ "$protect_status" -eq 0 ]; then
+      pass "protection: $(tail -n 1 <<<"$protect_output")"
+    elif grep -qE '^project: Could not read repository settings|^project: Could not read the default branch|^Protection blocker: .*inaccessible or unsupported' <<<"$protect_output"; then
+      note "protection: not verified" "$protect_output
+GitHub repository protection on $github_repo could not be fully checked (offline, not logged in, no access, or unsupported settings). Run project protect --status when GitHub is reachable; the project is not fully adopted until it passes."
+    elif grep -qE '^project: |multiple Playbook PR rulesets' <<<"$protect_output"; then
+      fail "protection" "$protect_output
+Preview it with project protect; both checks must succeed on the same recent pull request head before a repository admin runs project protect --apply (add --team for a team repository), then verify with project protect --status."
+    else
+      note "protection: not verified" "$protect_output
+GitHub repository protection on $github_repo could not be checked (offline, not logged in, or no access to its rulesets). Run project protect --status when GitHub is reachable; the project is not fully adopted until it passes."
+    fi
+  fi
+else
+  note "protection: not verified" "origin is not a GitHub repository, so GitHub repository protection was not checked. Point origin at github.com and run project protect --status to verify a GitHub project."
+fi
+
 legacy_copy=false
 if [ -f checks/sgconfig.yml ]; then
   upstream_ids=" $(rule_files "$PLAYBOOK_RULES" | while read -r rule_file; do rule_id "$rule_file"; done | tr '\n' ' ') "
