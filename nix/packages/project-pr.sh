@@ -44,8 +44,21 @@ project_start() {
   git worktree add --no-track -b "$branch" -- "$target" "refs/remotes/origin/${base#refs/heads/}"
 }
 
+project_protect_team_requested() {
+  local root workflow
+  root=$(git rev-parse --show-toplevel 2>/dev/null) || return 1
+  for workflow in "$root"/.github/workflows/*; do
+    [ -f "$workflow" ] || continue
+    if grep -q 'dev-templates/\.github/workflows/protection\.yml@' "$workflow" &&
+      grep -qE '^[[:space:]]*team:[[:space:]]*true[[:space:]]*$' "$workflow"; then
+      return 0
+    fi
+  done
+  return 1
+}
+
 project_ship() {
-  local intent=() root primary changes branch status
+  local intent=() root primary changes branch status protect_args
   if [ "$#" -eq 0 ]; then
     :
   elif [ "${1-}" = --intent-file ]; then
@@ -75,7 +88,11 @@ project_ship() {
     [ -z "$changes" ] || project_error "Commit your work before submitting it."
     project_catch_up "$branch"
     if (project_repo) >/dev/null 2>&1; then
-      "$0" protect --status >&2 ||
+      protect_args=(--status)
+      if project_protect_team_requested; then
+        protect_args+=(--team)
+      fi
+      "$0" protect "${protect_args[@]}" >&2 ||
         printf 'WARNING: GitHub protection is unverified. You can submit a repair PR, but project finish requires protection.\n' >&2
     fi
     if [ "${intent[0]}" = --intent-file ]; then
@@ -121,7 +138,7 @@ project_repo() {
 project_finish() {
   [ "$#" -eq 2 ] && [[ "$1" =~ ^[1-9][0-9]*$ && "$2" =~ ^[0-9a-f]{40}$ ]] ||
     project_error "$(project_usage finish)"
-  local repo pr base head primary result worktree
+  local repo pr base head primary result worktree protect_args
   repo=$(project_repo)
   pr=$(gh api --hostname github.com "repos/$repo/pulls/$1")
   base=$(jq -er '.base.repo.default_branch' <<<"$pr")
@@ -131,7 +148,11 @@ project_finish() {
   head=$(jq -er --arg repo "$repo" 'select((.head.repo.full_name | ascii_downcase) == ($repo | ascii_downcase)) | .head.ref' <<<"$pr") ||
     head=""
   primary=$(project_primary)
-  project_protect --status
+  protect_args=(--status)
+  if project_protect_team_requested; then
+    protect_args+=(--team)
+  fi
+  project_protect "${protect_args[@]}"
   result=$(gh api --hostname github.com --method PUT "repos/$repo/pulls/$1/merge" -f merge_method=squash -f "sha=$2")
   jq -e '.merged == true' <<<"$result" >/dev/null || project_error "GitHub did not merge the PR."
   printf 'Merged https://github.com/%s/pull/%s\n' "$repo" "$1"

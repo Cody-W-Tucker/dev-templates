@@ -639,6 +639,18 @@ refuse grep -qE -- '--method (POST|PUT|PATCH|DELETE)' "$PROJECT_TEST_LOG"
 (cd "$temp" && project protect --status --repo owner/demo) >"$temp/status.out"
 grep -q 'branch trunk, team' "$temp/status.out"
 rm -rf "$worktree/.github"
+jq '.rules |= map(if .type == "pull_request" then .parameters.required_approving_review_count = 0 | .parameters.dismiss_stale_reviews_on_push = false | .parameters.require_last_push_approval = false else . end)' "$PROJECT_TEST_RULE" >"$temp/rule.tmp"
+mv "$temp/rule.tmp" "$PROJECT_TEST_RULE"
+before_team_ship=$(git rev-parse HEAD)
+mkdir -p .github/workflows
+printf 'jobs:\n  audit:\n    uses: Cody-W-Tucker/dev-templates/.github/workflows/protection.yml@%064d\n    with:\n      team: true\n' 0 >"$worktree/.github/workflows/protection.yml"
+git add .github/workflows/protection.yml
+git commit -qm protection
+project ship "Ship the thing" 2>"$temp/ship.err"
+grep -q 'for team protection' "$temp/ship.err"
+grep -q 'WARNING: GitHub protection is unverified' "$temp/ship.err"
+rm -f "$PROJECT_TEST_RUN"
+git reset -q --hard "$before_team_ship"
 rm -rf "$PROJECT_TEST_REMOTE_WORKFLOWS"
 (cd "$temp" && refuse project protect --status --repo owner/demo --team 2>"$temp/status.err")
 grep -q 'Install the PR workflows' "$temp/status.err"
@@ -668,6 +680,16 @@ refuse grep -q 'pulls/9/merge' "$PROJECT_TEST_LOG"
 jq '.enforcement = "active"' "$PROJECT_TEST_RULE" >"$temp/rule.tmp"
 mv "$temp/rule.tmp" "$PROJECT_TEST_RULE"
 project protect --status >/dev/null
+jq '.rules |= map(if .type == "pull_request" then .parameters.required_approving_review_count = 0 | .parameters.dismiss_stale_reviews_on_push = false | .parameters.require_last_push_approval = false else . end)' "$PROJECT_TEST_RULE" >"$temp/rule.tmp"
+mv "$temp/rule.tmp" "$PROJECT_TEST_RULE"
+project protect --status >/dev/null
+mkdir -p "$worktree/.github/workflows"
+printf 'jobs:\n  audit:\n    uses: Cody-W-Tucker/dev-templates/.github/workflows/protection.yml@%064d\n    with:\n      team: true\n' 0 >"$worktree/.github/workflows/protection.yml"
+: >"$PROJECT_TEST_LOG"
+refuse project finish 9 "$PROJECT_TEST_HEAD" >"$temp/finish.out" 2>"$temp/finish.err"
+grep -q 'for team protection' "$temp/finish.err"
+refuse grep -q 'pulls/9/merge' "$PROJECT_TEST_LOG"
+rm -rf "$worktree/.github"
 : >"$PROJECT_TEST_LOG"
 project finish 9 "$PROJECT_TEST_HEAD" >"$temp/finish.out" 2>"$temp/finish.err"
 grep -q "Git could not fast-forward it" "$temp/finish.err"
