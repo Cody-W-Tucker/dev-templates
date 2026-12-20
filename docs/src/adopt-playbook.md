@@ -58,3 +58,4 @@ Separately, the doctor offers optional integrations: outside tools that apply to
 | Need options | [nix/needs.nix](../../nix/needs.nix) |
 | Ratchet package | [nix/packages/ratchet.nix](../../nix/packages/ratchet.nix) |
 | PreToolUse hooks | [nix/home-manager/default.nix](../../nix/home-manager/default.nix) |
+| OpenCode permission hook | [nix/home-manager/opencode.js](../../nix/home-manager/opencode.js) |
