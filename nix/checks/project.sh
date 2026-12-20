@@ -757,6 +757,31 @@ project protect --apply
 jq -e '[.rules[] | select(.type == "required_status_checks").parameters.required_status_checks[] | .context] | sort == ["Custom / Keep", "Other / Check", "Playbook PR gate / No Mistakes"]' "$PROJECT_TEST_RULE" >/dev/null
 project protect --status >/dev/null
 cp "$temp/rule.full" "$PROJECT_TEST_RULE"
+project protect --status >/dev/null
+jq -n '{
+  enforce_admins: {enabled: true},
+  required_status_checks: {strict: true, checks: [
+    {context: "Playbook PR gate / No Mistakes", app_id: 15368},
+    {context: "Playbook CI / Verify", app_id: 15368}
+  ]},
+  required_pull_request_reviews: {
+    required_approving_review_count: 0, dismiss_stale_reviews: false,
+    require_code_owner_reviews: false, require_last_push_approval: false
+  },
+  restrictions: null,
+  required_conversation_resolution: {enabled: true},
+  allow_force_pushes: {enabled: false},
+  allow_deletions: {enabled: false}
+}' >"$PROJECT_TEST_CLASSIC"
+refuse project protect --status 2>"$temp/status.err"
+grep -q 'still required outside the Playbook PR protection ruleset' "$temp/status.err"
+rm "$PROJECT_TEST_CLASSIC"
+project protect --status >/dev/null
+printf '[[{"type":"deletion","ruleset_id":7,"ruleset_source_type":"Organization","ruleset_source":"org"},{"type":"non_fast_forward","ruleset_id":7,"ruleset_source_type":"Organization","ruleset_source":"org"},{"type":"pull_request","ruleset_id":7,"ruleset_source_type":"Organization","ruleset_source":"org","parameters":{"allowed_merge_methods":["squash"],"required_approving_review_count":0,"dismiss_stale_reviews_on_push":false,"require_code_owner_review":false,"require_last_push_approval":false,"required_review_thread_resolution":true}},{"type":"required_status_checks","ruleset_id":7,"ruleset_source_type":"Organization","ruleset_source":"org","parameters":{"strict_required_status_checks_policy":true,"required_status_checks":[{"context":"Playbook PR gate / No Mistakes","integration_id":15368},{"context":"Playbook CI / Verify","integration_id":15368}]}}]]\n' >"$PROJECT_TEST_EFFECTIVE_RULES"
+refuse project protect --status 2>"$temp/status.err"
+grep -q 'still required outside the Playbook PR protection ruleset' "$temp/status.err"
+rm "$PROJECT_TEST_EFFECTIVE_RULES"
+project protect --status >/dev/null
 printf 'exceptions:\n  rulesets: the plan has none\n' >"$temp/protection.yml"
 refuse project protect --status 2>"$temp/status.err"
 grep -q 'Remove the rulesets exception' "$temp/status.err"

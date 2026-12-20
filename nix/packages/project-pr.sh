@@ -509,6 +509,7 @@ project_protect() {
     --argjson rulesets_waived "$PROTECT_RULESETS_WAIVED" \
     --arg branch "$branch" \
     --arg repo "$repo" \
+    --arg managed_id "${id-}" \
     --arg managed_state "$managed_state" \
     --argjson rulesets_inaccessible "$rulesets_inaccessible" \
     --argjson rules_inaccessible "$rules_inaccessible" \
