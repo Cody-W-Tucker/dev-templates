@@ -40,7 +40,7 @@ Missing or weakened GitHub protection reaches you as a doctor finding. When GitH
 
 ## Which offers you can decline
 
-Some findings are decisions, not faults. You switch a rule off with its reason in `checks/playbook.yml`. You answer a review question about a root with the experience it serves, or accept leaving it unexplained.
+Some findings are decisions, not faults. You switch a rule off with its reason in `checks/playbook.yml`. Review checks that each switched-off reason still holds for this project. You answer a review question about a root with the experience it serves, or accept leaving it unexplained.
 
 Separately, the doctor offers optional integrations: outside tools that apply to your project and are not on the dev shell yet. Bootstrap's Integrate step asks whether you take each one. You take only the ones you want; the doctor keeps offering the rest.
 
