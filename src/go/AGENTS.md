@@ -9,7 +9,6 @@ This project started from the playbook `go` template.
 - `checks/playbook.yml` names the languages whose starter checks this project takes; they run from the locked playbook, so nothing of them is copied here.
   Switch one off with `playbook-rules off <id> <reason>`, or `take <id>` to copy it into `checks/rules` and change it there; `nix run --inputs-from . playbook#playbook-rules -- status` lists every rule and how each taken copy compares with the playbook.
 - `checks/rules` holds the rules this project learned and the copies it took, with their tests in `checks/tests`; `playbook-lint` also runs the tests.
-- `ast-grep-ignore` is refused in any file a rule checks; change the code so the check passes.
 
 ## Map and needs
 
@@ -23,12 +22,6 @@ Verify drives a need's experience when a change touches what serves it, and a wo
 
 Code carries no comments.
 Record a decision the project must keep in `docs/decisions.md`, one entry per decision with its reason.
-
-## Reporting
-
-- Before you report work done, check each thing the person asked for against evidence you opened in this session.
-- Before a summary or a commit, read `git status` and name the files you changed.
-- Report a check as passed only from its exit status and its output. Do not pipe it through `head` or `tail`, which hide the status; a check still running has not passed.
 
 ## Done
 
