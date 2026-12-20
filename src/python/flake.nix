@@ -90,9 +90,7 @@
             venvDir = ".venv";
 
             postShellHook = ''
-              ${inputs.playbook.packages.${system}.playbook-skills}/bin/playbook-skills
-              ${inputs.playbook.packages.${system}.playbook-agents}/bin/playbook-agents init
-              ${inputs.playbook.packages.${system}.playbook-rules}/bin/playbook-rules init bash nix python
+              ${inputs.playbook.packages.${system}.playbook-tools}/bin/playbook-open bash nix python
               venvVersionWarn() {
               	local venvVersion
               	venvVersion="$("$venvDir/bin/python" -c 'import platform; print(platform.python_version())')"
@@ -109,11 +107,7 @@
             '';
 
             packages = with python.pkgs; [
-              inputs.playbook.packages.${system}.playbook-lint
-              inputs.playbook.packages.${system}.playbook-lsp
-              inputs.playbook.packages.${system}.playbook-roots
-              inputs.playbook.packages.${system}.prettier
-              inputs.playbook.packages.${system}.project
+              inputs.playbook.packages.${system}.playbook-tools
               vulture
               pkgs.pydeps
               pkgs.ruff

@@ -149,19 +149,13 @@
               vps-deploy
               vps-tailscale
               vps-tunnel
-              inputs.playbook.packages.${system}.playbook-lint
-              inputs.playbook.packages.${system}.playbook-lsp
-              inputs.playbook.packages.${system}.playbook-roots
-              inputs.playbook.packages.${system}.prettier
-              inputs.playbook.packages.${system}.project
+              inputs.playbook.packages.${system}.playbook-tools
               deadnix
               nix-tree
             ];
 
             shellHook = ''
-              ${inputs.playbook.packages.${system}.playbook-skills}/bin/playbook-skills
-              ${inputs.playbook.packages.${system}.playbook-agents}/bin/playbook-agents init
-              ${inputs.playbook.packages.${system}.playbook-rules}/bin/playbook-rules init bash nix
+              ${inputs.playbook.packages.${system}.playbook-tools}/bin/playbook-open bash nix
               echo "Add a server: vps-add-host <name> root@<ip>"
               echo "Deploy: vps-deploy <name> <user>@<address> [build-host]"
               echo "Join the tailnet once: vps-tailscale <name> <user>@<address>"
