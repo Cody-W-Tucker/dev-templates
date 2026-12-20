@@ -83,19 +83,13 @@
         {
           default = pkgs.mkShellNoCC {
             shellHook = ''
-              ${inputs.playbook.packages.${system}.playbook-skills}/bin/playbook-skills
-              ${inputs.playbook.packages.${system}.playbook-agents}/bin/playbook-agents init
               ${
-                inputs.playbook.packages.${system}.playbook-rules
-              }/bin/playbook-rules init bash nix javascript typescript
+                inputs.playbook.packages.${system}.playbook-tools
+              }/bin/playbook-open bash nix javascript typescript
             '';
 
             packages = with pkgs; [
-              inputs.playbook.packages.${system}.playbook-lint
-              inputs.playbook.packages.${system}.playbook-lsp
-              inputs.playbook.packages.${system}.playbook-roots
-              inputs.playbook.packages.${system}.prettier
-              inputs.playbook.packages.${system}.project
+              inputs.playbook.packages.${system}.playbook-tools
 
               nodejs
               pnpm

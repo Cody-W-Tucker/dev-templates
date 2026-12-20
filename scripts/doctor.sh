@@ -72,11 +72,26 @@ if [ -n "$playbook_section" ] && ! grep -qsF "$expected_pointer" <<<"$playbook_s
   fail "instructions" "AGENTS.md's Playbook pointer does not run the playbook version this project uses; it must run '$expected_pointer -- show'. Delete its Playbook section and run playbook-agents adopt, so the pointer matches how this project resolves the playbook."
 elif [ -n "$playbook_section" ]; then
   pass "instructions: AGENTS.md points at playbook-agents show"
-  if grep -qsixF '## Making changes' AGENTS.md; then
-    note "instructions" "AGENTS.md also has its own Making changes section, which wins over the playbook's and never updates. Delete what it copied from the playbook and keep only what is particular to this project."
-  fi
 else
-  fail "instructions" "Run playbook-agents adopt, then delete the sections AGENTS.md copied from the playbook, so the instructions agents read come from the playbook version this project runs instead of an old copy."
+  fail "instructions" "Run playbook-agents adopt, then delete the paragraphs AGENTS.md copied from the playbook, so the instructions agents read come from the playbook version this project runs instead of an old copy."
+fi
+
+if [ -f AGENTS.md ]; then
+  agents_bytes=$(wc -c < AGENTS.md | tr -d '[:space:]')
+  agents_byte_budget=8192
+  if [ "$agents_bytes" -gt "$agents_byte_budget" ]; then
+    note "instructions size" "AGENTS.md is $agents_bytes bytes, over the $agents_byte_budget-byte advisory budget. Keep root instructions lean; move detail into linked files."
+  else
+    pass "instructions size: AGENTS.md is $agents_bytes bytes"
+  fi
+  if [ -n "${PLAYBOOK_AGENTS:-}" ] && [ -f "$PLAYBOOK_AGENTS" ]; then
+    copied=$(shared_prose_matches "$PLAYBOOK_AGENTS" AGENTS.md)
+    copied_count=${copied%%$'\t'*}
+    copied_lines=${copied#*$'\t'}
+    if [ "${copied_count:-0}" -gt 0 ]; then
+      note "instructions shared prose" "$copied_count paragraph(s) in AGENTS.md match the locked starter/agents/AGENTS.md (lines $copied_lines). Delete the copied paragraphs and keep this project's overrides; playbook-agents show prints the locked version."
+    fi
+  fi
 fi
 
 if ! $floating; then

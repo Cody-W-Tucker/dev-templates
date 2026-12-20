@@ -8,6 +8,14 @@ Review pauses when it meets a choice instead of a mistake. The agent brings the 
 
 An expired wait looks like a fault but is intended. You reattach with `project ship` and no arguments. The run continues without losing your change.
 
+## Running a check
+
+You run a noisy check with `project check -- <command>`. It keeps the full output in a private log. It prints the command's exact status and the log path as JSON. It then returns that same status.
+
+A failure shows a short excerpt on stderr, not the whole log. The excerpt holds at most eight lines that mention an error or failure. Without such a line, it shows the end of the log. Open the log path for the full output.
+
+`project check --flake <name>` builds the local flake check with that name. Nix reuses an already-built result. An invalid name is refused.
+
 ## Why a green pull request stays open
 
 Green means the checks pass. It does not merge the change. Your approval covers the exact reviewed head.
@@ -25,5 +33,6 @@ The shared PR gate and the weekly update pull request stay one-time opt-ins. The
 | To change | File |
 | --- | --- |
 | Ship command | [nix/packages/project.nix](../../nix/packages/project.nix) |
+| Check command | [nix/packages/project-check.sh](../../nix/packages/project-check.sh) |
 | Shared PR gate caller | [.github/workflows/pr-gate.yml](../../.github/workflows/pr-gate.yml) |
 | Shared update caller | [.github/workflows/update-inputs.yml](../../.github/workflows/update-inputs.yml) |

@@ -6,6 +6,7 @@ project_error() {
 project_usage() {
   case "$1" in
     start) echo "Usage: project start <branch> [directory]" ;;
+    check) echo "Usage: project check -- <command> [args...] | project check --flake <name>" ;;
     ship) echo "Usage: project ship [--] '<what the user asked for>' | project ship --intent-file <path> | project ship (reattach to the branch's run)" ;;
     status) echo "Usage: project status [PR number]" ;;
     finish) echo "Usage: project finish <PR number> <full reviewed head SHA>" ;;

@@ -68,11 +68,23 @@ git add doc.txt
 git commit -qm "no-mistakes(document): pushed by the pipeline"
 PROJECT_TEST_HEAD=$(git rev-parse HEAD)
 git reset -q --hard HEAD~1
-for command in start ship status finish pr-workflow update-workflow docs-workflow protect; do
+for command in start check ship status finish pr-workflow update-workflow docs-workflow protect; do
   for flag in --help -h; do
     project "$command" "$flag" | grep -q "^Usage: project $command"
   done
 done
+refuse project check --
+refuse project check --flake '../outside'
+report=$(project check -- printf '%s\n' 'two words' '$(exit 1)')
+log=$(jq -er 'select(.status == 0) | .log' <<<"$report")
+printf '%s\n' 'two words' '$(exit 1)' | cmp - "$log"
+test "$(stat -c %a "$log")" = 600
+status=0
+report=$(project check -- bash -c 'echo "error: broken" >&2; seq 10000; exit 42' 2>"$temp/excerpt") || status=$?
+test "$status" = 42
+grep -qx 'error: broken' "$temp/excerpt"
+log=$(jq -er 'select(.status == 42) | .log' <<<"$report")
+grep -qx 10000 "$log"
 refuse project update-workflow main
 project update-workflow "$PROJECT_TEST_HEAD" |
   grep -qx "    uses: Cody-W-Tucker/dev-templates/.github/workflows/update-inputs.yml@$PROJECT_TEST_HEAD"
