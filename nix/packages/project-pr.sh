@@ -328,7 +328,7 @@ EOF
 
 project_protect() {
   local name='Playbook PR protection'
-  local mode='' mode_set=false repo='' team_requested=false
+  local mode='' mode_set=false repo='' repo_given=false team_requested=false
   while [ "$#" -gt 0 ]; do
     case "$1" in
       --status | --apply | --plan)
@@ -343,6 +343,7 @@ project_protect() {
         shift
         [ "$#" -gt 0 ] || project_error "$(project_usage protect)"
         repo=$1
+        repo_given=true
         [[ "$repo" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] ||
           project_error "Use --repo owner/name."
         ;;
@@ -471,7 +472,7 @@ project_protect() {
   if [ "$team_effective_requested" = false ] && [ "$(jq -r '.team // false' <<<"$workflows")" = true ]; then
     team_effective_requested=true
   fi
-  if [ "$team_effective_requested" = false ] && project_protect_team_requested; then
+  if [ "$team_effective_requested" = false ] && [ "$repo_given" = false ] && project_protect_team_requested; then
     team_effective_requested=true
   fi
 
