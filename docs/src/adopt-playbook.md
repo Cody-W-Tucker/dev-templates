@@ -8,6 +8,8 @@ A `checks/playbook.yml` file appears in your project after the first dev shell. 
 
 Your dev shell carries the playbook tools together, Prettier included. The doctor reports a shell without them.
 
+For a GitHub repository, the doctor also checks live branch protection. A daily audit then reports later drift. [Protect a repository on GitHub](../../updates/2026-12-19-repository-protection.md) gives the adoption steps.
+
 No copy of a playbook rule lives in your repository. The rules run from the version you lock. Your editor shows them while you edit. `nix flake check` runs them with your rules.
 
 You cannot keep your own version of a playbook rule. The lint refuses a local rule with a playbook rule's id. Delete the copy with its tests, and send the change it makes home as a feature request. A rule only this project needs keeps its own id and stays.
@@ -34,6 +36,8 @@ A workaround warning names its removal steps and the affected files. It stays vi
 
 A new root without a need reaches you as a review question. You decide whether the root serves an experience worth recording.
 
+Missing or weakened GitHub protection reaches you as a doctor finding. When GitHub is unreachable or unreadable, the doctor reports protection as unverified instead. Unverified is not adopted, so you repeat the check with GitHub access.
+
 ## Which offers you can decline
 
 Some findings are decisions, not faults. You switch a rule off with its reason in `checks/playbook.yml`. You answer a review question about a root with the experience it serves, or accept leaving it unexplained.
@@ -48,6 +52,8 @@ Separately, the doctor offers optional integrations: outside tools that apply to
 | Playbook tools | [nix/packages/playbook-tools.nix](../../nix/packages/playbook-tools.nix) |
 | Shared agent instructions | [starter/agents](../../starter/agents/) |
 | Rule origins | [lessons/](../../lessons/) |
+| Repository protection audit | [.github/workflows/protection.yml](../../.github/workflows/protection.yml) |
+| Doctor protection check | [scripts/doctor.sh](../../scripts/doctor.sh) |
 | Workaround options | [nix/workarounds.nix](../../nix/workarounds.nix) |
 | Need options | [nix/needs.nix](../../nix/needs.nix) |
 | Ratchet package | [nix/packages/ratchet.nix](../../nix/packages/ratchet.nix) |
