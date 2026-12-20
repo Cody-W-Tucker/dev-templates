@@ -362,13 +362,8 @@ project_protect() {
   if [ -n "$repo" ] && [ "$mode" != --status ]; then
     project_error "--repo is only valid with --status."
   fi
-  local exceptions='{}' local_exceptions
+  local exceptions='{}'
   if [ "$mode" = --plan ]; then
-    local_exceptions=$(git rev-parse --show-toplevel 2>/dev/null || pwd)/checks/protection.yml
-    if [ -f "$local_exceptions" ]; then
-      exceptions=$(project_protect_parse_exceptions "$(<"$local_exceptions")") ||
-        project_error "checks/protection.yml must hold only exceptions: verify or rulesets, each with a reason."
-    fi
     jq -n --arg name "$name" --argjson team "$team_requested" \
       --argjson required "$(project_protect_required "$exceptions")" -f "$PROJECT_PROTECT_DESIRED"
     return
@@ -441,15 +436,28 @@ project_protect() {
     rules_inaccessible=true
   fi
 
-  local source_id source_detail trusted='[]'
+  local source_id source_detail source_accessible trusted='[]' enforced_ids='[]' verify_unfiltered=false
+  if [ "$classic_inaccessible" = true ]; then
+    verify_unfiltered=true
+  fi
   while IFS= read -r source_id; do
     [[ "$source_id" =~ ^[0-9]+$ ]] || continue
+    source_accessible=false
     if [ "$source_id" = "${id-}" ]; then
       source_detail=$managed
+      [ "$managed_state" = present ] && source_accessible=true
     elif project_protect_http_get "repos/$repo/rulesets/$source_id"; then
       source_detail=$PROTECT_HTTP_BODY
+      source_accessible=true
     else
       source_detail=null
+    fi
+    if [ "$source_accessible" = true ]; then
+      if [ "$(jq -r '.enforcement // ""' <<<"$source_detail")" = active ]; then
+        enforced_ids=$(jq -c --argjson id "$source_id" '. + [$id]' <<<"$enforced_ids")
+      fi
+    else
+      verify_unfiltered=true
     fi
     if jq -e '.enforcement == "active" and .target == "branch" and .bypass_actors == []' <<<"$source_detail" >/dev/null 2>&1; then
       trusted=$(jq -c --argjson id "$source_id" '. + [$id]' <<<"$trusted")
@@ -457,6 +465,11 @@ project_protect() {
       printf 'Ruleset %s is not an active ruleset without bypass actors or is inaccessible; ignoring its guarantees.\n' "$source_id" >&2
     fi
   done < <(jq -r 'map(.ruleset_id) | unique[]' <<<"$rules")
+  if jq -e --argjson ids "$enforced_ids" --arg verify "$PROTECT_VERIFY" '
+    any(.[]; (.ruleset_id as $id | $ids | index($id) != null) and .type == "required_status_checks" and any(.parameters.required_status_checks[]?; .context == $verify))
+  ' <<<"$rules" >/dev/null; then
+    verify_unfiltered=true
+  fi
   rules=$(jq -c --argjson trusted "$trusted" 'map(select(.ruleset_id as $id | $trusted | index($id) != null))' <<<"$rules")
 
   local actions=null actions_error=''
@@ -507,6 +520,7 @@ project_protect() {
     --argjson team_requested "$team_effective_requested" \
     --argjson exceptions "$exceptions" \
     --argjson rulesets_waived "$PROTECT_RULESETS_WAIVED" \
+    --argjson verify_unfiltered "$verify_unfiltered" \
     --arg branch "$branch" \
     --arg repo "$repo" \
     --arg managed_state "$managed_state" \

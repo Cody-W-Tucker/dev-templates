@@ -30,7 +30,10 @@ def effective_checks:
 effective_checks as $ec |
 ($exceptions | has("verify")) as $verify_waived |
 def verify_still_required:
-  any($ec[]; .context == "Playbook CI / Verify");
+  ($verify_unfiltered == true or
+   any($ec[]; .context == "Playbook CI / Verify") or
+   any(($classic.required_status_checks.checks // [])[]; .context == "Playbook CI / Verify") or
+   any(($classic.required_status_checks.contexts // [])[]; . == "Playbook CI / Verify"));
 def checks:
   [
     {

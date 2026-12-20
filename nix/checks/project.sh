@@ -296,7 +296,11 @@ gh() {
       fi
       ;;
     *'repos/owner/demo/rulesets/7'*)
-      printf '{"id":7,"name":"Org protection","source_type":"Organization","target":"branch","enforcement":"%s","bypass_actors":[]}\n' "${PROJECT_TEST_RULESET7_ENFORCEMENT:-active}"
+      if [ -n "${PROJECT_TEST_RULESET7_ERROR-}" ]; then
+        printf 'HTTP/2.0 %s Error\r\n\r\n{"message":"error"}\n' "$PROJECT_TEST_RULESET7_ERROR"
+        return 1
+      fi
+      printf '{"id":7,"name":"Org protection","source_type":"Organization","target":"branch","enforcement":"%s","bypass_actors":%s}\n' "${PROJECT_TEST_RULESET7_ENFORCEMENT:-active}" "${PROJECT_TEST_RULESET7_BYPASS_ACTORS:-[]}"
       ;;
     *'repos/owner/demo/rulesets/1'*)
       if [ -n "${PROJECT_TEST_RULE_ERROR-}" ]; then
@@ -733,7 +737,7 @@ cp "$PROJECT_TEST_SETTINGS" "$temp/settings.full"
 mkdir -p "$worktree/checks"
 printf 'exceptions:\n  verify: the flake needs a private input\n' >"$worktree/checks/protection.yml"
 project protect | jq -e '.rules[] | select(.type == "required_status_checks").parameters.required_status_checks
-  == [{context: "Playbook PR gate / No Mistakes", integration_id: 15368}]' >/dev/null
+  == [{context: "Playbook PR gate / No Mistakes", integration_id: 15368}, {context: "Playbook CI / Verify", integration_id: 15368}]' >/dev/null
 jq '.rules |= map(if .type == "required_status_checks" then .parameters.required_status_checks |= map(select(.context != "Playbook CI / Verify")) else . end)' "$temp/rule.full" >"$PROJECT_TEST_RULE"
 refuse project protect --status 2>"$temp/status.err"
 grep -q 'Require the Playbook CI / Verify check' "$temp/status.err"
@@ -783,6 +787,22 @@ project protect --status >/dev/null
 printf '[[{"type":"deletion","ruleset_id":7,"ruleset_source_type":"Organization","ruleset_source":"org"},{"type":"non_fast_forward","ruleset_id":7,"ruleset_source_type":"Organization","ruleset_source":"org"},{"type":"pull_request","ruleset_id":7,"ruleset_source_type":"Organization","ruleset_source":"org","parameters":{"allowed_merge_methods":["squash"],"required_approving_review_count":0,"dismiss_stale_reviews_on_push":false,"require_code_owner_review":false,"require_last_push_approval":false,"required_review_thread_resolution":true}},{"type":"required_status_checks","ruleset_id":7,"ruleset_source_type":"Organization","ruleset_source":"org","parameters":{"strict_required_status_checks_policy":true,"required_status_checks":[{"context":"Playbook PR gate / No Mistakes","integration_id":15368},{"context":"Playbook CI / Verify","integration_id":15368}]}}]]\n' >"$PROJECT_TEST_EFFECTIVE_RULES"
 refuse project protect --status 2>"$temp/status.err"
 grep -q 'Playbook CI / Verify is still required by branch protection' "$temp/status.err"
+rm "$PROJECT_TEST_EFFECTIVE_RULES"
+project protect --status >/dev/null
+jq -n '{enforce_admins: {enabled: false}, required_status_checks: {strict: true, checks: [{context: "Playbook CI / Verify", app_id: 15368}]}, restrictions: null}' >"$PROJECT_TEST_CLASSIC"
+refuse project protect --status 2>"$temp/status.err"
+grep -q 'Playbook CI / Verify is still required by branch protection' "$temp/status.err"
+rm "$PROJECT_TEST_CLASSIC"
+project protect --status >/dev/null
+printf '[[{"type":"deletion","ruleset_id":7,"ruleset_source_type":"Organization","ruleset_source":"org"},{"type":"non_fast_forward","ruleset_id":7,"ruleset_source_type":"Organization","ruleset_source":"org"},{"type":"pull_request","ruleset_id":7,"ruleset_source_type":"Organization","ruleset_source":"org","parameters":{"allowed_merge_methods":["squash"],"required_approving_review_count":0,"dismiss_stale_reviews_on_push":false,"require_code_owner_review":false,"require_last_push_approval":false,"required_review_thread_resolution":true}},{"type":"required_status_checks","ruleset_id":7,"ruleset_source_type":"Organization","ruleset_source":"org","parameters":{"strict_required_status_checks_policy":true,"required_status_checks":[{"context":"Playbook PR gate / No Mistakes","integration_id":15368},{"context":"Playbook CI / Verify","integration_id":15368}]}}]]\n' >"$PROJECT_TEST_EFFECTIVE_RULES"
+export PROJECT_TEST_RULESET7_ENFORCEMENT=active PROJECT_TEST_RULESET7_BYPASS_ACTORS='[{"actor_id":5,"actor_type":"User","bypass_mode":"always"}]'
+refuse project protect --status 2>"$temp/status.err"
+grep -q 'Playbook CI / Verify is still required by branch protection' "$temp/status.err"
+unset PROJECT_TEST_RULESET7_BYPASS_ACTORS
+export PROJECT_TEST_RULESET7_ERROR=500
+refuse project protect --status 2>"$temp/status.err"
+grep -q 'Playbook CI / Verify is still required by branch protection' "$temp/status.err"
+unset PROJECT_TEST_RULESET7_ENFORCEMENT PROJECT_TEST_RULESET7_ERROR
 rm "$PROJECT_TEST_EFFECTIVE_RULES"
 project protect --status >/dev/null
 printf 'exceptions:\n  rulesets: the plan has none\n' >"$temp/protection.yml"
