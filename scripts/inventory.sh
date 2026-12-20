@@ -8,7 +8,7 @@ printf 'Tools: %s\n' "${tools[*]}"
 if type -P python3 >/dev/null; then
   status=0
   python3 -P -c 'import yaml' 2>/dev/null || status=$?
-  if [ "$status" -eq 0 ] || { [ "$status" -eq 2 ] && python3 -c 'import yaml' 2>/dev/null; }; then
+  if [ "$status" -eq 0 ] || { [ "$status" -eq 2 ] && python3 -c 'import os, sys; sys.path = [p for p in sys.path if p not in ("", os.getcwd())]; import yaml' 2>/dev/null; }; then
     echo 'Python yaml: available'
   else
     echo 'Python yaml: unavailable'
