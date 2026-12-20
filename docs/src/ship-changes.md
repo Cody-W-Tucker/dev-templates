@@ -26,9 +26,17 @@ When the pull request changes after review, the merge refuses. You review the ne
 
 A repository that cannot meet one protection requirement can declare a reasoned exception on its default branch. The status then reports protection as effective with that exception. When GitHub cannot enforce rulesets, `project finish` instead requires the latest run of each required check to have passed on the reviewed head.
 
+## Parallel work on one effort branch
+
+When a goal splits into pieces, you approve the split first. Each piece starts from the effort branch in its own worktree. The agent reviews each finished piece and merges it into the effort branch locally.
+
+The pipeline runs once, when the effort is done. You are asked whether to send the effort branch to the default branch. On your yes, it produces one pull request and one merge.
+
+Problems from the pieces surface in that final run, not piece by piece. Reviewing each piece as it lands catches them earlier. Keep an effort to sprint-goal size, because review quality drops on very large diffs.
+
 ## What your approval covers
 
-Your approval covers the request in your words and the decisions made along the way. No Mistakes owns the review, the checks, and the pull request itself.
+Your approval covers the request in your words and the decisions made along the way. No Mistakes owns the review, the checks, and the pull request itself. Before `project ship`, the agent runs none of the pipeline's checks. You hear what the pipeline ran and what passed from its run.
 
 The shared pull request checks and repository protection stay one-time opt-ins. Your pull request then shows the required checks, normally two: the PR gate and independent CI. A declared `verify` exception leaves only the gate. [Protect a repository on GitHub](../../updates/2026-12-19-repository-protection.md) gives the adoption steps.
 
@@ -42,4 +50,5 @@ The shared pull request checks and repository protection stay one-time opt-ins. 
 | Pull request checks caller | [.github/workflows/playbook-pr.yml](../../.github/workflows/playbook-pr.yml) |
 | Daily protection audit | [.github/workflows/protection.yml](../../.github/workflows/protection.yml) |
 | Finish protection check | [nix/packages/project-pr.sh](../../nix/packages/project-pr.sh) |
+| Effort branch start and integrate | [nix/packages/project-pr.sh](../../nix/packages/project-pr.sh) |
 | Shared update caller | [.github/workflows/update-inputs.yml](../../.github/workflows/update-inputs.yml) |

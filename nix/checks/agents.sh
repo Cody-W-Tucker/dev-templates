@@ -26,7 +26,7 @@ playbook-open bash nix
 playbook-agents adopt
 cmp AGENTS.md "$temp/before"
 playbook-agents show >"$temp/shown"
-grep -qF "${locked}playbook-rules" "$temp/shown"
+grep -qF "${locked}playbook-docs" "$temp/shown"
 for heading in '## Checks' '## Decisions' '## Making changes' '## Reporting'; do
   grep -qxF "$heading" "$temp/shown"
 done
@@ -53,7 +53,7 @@ printf '# Agent instructions\n' >AGENTS.md
 playbook-agents adopt
 grep -qF 'nix run --inputs-from . pb#playbook-agents -- show' AGENTS.md
 playbook-agents show >"$temp/shown"
-grep -qF 'nix run --inputs-from . pb#playbook-rules' "$temp/shown"
+grep -qF 'nix run --inputs-from . pb#playbook-docs' "$temp/shown"
 if grep -qF "${floating}playbook-agents" AGENTS.md "$temp/shown"; then
   echo "a project locking the playbook under another name was pointed at the newest published playbook instead of its lock" >&2
   exit 1

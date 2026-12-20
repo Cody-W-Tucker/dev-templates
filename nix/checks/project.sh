@@ -69,11 +69,37 @@ git commit -q --allow-empty -m local-only
 
 refuse project start trunk
 refuse project start --bad
+refuse project start feat/empty --from ''
+refuse project start feat/empty --from '' --from trunk
+refuse git show-ref --verify --quiet refs/heads/feat/empty
 project start feat/test
 worktree="$temp/repo.worktrees/feat/test"
 test "$(git -C "$worktree" rev-parse HEAD)" = "$base"
 test "$(git symbolic-ref --short HEAD)" = trunk
 refuse git -C "$worktree" config --get branch.feat/test.merge
+refuse project start feat/worker --from missing-branch
+refuse project start feat/test --from feat/test
+refuse project integrate feat/test
+project start feat/worker --from feat/test
+worker_worktree="$temp/repo.worktrees/feat/worker"
+test "$(git -C "$worker_worktree" rev-parse HEAD)" = "$base"
+refuse git -C "$worker_worktree" config --get branch.feat/worker.merge
+printf 'worker\n' >"$worker_worktree/worker.txt"
+(cd "$worktree" && refuse project integrate feat/worker)
+effort_head=$(git -C "$worktree" rev-parse HEAD)
+(cd "$worktree" && refuse project integrate trunk)
+test "$(git -C "$worktree" rev-parse HEAD)" = "$effort_head"
+test -d "$temp/repo"
+git show-ref --verify --quiet refs/heads/trunk
+git tag feat/worker "$base"
+git -C "$worker_worktree" add worker.txt
+git -C "$worker_worktree" commit -qm worker
+(cd "$worktree" && project integrate feat/worker)
+git tag -d feat/worker >/dev/null
+test -f "$worktree/worker.txt"
+test ! -e "$worker_worktree"
+refuse git show-ref --verify --quiet refs/heads/feat/worker
+git -C "$worktree" reset -q --hard "$base"
 refuse project ship "intent"
 cd "$worktree"
 touch untracked
@@ -88,7 +114,7 @@ git add doc.txt
 git commit -qm "no-mistakes(document): pushed by the pipeline"
 PROJECT_TEST_HEAD=$(git rev-parse HEAD)
 git reset -q --hard HEAD~1
-for command in start check ship status finish pr-workflow audit-workflow update-workflow docs-workflow protect; do
+for command in start integrate check ship status finish pr-workflow audit-workflow update-workflow docs-workflow protect; do
   for flag in --help -h; do
     project "$command" "$flag" | grep -q "^Usage: project $command"
   done
