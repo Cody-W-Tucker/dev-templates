@@ -58,7 +58,7 @@ project_protect_team_requested() {
 }
 
 project_ship() {
-  local intent=() root primary changes branch status protect_args
+  local intent=() root primary changes branch status
   if [ "$#" -eq 0 ]; then
     :
   elif [ "${1-}" = --intent-file ]; then
@@ -88,11 +88,7 @@ project_ship() {
     [ -z "$changes" ] || project_error "Commit your work before submitting it."
     project_catch_up "$branch"
     if (project_repo) >/dev/null 2>&1; then
-      protect_args=(--status)
-      if project_protect_team_requested; then
-        protect_args+=(--team)
-      fi
-      "$0" protect "${protect_args[@]}" >&2 ||
+      "$0" protect --status >&2 ||
         printf 'WARNING: GitHub protection is unverified. You can submit a repair PR, but project finish requires protection.\n' >&2
     fi
     if [ "${intent[0]}" = --intent-file ]; then
@@ -138,7 +134,7 @@ project_repo() {
 project_finish() {
   [ "$#" -eq 2 ] && [[ "$1" =~ ^[1-9][0-9]*$ && "$2" =~ ^[0-9a-f]{40}$ ]] ||
     project_error "$(project_usage finish)"
-  local repo pr base head primary result worktree protect_args
+  local repo pr base head primary result worktree
   repo=$(project_repo)
   pr=$(gh api --hostname github.com "repos/$repo/pulls/$1")
   base=$(jq -er '.base.repo.default_branch' <<<"$pr")
@@ -148,11 +144,7 @@ project_finish() {
   head=$(jq -er --arg repo "$repo" 'select((.head.repo.full_name | ascii_downcase) == ($repo | ascii_downcase)) | .head.ref' <<<"$pr") ||
     head=""
   primary=$(project_primary)
-  protect_args=(--status)
-  if project_protect_team_requested; then
-    protect_args+=(--team)
-  fi
-  project_protect "${protect_args[@]}"
+  project_protect --status
   result=$(gh api --hostname github.com --method PUT "repos/$repo/pulls/$1/merge" -f merge_method=squash -f "sha=$2")
   jq -e '.merged == true' <<<"$result" >/dev/null || project_error "GitHub did not merge the PR."
   printf 'Merged https://github.com/%s/pull/%s\n' "$repo" "$1"
@@ -475,6 +467,14 @@ project_protect() {
     workflows_error="Workflow files are inaccessible or unsupported on $repo."
   fi
 
+  local team_effective_requested=$team_requested
+  if [ "$team_effective_requested" = false ] && [ "$(jq -r '.team // false' <<<"$workflows")" = true ]; then
+    team_effective_requested=true
+  fi
+  if [ "$team_effective_requested" = false ] && project_protect_team_requested; then
+    team_effective_requested=true
+  fi
+
   local evaluation
   evaluation=$(jq -n \
     --argjson settings "$settings" \
@@ -484,7 +484,7 @@ project_protect() {
     --argjson actions "$actions" \
     --argjson workflow_permissions "$workflow_permissions" \
     --argjson workflows "$workflows" \
-    --argjson team_requested "$team_requested" \
+    --argjson team_requested "$team_effective_requested" \
     --arg branch "$branch" \
     --arg repo "$repo" \
     --arg managed_state "$managed_state" \

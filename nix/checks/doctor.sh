@@ -12,12 +12,7 @@ mkdir -p "$HOME" "$temp/bin"
   printf '#!%s\n' "$BASH"
   cat <<'EOF'
 case "$*" in
-  "protect --status")
-    [ "$EXPECT_TEAM" != true ] || exit 98
-    ;;
-  "protect --status --team")
-    [ "$EXPECT_TEAM" = true ] || exit 98
-    ;;
+  "protect --status") ;;
   *) exit 99 ;;
 esac
 case "$PROTECT_MODE" in
@@ -79,7 +74,7 @@ grep -q 'project protect --status' "$temp/missing.out"
 mkdir -p .github/workflows
 printf '      team: true\n' >.github/workflows/protection.yml
 printf '    uses: Cody-W-Tucker/dev-templates/.github/workflows/protection.yml@0000000000000000000000000000000000000000\n' >>.github/workflows/protection.yml
-EXPECT_TEAM=true PROTECT_MODE=ok "$doctor" >"$temp/team.out" 2>&1 || true
+PROTECT_MODE=ok "$doctor" >"$temp/team.out" 2>&1 || true
 grep -qxF 'ok    protection: Playbook PR protection is effective on owner/demo.' "$temp/team.out"
 rm -rf .github
 

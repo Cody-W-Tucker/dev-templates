@@ -167,19 +167,8 @@ if [ -n "$github_repo" ]; then
   if ! command -v project >/dev/null 2>&1; then
     note "protection: not verified" "The project command is not available here, so GitHub repository protection on $github_repo was not checked. Run project protect --status once project is available."
   else
-    protect_args=(protect --status)
-    if [ -d .github/workflows ]; then
-      for workflow in .github/workflows/*; do
-        [ -f "$workflow" ] || continue
-        if grep -q 'dev-templates/\.github/workflows/protection\.yml@' "$workflow" &&
-          grep -qE '^[[:space:]]*team:[[:space:]]*true[[:space:]]*$' "$workflow"; then
-          protect_args+=(--team)
-          break
-        fi
-      done
-    fi
     protect_status=0
-    protect_output=$(timeout 60 project "${protect_args[@]}" 2>&1) || protect_status=$?
+    protect_output=$(timeout 60 project protect --status 2>&1) || protect_status=$?
     if [ "$protect_status" -eq 0 ]; then
       pass "protection: $(tail -n 1 <<<"$protect_output")"
     elif grep -qE 'Could not read repository settings|Could not read the default branch|inaccessible|unsupported' <<<"$protect_output"; then

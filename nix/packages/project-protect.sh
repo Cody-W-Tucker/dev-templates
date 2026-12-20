@@ -39,10 +39,10 @@ project_protect_workflow_pinned() {
 }
 
 project_protect_remote_workflows() {
-  local repo=$1 listing path content encoded decoded files=0 pinned=true paths
+  local repo=$1 listing path content encoded decoded files=0 pinned=true team=false paths
   if ! project_protect_http_get "repos/$repo/contents/.github/workflows"; then
     if [ "$PROTECT_HTTP_STATUS" = 404 ]; then
-      printf '{"files":0,"sha_pinned":true}\n'
+      printf '{"files":0,"sha_pinned":true,"team":false}\n'
       return 0
     fi
     return 1
@@ -67,8 +67,12 @@ project_protect_remote_workflows() {
     if ! project_protect_workflow_pinned "$decoded"; then
       pinned=false
     fi
+    if printf '%s\n' "$decoded" | grep -q 'dev-templates/\.github/workflows/protection\.yml@' &&
+      printf '%s\n' "$decoded" | grep -qE '^[[:space:]]*team:[[:space:]]*true[[:space:]]*$'; then
+      team=true
+    fi
   done <<<"$paths"
-  jq -cn --argjson files "$files" --argjson pinned "$pinned" '{files: $files, sha_pinned: $pinned}'
+  jq -cn --argjson files "$files" --argjson pinned "$pinned" --argjson team "$team" '{files: $files, sha_pinned: $pinned, team: $team}'
 }
 
 project_protect_print_audit() {

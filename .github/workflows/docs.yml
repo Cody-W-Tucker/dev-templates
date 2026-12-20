@@ -37,19 +37,10 @@ jobs:
             exit 1
           fi
           nix shell "github:NixOS/nixpkgs/$rev#mdbook" --command mdbook build "$BOOK"
-      - name: Archive the book
-        if: inputs.publish
-        env:
-          BOOK: ${{ inputs.book }}
-        run: |
-          tar --dereference --hard-dereference --directory "$BOOK/book" -cvf "$RUNNER_TEMP/artifact.tar" --exclude=.git --exclude=.github .
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf
         if: inputs.publish
         with:
-          name: github-pages
-          path: ${{ runner.temp }}/artifact.tar
-          retention-days: 1
-          if-no-files-found: error
+          path: ${{ inputs.book }}/book
 
   deploy:
     name: Publish to GitHub Pages
