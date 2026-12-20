@@ -7,5 +7,5 @@ A passing test no longer counts as proof that a change is right. A change is pro
 1. Run the tests step of `playbook-bootstrap` (`references/tests.md`): account for every test outside `checks/tests` as `deleted`, `scenario` or `probe`, and put the ledger in the change.
 2. Give each `playbook.workarounds` entry a `breaks` line saying what goes wrong without it.
 3. Where a breakage reproduces in a build sandbox, give its workaround a `probe`, the program that exits 0 while the breakage reproduces and 1 once it does not, and merge `inputs.playbook.lib.workaroundProbes self.nixosConfigurations` into each system's `checks`.
-4. With `programs.playbook.shell` enabled, remove from the default dev shell any tool the baseline runtime already provides (Bash, the core utilities, Git, jq, ripgrep, Python, Node.js).
+4. With `programs.playbook.shell` enabled, remove from the default dev shell any tool the baseline runtime already provides.
 5. Run `playbook-doctor`.
