@@ -69,6 +69,9 @@ git commit -q --allow-empty -m local-only
 
 refuse project start trunk
 refuse project start --bad
+refuse project start feat/empty --from ''
+refuse project start feat/empty --from '' --from trunk
+refuse git show-ref --verify --quiet refs/heads/feat/empty
 project start feat/test
 worktree="$temp/repo.worktrees/feat/test"
 test "$(git -C "$worktree" rev-parse HEAD)" = "$base"
@@ -83,9 +86,14 @@ test "$(git -C "$worker_worktree" rev-parse HEAD)" = "$base"
 refuse git -C "$worker_worktree" config --get branch.feat/worker.merge
 printf 'worker\n' >"$worker_worktree/worker.txt"
 (cd "$worktree" && refuse project integrate feat/worker)
+(cd "$worktree" && refuse project integrate trunk)
+test -d "$temp/repo"
+git show-ref --verify --quiet refs/heads/trunk
+git tag feat/worker "$base"
 git -C "$worker_worktree" add worker.txt
 git -C "$worker_worktree" commit -qm worker
 (cd "$worktree" && project integrate feat/worker)
+git tag -d feat/worker >/dev/null
 test -f "$worktree/worker.txt"
 test ! -e "$worker_worktree"
 refuse git show-ref --verify --quiet refs/heads/feat/worker

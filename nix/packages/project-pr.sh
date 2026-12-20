@@ -27,14 +27,15 @@ project_primary() {
 }
 
 project_start() {
-  local from="" positional=()
+  local from="" from_given=false positional=()
   while [ "$#" -gt 0 ]; do
     case "$1" in
       --from)
         shift
         [ "$#" -gt 0 ] || project_error "$(project_usage start)"
-        [ -z "$from" ] || project_error "$(project_usage start)"
+        [ "$from_given" = false ] || project_error "$(project_usage start)"
         from=$1
+        from_given=true
         ;;
       -*)
         project_error "$(project_usage start)"
@@ -52,7 +53,7 @@ project_start() {
   fi
   primary=$(project_primary)
   target=${positional[1]:-"${primary}.worktrees/$branch"}
-  if [ -n "$from" ]; then
+  if [ "$from_given" = true ]; then
     if [[ "$from" == -* ]] || ! git check-ref-format "refs/heads/$from"; then
       project_error "Use a valid base branch name."
     fi
@@ -90,17 +91,19 @@ project_integrate() {
   [ -z "$changes" ] || project_error "Commit or clean changes in $current before integrating $worker."
   worker_worktree=$(git -C "$primary" worktree list --porcelain |
     awk -v ref="branch refs/heads/$worker" '/^worktree /{path=substr($0, 10)} $0 == ref {print path}')
+  [ "$worker_worktree" != "$primary" ] ||
+    project_error "Cannot integrate $worker from the primary checkout."
   if [ -n "$worker_worktree" ]; then
     changes=$(git -C "$worker_worktree" status --porcelain)
     [ -z "$changes" ] || project_error "Commit or clean changes in $worker_worktree before integrating $worker."
   fi
-  if ! git merge --no-edit "$worker"; then
+  if ! git merge --no-edit "refs/heads/$worker"; then
     project_error "Merge conflicts while integrating $worker into $current. Resolve them here and finish the merge; $worker and its worktree were kept."
   fi
   if [ -n "$worker_worktree" ]; then
     git -C "$primary" worktree remove "$worker_worktree"
   fi
-  git -C "$primary" branch -d "$worker"
+  git branch -d "$worker"
 }
 
 project_protect_team_requested() {
