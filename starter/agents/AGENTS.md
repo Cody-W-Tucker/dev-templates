@@ -27,8 +27,6 @@ Pick the route before writing any repository file. No explicit direct-to-main au
 
 ## Reporting
 
-- Before you report work done, check each thing the person asked for against evidence you opened in this session.
 - Before `project ship`, run nothing the pipeline runs: no formatter, lint, tests or builds. Check by hand only what it cannot see, such as a live service or a host's state.
 - For a pull request, report from the pipeline's run: what it ran and what passed.
-- Before a summary or a commit, read `git status` and name the files you changed.
 - For noisy checks use `project check -- <command> [args...]`. It returns the command's status and reports a private log path. Use `project check --flake <name>` to reuse a local Nix check result. Report success only from a completed check's status and output.
