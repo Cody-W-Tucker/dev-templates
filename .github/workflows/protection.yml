@@ -18,10 +18,18 @@ permissions:
   contents: read
 jobs:
   audit:
-    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      - name: Require the default branch
+        env:
+          REF: ${{ github.ref }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          if [[ "$REF" != "refs/heads/$DEFAULT_BRANCH" ]]; then
+            echo "Start the protection audit from the default branch ($DEFAULT_BRANCH), not ${REF#refs/heads/}." >&2
+            exit 1
+          fi
       - uses: DeterminateSystems/determinate-nix-action@cd3e3d6d91e9e7ba9b416a3ad5e5ea1fbc2c072f
       - name: Build the pinned auditor
         env:

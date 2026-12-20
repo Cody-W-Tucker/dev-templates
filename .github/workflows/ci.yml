@@ -26,7 +26,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
-      id-token: write
       contents: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -37,6 +36,8 @@ jobs:
           fail-mode: true
       - uses: DeterminateSystems/determinate-nix-action@cd3e3d6d91e9e7ba9b416a3ad5e5ea1fbc2c072f
       - uses: DeterminateSystems/flakehub-cache-action@8b985f8a10a3b496a5d0373e30c8d3eeecb7f412
+        with:
+          use-gha-cache: enabled
       - name: Check formatting
         run: nix develop --command check-formatting
       - name: Flake check
@@ -47,7 +48,6 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     permissions:
-      id-token: write
       contents: read
     strategy:
       fail-fast: false
@@ -62,6 +62,8 @@ jobs:
           persist-credentials: false
       - uses: DeterminateSystems/determinate-nix-action@cd3e3d6d91e9e7ba9b416a3ad5e5ea1fbc2c072f
       - uses: DeterminateSystems/flakehub-cache-action@8b985f8a10a3b496a5d0373e30c8d3eeecb7f412
+        with:
+          use-gha-cache: enabled
       - name: Flake check
         run: nix flake check --no-write-lock-file --print-build-logs
       - name: Build templates
