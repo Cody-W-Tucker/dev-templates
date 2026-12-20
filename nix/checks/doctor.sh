@@ -26,6 +26,13 @@ case "$PROTECT_MODE" in
     echo "project: Playbook PR protection is not effective on owner/demo." >&2
     exit 1
     ;;
+  unsupported-summary)
+    echo "Protection audit for owner/demo (branch main, solo):"
+    echo "  Actions: enabled=true allowed_actions=all sha_pinning_required=unsupported sha_pinning_supported=false workflows_sha_pinned=true workflow_files=1"
+    echo "Protection issue: Protect the default branch from deletion." >&2
+    echo "project: Playbook PR protection is not effective on owner/demo." >&2
+    exit 1
+    ;;
   offline)
     echo "project: Could not read repository settings for owner/demo (HTTP 000)." >&2
     exit 1
@@ -70,6 +77,13 @@ run missing
 grep -q '^fix   protection' "$temp/missing.out"
 grep -q 'project protect --apply' "$temp/missing.out"
 grep -q 'project protect --status' "$temp/missing.out"
+
+run unsupported-summary
+grep -q '^fix   protection' "$temp/unsupported-summary.out"
+if grep -q '^note  protection: not verified' "$temp/unsupported-summary.out"; then
+  echo "doctor treated a summary unsupported value as unverified protection" >&2
+  exit 1
+fi
 
 mkdir -p .github/workflows
 printf '      team: true\n' >.github/workflows/protection.yml

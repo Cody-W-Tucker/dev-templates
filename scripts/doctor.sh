@@ -171,7 +171,7 @@ if [ -n "$github_repo" ]; then
     protect_output=$(timeout 60 project protect --status 2>&1) || protect_status=$?
     if [ "$protect_status" -eq 0 ]; then
       pass "protection: $(tail -n 1 <<<"$protect_output")"
-    elif grep -qE 'Could not read repository settings|Could not read the default branch|inaccessible|unsupported' <<<"$protect_output"; then
+    elif grep -qE '^project: Could not read repository settings|^project: Could not read the default branch|^Protection blocker: .*inaccessible or unsupported' <<<"$protect_output"; then
       note "protection: not verified" "$protect_output
 GitHub repository protection on $github_repo could not be fully checked (offline, not logged in, no access, or unsupported settings). Run project protect --status when GitHub is reachable; the project is not fully adopted until it passes."
     elif grep -qE '^project: |multiple Playbook PR rulesets' <<<"$protect_output"; then
