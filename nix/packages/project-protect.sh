@@ -1,5 +1,56 @@
 PROTECT_HTTP_STATUS=000
 PROTECT_HTTP_BODY=''
+PROTECT_GATE='Playbook PR gate / No Mistakes'
+PROTECT_VERIFY='Playbook CI / Verify'
+PROTECT_REQUIRED='[]'
+PROTECT_RULESETS_WAIVED=false
+
+project_protect_parse_exceptions() {
+  local parsed
+  parsed=$(printf '%s\n' "$1" | yq eval -o=json '.' - 2>/dev/null) || return 1
+  jq -ce '
+    select(type == "object" and keys == ["exceptions"]) | .exceptions |
+    select(type == "object" and length > 0 and (keys - ["rulesets", "verify"]) == []) |
+    select(all(.[]; type == "string" and test("[^[:space:]]")))
+  ' <<<"$parsed" 2>/dev/null
+}
+
+project_protect_remote_exceptions() {
+  local repo=$1 branch=$2 encoded decoded
+  encoded=$(jq -rn --arg v "$branch" '$v | @uri')
+  if ! project_protect_http_get "repos/$repo/contents/checks/protection.yml?ref=$encoded"; then
+    [ "$PROTECT_HTTP_STATUS" = 404 ] || return 1
+    printf '{}\n'
+    return 0
+  fi
+  decoded=$(jq -er '.content' <<<"$PROTECT_HTTP_BODY" 2>/dev/null | tr -d '\r\n' | base64 -d 2>/dev/null) || return 1
+  project_protect_parse_exceptions "$decoded"
+}
+
+project_protect_required() {
+  jq -cn --arg gate "$PROTECT_GATE" --arg verify "$PROTECT_VERIFY" --argjson exceptions "$1" \
+    '[$gate] + (if $exceptions | has("verify") then [] else [$verify] end)'
+}
+
+project_protect_head_passed() {
+  local repo=$1 sha=$2 runs='[]' page=1 page_runs count
+  while :; do
+    page_runs=$(gh api --hostname github.com "repos/$repo/commits/$sha/check-runs?per_page=100&page=$page" 2>/dev/null) ||
+      project_error "Could not read the checks on $sha, so nothing was merged."
+    count=$(jq -er '.check_runs | length' <<<"$page_runs") ||
+      project_error "Could not read the checks on $sha, so nothing was merged."
+    runs=$(jq -c --argjson acc "$runs" '$acc + .check_runs' <<<"$page_runs")
+    [ "$count" -eq 100 ] || break
+    page=$((page + 1))
+  done
+  jq -e --argjson required "$PROTECT_REQUIRED" '
+    . as $runs |
+    all($required[]; . as $context |
+      [$runs[] | select(.name == $context and .app.id == 15368)] | sort_by(.id) | last |
+      . != null and .status == "completed" and .conclusion == "success")
+  ' <<<"$runs" >/dev/null ||
+    project_error "GitHub cannot enforce checks on $repo, so the latest run of each must have passed on $sha first: $(jq -r 'join(", ")' <<<"$PROTECT_REQUIRED")."
+}
 
 project_protect_http_get() {
   local endpoint=$1 raw=''
@@ -84,7 +135,8 @@ project_protect_print_audit() {
     "  Effective: deletion=\($s.effective.deletion) non_fast_forward=\($s.effective.non_fast_forward) pull_request=\($s.effective.pull_request) squash_only=\($s.effective.squash_only) threads_resolved=\($s.effective.threads_resolved) strict_checks=\($s.effective.strict_checks) approvals=\($s.effective.approvals) dismiss_stale=\($s.effective.dismiss_stale) last_push_approval=\($s.effective.last_push_approval)",
     "  Actions: enabled=\($s.actions.enabled) allowed_actions=\($s.actions.allowed_actions) sha_pinning_required=\($s.actions.sha_pinning_required) sha_pinning_supported=\($s.actions.sha_pinning_supported) workflows_sha_pinned=\($s.workflows.sha_pinned) workflow_files=\($s.workflows.files)",
     "  Workflow permissions: default_workflow_permissions=\($s.workflow_permissions.default_workflow_permissions) can_approve_pull_request_reviews=\($s.workflow_permissions.can_approve_pull_request_reviews)",
-    "  Repository settings: allow_squash_merge=\($s.allow_squash_merge) delete_branch_on_merge=\($s.delete_branch_on_merge)"
+    "  Repository settings: allow_squash_merge=\($s.allow_squash_merge) delete_branch_on_merge=\($s.delete_branch_on_merge)",
+    (.exceptions | to_entries[] | "  Exception: \(.key): \(.value)")
   ' <<<"$evaluation"
 }
 
@@ -119,7 +171,7 @@ project_protect_checks_ready() {
         jq -e 'type == "object"' <<<"$page_runs" >/dev/null 2>&1 || break
         rcount=$(jq '(.check_runs // []) | length' <<<"$page_runs")
         runs=$(jq -c --argjson acc "$runs" --argjson pg "$page_runs" '$acc + ($pg.check_runs // [])' <<<"$runs") || break
-        if jq -e --arg cutoff "$cutoff" '
+        if jq -e --arg cutoff "$cutoff" --argjson required "$PROTECT_REQUIRED" '
           def ok($ctx):
             any(.[];
               .name == $ctx and
@@ -128,7 +180,7 @@ project_protect_checks_ready() {
               .app.id == 15368 and
               .completed_at != null and
               .completed_at >= $cutoff);
-          ok("Playbook PR gate / No Mistakes") and ok("Playbook CI / Verify")
+          . as $runs | all($required[]; . as $context | $runs | ok($context))
         ' <<<"$runs" >/dev/null 2>&1; then
           return 0
         fi
@@ -139,5 +191,5 @@ project_protect_checks_ready() {
     [ "$count" -lt 100 ] && break
     page=$((page + 1))
   done
-  project_error "Before applying protection, both Playbook PR gate / No Mistakes and Playbook CI / Verify must succeed on the same recent default-branch pull request head within 7 days."
+  project_error "Before applying protection, $(jq -r 'if length > 1 then "both " + join(" and ") else .[0] end' <<<"$PROTECT_REQUIRED") must succeed on the same recent default-branch pull request head within 7 days."
 }

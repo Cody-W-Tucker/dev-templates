@@ -27,16 +27,7 @@
       type: "required_status_checks",
       parameters: {
         strict_required_status_checks_policy: true,
-        required_status_checks: [
-          {
-            context: "Playbook PR gate / No Mistakes",
-            integration_id: 15368
-          },
-          {
-            context: "Playbook CI / Verify",
-            integration_id: 15368
-          }
-        ]
+        required_status_checks: ($required | map({context: ., integration_id: 15368}))
       }
     }
   ]

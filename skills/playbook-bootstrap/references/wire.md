@@ -78,6 +78,16 @@ For a GitHub repository:
 4. Prove both checks on a test pull request before requiring them; `project protect --apply` refuses until both have succeeded on the same recent pull request head. Preview with `project protect`; then a repository admin runs `project protect --apply` (or `--apply --team`). It creates or extends its own repository ruleset, turns on deletion of merged branches, tightens Actions and workflow permissions, and leaves other rulesets alone. Verify with `project protect --status` (or `--status --team`).
 5. Choose solo (the default, no approving review required) or `--team` (one approving review, dismissing stale reviews and approving the last push), and keep that choice consistent in `project protect` and the audit caller. In a GitHub organization on Team or Enterprise, an owner can require the shared workflows or their checks for repositories with an organization ruleset, including its required-workflow rule where available; organization rulesets add to repository rulesets and only organization owners can edit them. `project protect --status` reads effective rules from organization rulesets and classic branch protection too, while `--apply` manages only the repository's own ruleset and settings.
 
+When a repository cannot meet one requirement, commit `checks/protection.yml` with the person's agreement and a reason for each exception:
+
+```yaml
+exceptions:
+  verify: "The flake needs a private input, so shared CI cannot evaluate it; No Mistakes runs the lint and builds."
+  rulesets: "A private repository on a GitHub plan without rulesets."
+```
+
+`verify` drops only the **Playbook CI / Verify** requirement; leave the `verify` job out of the PR caller too. `rulesets` counts only while GitHub itself says the plan lacks them, and `project finish` then requires the latest run of each required check to have passed on the reviewed head. The file is read from the default branch, so a pull request cannot exempt itself; merge the one that adds it on GitHub. Every other requirement still applies.
+
 Limitations: the ruleset protects the default branch, not stacked intermediate branches. The gate reads the No Mistakes declaration from PR text and the calling workflow is repository code, so both are review surface; the setup does not distinguish a person from agents sharing their credentials. To reserve merging for maintainers, give agents a separate identity and use a separate GitHub rule restricting who can update the default branch, with an exception for maintainers rather than for checks. The audit is scheduled and detects drift after it happens, and its token stays read-only. A GitHub login that cannot read repository administration, rulesets or Actions settings leaves protection unverified, not adopted.
 
 ## The editor
