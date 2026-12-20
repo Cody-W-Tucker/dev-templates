@@ -40,7 +40,9 @@ expect "--version passes through for shell detection" yes "$("$shell" --version 
 mkdir "$temp/plain"
 cd "$temp/plain"
 expect "outside git the command runs as is" "plain:" "$("$shell" -c 'echo "plain:${FROM_DEV_SHELL-}"')"
-expect "the baseline runtime is on PATH everywhere" yes "$("$shell" -c 'command -v jq >/dev/null && python3 -c "print(\"yes\")"')"
+expect "the baseline runtime reads YAML" 42 "$("$shell" -c 'echo "answer: 42" | yq -o=json . | jq .answer')"
+expect "baseline Python reads YAML" 42 "$("$shell" -c 'python3 -c "import yaml; print(yaml.safe_load(\"answer: 42\")[\"answer\"])"')"
+expect "the baseline runtime inspects binaries" test "$("$shell" -c 'echo 007465737400 | xxd -r -p | strings')"
 
 git init -q -b main "$temp/nonflake"
 cd "$temp/nonflake"

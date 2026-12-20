@@ -18,6 +18,7 @@ let
         with pkgs;
         [
           bashInteractive
+          binutils
           coreutils
           diffutils
           findutils
@@ -30,8 +31,10 @@ let
           inventory
           jq
           nodejs
-          python3
+          (python3.withPackages (ps: [ ps.pyyaml ]))
           ripgrep
+          xxd
+          yq-go
         ]
       );
       PLAYBOOK_TOOLS = pkgs.lib.makeBinPath (
