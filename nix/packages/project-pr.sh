@@ -418,10 +418,10 @@ project_protect() {
     else
       source_detail=null
     fi
-    if jq -e '.bypass_actors == []' <<<"$source_detail" >/dev/null; then
+    if jq -e '.enforcement == "active" and .target == "branch" and .bypass_actors == []' <<<"$source_detail" >/dev/null 2>&1; then
       trusted=$(jq -c --argjson id "$source_id" '. + [$id]' <<<"$trusted")
     else
-      printf 'Ruleset %s has bypass actors or its bypass list is inaccessible; ignoring its guarantees.\n' "$source_id" >&2
+      printf 'Ruleset %s is not an active ruleset without bypass actors or is inaccessible; ignoring its guarantees.\n' "$source_id" >&2
     fi
   done < <(jq -r 'map(.ruleset_id) | unique[]' <<<"$rules")
   rules=$(jq -c --argjson trusted "$trusted" 'map(select(.ruleset_id as $id | $trusted | index($id) != null))' <<<"$rules")

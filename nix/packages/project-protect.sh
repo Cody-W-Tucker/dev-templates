@@ -88,35 +88,49 @@ project_protect_print_findings() {
 }
 
 project_protect_checks_ready() {
-  local repo=$1 branch=$2 pulls shas sha runs seen=' ' cutoff
-  if ! pulls=$(gh api --hostname github.com "repos/$repo/pulls?state=all&sort=updated&direction=desc&per_page=20" 2>/dev/null); then
-    project_error "Could not read recent pull requests for $repo to verify the required checks."
-  fi
-  jq -e 'type == "array"' <<<"$pulls" >/dev/null 2>&1 ||
-    project_error "Could not read recent pull requests for $repo to verify the required checks."
+  local repo=$1 branch=$2 pulls page_runs shas sha runs seen=' ' cutoff encoded page=1 rpage rcount count
   cutoff=$(date -u -d '7 days ago' '+%Y-%m-%dT%H:%M:%SZ')
-  shas=$(jq -r --arg base "$branch" '.[] | select((.base.ref // "") == $base) | .head.sha // empty' <<<"$pulls")
-  while IFS= read -r sha; do
-    [ -n "$sha" ] || continue
-    [[ "$seen" == *" $sha "* ]] && continue
-    seen+="$sha "
-    if ! runs=$(gh api --hostname github.com "repos/$repo/commits/$sha/check-runs?per_page=100" 2>/dev/null); then
-      continue
+  encoded=$(jq -rn --arg v "$branch" '$v | @uri')
+  while :; do
+    if ! pulls=$(gh api --hostname github.com "repos/$repo/pulls?state=all&base=$encoded&sort=updated&direction=desc&per_page=100&page=$page" 2>/dev/null); then
+      project_error "Could not read recent pull requests for $repo to verify the required checks."
     fi
-    if jq -e --arg cutoff "$cutoff" '
-      def ok($runs; $ctx):
-        any($runs[];
-          .name == $ctx and
-          .status == "completed" and
-          .conclusion == "success" and
-          .app.id == 15368 and
-          .completed_at != null and
-          .completed_at >= $cutoff);
-      (.check_runs // []) as $runs |
-      ok($runs; "Playbook PR gate / No Mistakes") and ok($runs; "Playbook CI / Verify")
-    ' <<<"$runs" >/dev/null 2>&1; then
-      return 0
-    fi
-  done <<<"$shas"
+    jq -e 'type == "array"' <<<"$pulls" >/dev/null 2>&1 ||
+      project_error "Could not read recent pull requests for $repo to verify the required checks."
+    count=$(jq 'length' <<<"$pulls")
+    shas=$(jq -r --arg base "$branch" '.[] | select((.base.ref // "") == $base) | .head.sha // empty' <<<"$pulls")
+    while IFS= read -r sha; do
+      [ -n "$sha" ] || continue
+      [[ "$seen" == *" $sha "* ]] && continue
+      seen+="$sha "
+      runs='[]'
+      rpage=1
+      while :; do
+        if ! page_runs=$(gh api --hostname github.com "repos/$repo/commits/$sha/check-runs?per_page=100&page=$rpage" 2>/dev/null); then
+          break
+        fi
+        jq -e 'type == "object"' <<<"$page_runs" >/dev/null 2>&1 || break
+        rcount=$(jq '(.check_runs // []) | length' <<<"$page_runs")
+        runs=$(jq -c --argjson acc "$runs" --argjson pg "$page_runs" '$acc + ($pg.check_runs // [])' <<<"$runs") || break
+        if jq -e --arg cutoff "$cutoff" '
+          def ok($ctx):
+            any(.[];
+              .name == $ctx and
+              .status == "completed" and
+              .conclusion == "success" and
+              .app.id == 15368 and
+              .completed_at != null and
+              .completed_at >= $cutoff);
+          ok("Playbook PR gate / No Mistakes") and ok("Playbook CI / Verify")
+        ' <<<"$runs" >/dev/null 2>&1; then
+          return 0
+        fi
+        [ "$rcount" -lt 100 ] && break
+        rpage=$((rpage + 1))
+      done
+    done <<<"$shas"
+    [ "$count" -lt 100 ] && break
+    page=$((page + 1))
+  done
   project_error "Before applying protection, both Playbook PR gate / No Mistakes and Playbook CI / Verify must succeed on the same recent default-branch pull request head within 7 days."
 }

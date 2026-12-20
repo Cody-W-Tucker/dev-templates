@@ -17,11 +17,7 @@
 (
   reduce ($dsc.required_status_checks // [])[] as $want (
     ($er | map(select(.type == "required_status_checks")) | map(.parameters.required_status_checks // []) | add // []);
-    if any(.[]; .context == $want.context and (.integration_id // 0) == $want.integration_id) then
-      .
-    else
-      (map(select(.context != $want.context or .integration_id != null)) + [$want])
-    end
+    (map(select(.context != $want.context)) + [$want])
   )
 ) as $checks |
 ($basesc + {

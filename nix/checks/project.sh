@@ -193,14 +193,14 @@ gh() {
       printf '{"merged":true}\n'
       ;;
     *'repos/owner/demo/pulls?state=open&head=owner:feat/test'*) printf '9\n' ;;
-    *'repos/owner/demo/pulls?state=all&sort=updated&direction=desc&per_page=20'*)
+    *'repos/owner/demo/pulls?state=all&'*"base=trunk"*)
       if [ -f "$PROJECT_TEST_PULLS" ]; then
         cat "$PROJECT_TEST_PULLS"
       else
         jq -n --arg sha "$PROJECT_TEST_HEAD" '[{number: 9, base: {ref: "trunk"}, head: {sha: $sha}}]'
       fi
       ;;
-    *'repos/owner/demo/commits/'*'/check-runs?per_page=100'*)
+    *'repos/owner/demo/commits/'*'/check-runs?'*)
       local sha=${last#repos/owner/demo/commits/}
       sha=${sha%%/*}
       if [ -f "$PROJECT_TEST_TEMP/checks-$sha.json" ]; then
