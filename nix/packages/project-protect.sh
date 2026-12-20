@@ -26,7 +26,10 @@ project_protect_workflow_pinned() {
   while IFS= read -r value; do
     [ -n "$value" ] || continue
     case "$value" in
-      ./* | docker://*) continue ;;
+      ./*) continue ;;
+      docker://*)
+        [[ "$value" =~ @sha256:[0-9a-fA-F]{64}$ ]] || return 1
+        continue ;;
     esac
     if [[ ! "$value" =~ @[0-9a-fA-F]{40}$ ]]; then
       return 1
