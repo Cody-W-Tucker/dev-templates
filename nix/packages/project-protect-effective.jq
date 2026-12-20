@@ -28,6 +28,12 @@ def effective_checks:
            {context: .context, integration_id: (.app_id // null), strict: $strict, source: "classic"}) ]
     else [] end));
 effective_checks as $ec |
+($exceptions | has("verify")) as $verify_waived |
+def verify_still_required:
+  ($verify_unfiltered == true or
+   any($ec[]; .context == "Playbook CI / Verify") or
+   any(($classic.required_status_checks.checks // [])[]; .context == "Playbook CI / Verify") or
+   any(($classic.required_status_checks.contexts // [])[]; . == "Playbook CI / Verify"));
 def checks:
   [
     {
@@ -38,7 +44,7 @@ def checks:
       context: "Playbook CI / Verify",
        ok: any($ec[]; .context == "Playbook CI / Verify" and .strict == true and .integration_id == 15368)
     }
-  ];
+  ] | map(select(($verify_waived and .context == "Playbook CI / Verify") | not));
 def approvals:
   ([ (pr_rule_params | map(.required_approving_review_count // 0) | max // 0),
      (if classic_pr != null then (classic_pr.required_approving_review_count // 0) else 0 end),
@@ -107,12 +113,16 @@ def issues:
   [
     (if allow_squash != true then "Enable squash merges in GitHub settings first." else empty end),
     (if delete_on_merge != true then "Enable automatic branch deletion in GitHub settings." else empty end),
+    (if ($exceptions | has("rulesets")) and ($rulesets_waived | not) then "Remove the rulesets exception from checks/protection.yml: GitHub offers rulesets on \($repo)." else empty end),
+    (if $verify_waived and verify_still_required then "Playbook CI / Verify is still required by branch protection; apply protection to drop it from the managed ruleset and remove it elsewhere, or remove the verify exception." else empty end),
+    (if $rulesets_waived then empty else
     (if deletion != true then "Protect the default branch from deletion." else empty end),
     (if non_fast_forward != true then "Protect the default branch from force pushes." else empty end),
     (if pull_request != true then "Require pull requests on the default branch." else empty end),
     (if squash_only != true then "Allow only squash merges on the default branch." else empty end),
     (if threads_resolved != true then "Require review threads to be resolved before merge." else empty end),
-    (checks_ok[] | select(.ok != true) | "Require the \(.context) check from GitHub Actions with strict matching."),
+    (checks_ok[] | select(.ok != true) | "Require the \(.context) check from GitHub Actions with strict matching.")
+    end),
     (if team and approvals < 1 then "Require at least 1 approving review for team protection." else empty end),
     (if team and dismiss_stale != true then "Dismiss stale reviews on push for team protection." else empty end),
     (if team and last_push != true then "Require approval of the last push for team protection." else empty end),
@@ -141,9 +151,11 @@ def blockers:
     (if $wf != null and $wf.files == 0 then "Install the PR workflows on the default branch first."
      elif $wf != null and $wf.sha_pinned != true then "Pin external workflow actions to full commit SHAs on the default branch first." else empty end),
     (if $act != null and $act.enabled != true then "GitHub Actions is disabled. Review the repository policy before enabling it." else empty end),
+    (if $rulesets_waived then empty else
     (if $rulesets_inaccessible then "Repository rulesets are inaccessible or unsupported for \($repo)." else empty end),
     (if $rules_inaccessible then "Effective branch rules for \($branch) are inaccessible or unsupported." else empty end),
-    (if $classic_inaccessible then "Classic branch protection for \($branch) is inaccessible or unsupported." else empty end),
+    (if $classic_inaccessible then "Classic branch protection for \($branch) is inaccessible or unsupported." else empty end)
+    end),
     (if $ms == "inaccessible" then "The Playbook PR protection ruleset is inaccessible or unsupported." else empty end),
     (if $multiple_managed then "Found multiple Playbook PR rulesets." else empty end),
     (if $actions_error != "" then $actions_error else empty end),
@@ -152,6 +164,7 @@ def blockers:
   ];
 {
   team: team,
+  exceptions: $exceptions,
   summary: {
     managed: $ms,
     ruleset_enforcement: (if $m != null then ($m.enforcement // null) else null end),

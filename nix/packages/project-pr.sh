@@ -145,6 +145,9 @@ project_finish() {
     head=""
   primary=$(project_primary)
   project_protect --status
+  if [ "$PROTECT_RULESETS_WAIVED" = true ]; then
+    project_protect_head_passed "$repo" "$2"
+  fi
   result=$(gh api --hostname github.com --method PUT "repos/$repo/pulls/$1/merge" -f merge_method=squash -f "sha=$2")
   jq -e '.merged == true' <<<"$result" >/dev/null || project_error "GitHub did not merge the PR."
   printf 'Merged https://github.com/%s/pull/%s\n' "$repo" "$1"
@@ -359,8 +362,10 @@ project_protect() {
   if [ -n "$repo" ] && [ "$mode" != --status ]; then
     project_error "--repo is only valid with --status."
   fi
+  local exceptions='{}'
   if [ "$mode" = --plan ]; then
-    jq -n --arg name "$name" --argjson team "$team_requested" -f "$PROJECT_PROTECT_DESIRED"
+    jq -n --arg name "$name" --argjson team "$team_requested" \
+      --argjson required "$(project_protect_required "$exceptions")" -f "$PROJECT_PROTECT_DESIRED"
     return
   fi
 
@@ -374,6 +379,15 @@ project_protect() {
   settings=$PROTECT_HTTP_BODY
   branch=$(jq -er '.default_branch' <<<"$settings") ||
     project_error "Could not read the default branch for $repo."
+  exceptions=$(project_protect_remote_exceptions "$repo" "$branch") ||
+    project_error "checks/protection.yml on $branch is unreadable or invalid; it must hold only exceptions: verify or rulesets, each with a reason."
+  PROTECT_REQUIRED=$(project_protect_required "$exceptions")
+  PROTECT_RULESETS_WAIVED=false
+  if jq -e 'has("rulesets")' <<<"$exceptions" >/dev/null &&
+    ! project_protect_http_get "repos/$repo/rulesets" && [ "$PROTECT_HTTP_STATUS" = 403 ] &&
+    jq -e '.message | startswith("Upgrade to GitHub")' <<<"$PROTECT_HTTP_BODY" >/dev/null 2>&1; then
+    PROTECT_RULESETS_WAIVED=true
+  fi
 
   local classic=null classic_inaccessible=false
   if project_protect_http_get "repos/$repo/branches/$branch/protection"; then
@@ -422,15 +436,28 @@ project_protect() {
     rules_inaccessible=true
   fi
 
-  local source_id source_detail trusted='[]'
+  local source_id source_detail source_accessible trusted='[]' enforced_ids='[]' verify_unfiltered=false
+  if [ "$classic_inaccessible" = true ]; then
+    verify_unfiltered=true
+  fi
   while IFS= read -r source_id; do
     [[ "$source_id" =~ ^[0-9]+$ ]] || continue
+    source_accessible=false
     if [ "$source_id" = "${id-}" ]; then
       source_detail=$managed
+      [ "$managed_state" = present ] && source_accessible=true
     elif project_protect_http_get "repos/$repo/rulesets/$source_id"; then
       source_detail=$PROTECT_HTTP_BODY
+      source_accessible=true
     else
       source_detail=null
+    fi
+    if [ "$source_accessible" = true ]; then
+      if [ "$(jq -r '.enforcement // ""' <<<"$source_detail")" = active ]; then
+        enforced_ids=$(jq -c --argjson id "$source_id" '. + [$id]' <<<"$enforced_ids")
+      fi
+    else
+      verify_unfiltered=true
     fi
     if jq -e '.enforcement == "active" and .target == "branch" and .bypass_actors == []' <<<"$source_detail" >/dev/null 2>&1; then
       trusted=$(jq -c --argjson id "$source_id" '. + [$id]' <<<"$trusted")
@@ -438,6 +465,11 @@ project_protect() {
       printf 'Ruleset %s is not an active ruleset without bypass actors or is inaccessible; ignoring its guarantees.\n' "$source_id" >&2
     fi
   done < <(jq -r 'map(.ruleset_id) | unique[]' <<<"$rules")
+  if jq -e --argjson ids "$enforced_ids" --arg verify "$PROTECT_VERIFY" '
+    any(.[]; (.ruleset_id as $id | $ids | index($id) != null) and .type == "required_status_checks" and any(.parameters.required_status_checks[]?; .context == $verify))
+  ' <<<"$rules" >/dev/null; then
+    verify_unfiltered=true
+  fi
   rules=$(jq -c --argjson trusted "$trusted" 'map(select(.ruleset_id as $id | $trusted | index($id) != null))' <<<"$rules")
 
   local actions=null actions_error=''
@@ -486,6 +518,9 @@ project_protect() {
     --argjson workflow_permissions "$workflow_permissions" \
     --argjson workflows "$workflows" \
     --argjson team_requested "$team_effective_requested" \
+    --argjson exceptions "$exceptions" \
+    --argjson rulesets_waived "$PROTECT_RULESETS_WAIVED" \
+    --argjson verify_unfiltered "$verify_unfiltered" \
     --arg branch "$branch" \
     --arg repo "$repo" \
     --arg managed_state "$managed_state" \
@@ -504,13 +539,20 @@ project_protect() {
       project_protect_print_findings "$evaluation"
       project_error "Playbook PR protection is not effective on $repo."
     fi
-    printf 'Playbook PR protection is effective on %s.\n' "$repo"
+    if [ "$exceptions" = '{}' ]; then
+      printf 'Playbook PR protection is effective on %s.\n' "$repo"
+    else
+      printf 'Playbook PR protection is effective on %s, with exceptions: %s.\n' "$repo" "$(jq -r 'keys | join(", ")' <<<"$exceptions")"
+    fi
     return
   fi
 
   if [ "$(jq '.blockers | length' <<<"$evaluation")" -gt 0 ]; then
     jq -r '.blockers[] | "Protection blocker: \(.)"' <<<"$evaluation" >&2
     project_error "Cannot apply Playbook PR protection on $repo while protection settings are inaccessible or unsupported."
+  fi
+  if [ "$PROTECT_RULESETS_WAIVED" = true ] && [ "$(jq -r '.team' <<<"$evaluation")" = true ]; then
+    project_error "Team protection needs GitHub rulesets, which are unavailable on $repo, so protection cannot be applied."
   fi
   if [ "$(jq -r '.summary.allow_squash_merge' <<<"$evaluation")" != true ]; then
     project_error "Enable squash merges in GitHub settings first."
@@ -519,12 +561,14 @@ project_protect() {
 
   local team_effective desired merged existing_core merged_core
   team_effective=$(jq -r '.team' <<<"$evaluation")
-  desired=$(jq -n --arg name "$name" --argjson team "$team_effective" -f "$PROJECT_PROTECT_DESIRED")
-  if [ "$managed_state" = present ]; then
+  desired=$(jq -n --arg name "$name" --argjson team "$team_effective" --argjson required "$PROTECT_REQUIRED" -f "$PROJECT_PROTECT_DESIRED")
+  if [ "$PROTECT_RULESETS_WAIVED" = true ]; then
+    :
+  elif [ "$managed_state" = present ]; then
     jq -e '.target == "branch" and (.bypass_actors | type == "array") and
       .conditions.ref_name == {include: ["~DEFAULT_BRANCH"], exclude: []}' <<<"$managed" >/dev/null ||
       project_error "Review the existing ruleset scope and bypass list on GitHub before applying protection."
-    merged=$(jq -n --argjson existing "$managed" --argjson desired "$desired" --arg branch "$branch" -f "$PROJECT_PROTECT_MERGE")
+    merged=$(jq -n --argjson existing "$managed" --argjson desired "$desired" --arg branch "$branch" --argjson drop_contexts "$(jq -c --arg verify "$PROTECT_VERIFY" '[if has("verify") then $verify else empty end]' <<<"$exceptions")" -f "$PROJECT_PROTECT_MERGE")
     existing_core=$(jq -S -c '{name, target, enforcement, bypass_actors, conditions, rules}' <<<"$managed")
     merged_core=$(jq -S -c . <<<"$merged")
     if [ "$existing_core" != "$merged_core" ]; then

@@ -16,7 +16,7 @@
 }) as $prparams |
 (
   reduce ($dsc.required_status_checks // [])[] as $want (
-    ($er | map(select(.type == "required_status_checks")) | map(.parameters.required_status_checks // []) | add // []);
+    ($er | map(select(.type == "required_status_checks")) | map(.parameters.required_status_checks // []) | add // [] | map(select(.context as $ctx | ($drop_contexts // []) | index($ctx) == null)));
     (map(select(.context != $want.context)) + [$want])
   )
 ) as $checks |

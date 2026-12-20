@@ -296,7 +296,11 @@ gh() {
       fi
       ;;
     *'repos/owner/demo/rulesets/7'*)
-      printf '{"id":7,"name":"Org protection","source_type":"Organization","target":"branch","enforcement":"%s","bypass_actors":[]}\n' "${PROJECT_TEST_RULESET7_ENFORCEMENT:-active}"
+      if [ -n "${PROJECT_TEST_RULESET7_ERROR-}" ]; then
+        printf 'HTTP/2.0 %s Error\r\n\r\n{"message":"error"}\n' "$PROJECT_TEST_RULESET7_ERROR"
+        return 1
+      fi
+      printf '{"id":7,"name":"Org protection","source_type":"Organization","target":"branch","enforcement":"%s","bypass_actors":%s}\n' "${PROJECT_TEST_RULESET7_ENFORCEMENT:-active}" "${PROJECT_TEST_RULESET7_BYPASS_ACTORS:-[]}"
       ;;
     *'repos/owner/demo/rulesets/1'*)
       if [ -n "${PROJECT_TEST_RULE_ERROR-}" ]; then
@@ -329,6 +333,20 @@ gh() {
         printf 'HTTP/2.0 404 Not Found\r\n\r\n{"message":"Branch not protected"}\n'
         return 1
       fi
+      ;;
+    *'repos/owner/demo/contents/checks/protection.yml?ref=trunk')
+      if [ ! -f "$PROJECT_TEST_TEMP/protection.yml" ]; then
+        printf 'HTTP/2.0 404 Not Found\r\n\r\n{"message":"Not Found"}\n'
+        return 1
+      fi
+      jq -n --arg content "$(base64 <"$PROJECT_TEST_TEMP/protection.yml")" '{encoding: "base64", content: $content}'
+      ;;
+    *'repos/owner/demo/rulesets')
+      if [ -n "${PROJECT_TEST_PLAN_ERROR-}" ]; then
+        printf 'HTTP/2.0 403 Forbidden\r\n\r\n{"message":"%s"}\n' "$PROJECT_TEST_PLAN_ERROR"
+        return 1
+      fi
+      printf '[]\n'
       ;;
     *'repos/owner/demo/contents/.github/workflows'*)
       if [ "$last" = 'repos/owner/demo/contents/.github/workflows' ]; then
@@ -713,9 +731,128 @@ printf 'jobs:\n  audit:\n    uses: Cody-W-Tucker/dev-templates/.github/workflows
 project protect --status --repo owner/demo >"$temp/status.out"
 grep -q 'branch trunk, solo' "$temp/status.out"
 rm -rf "$worktree/.github"
+
+cp "$PROJECT_TEST_RULE" "$temp/rule.full"
+cp "$PROJECT_TEST_SETTINGS" "$temp/settings.full"
+mkdir -p "$worktree/checks"
+printf 'exceptions:\n  verify: the flake needs a private input\n' >"$worktree/checks/protection.yml"
+project protect | jq -e '.rules[] | select(.type == "required_status_checks").parameters.required_status_checks
+  == [{context: "Playbook PR gate / No Mistakes", integration_id: 15368}, {context: "Playbook CI / Verify", integration_id: 15368}]' >/dev/null
+jq '.rules |= map(if .type == "required_status_checks" then .parameters.required_status_checks |= map(select(.context != "Playbook CI / Verify")) else . end)' "$temp/rule.full" >"$PROJECT_TEST_RULE"
+refuse project protect --status 2>"$temp/status.err"
+grep -q 'Require the Playbook CI / Verify check' "$temp/status.err"
+cp "$worktree/checks/protection.yml" "$temp/protection.yml"
+rm -r "$worktree/checks"
+project protect --status >"$temp/status.out"
+grep -qx '  Exception: verify: the flake needs a private input' "$temp/status.out"
+grep -qx 'Playbook PR protection is effective on owner/demo, with exceptions: verify.' "$temp/status.out"
+jq '.rules |= map(if .type == "required_status_checks" then .parameters.required_status_checks = [{context: "Playbook CI / Verify", integration_id: 15368}] else . end)' "$temp/rule.full" >"$PROJECT_TEST_RULE"
+refuse project protect --status 2>"$temp/status.err"
+grep -q 'Require the Playbook PR gate / No Mistakes check' "$temp/status.err"
+for invalid in 'exceptions: {}' 'exceptions: {verify: ""}' 'exceptions: {verify: true}' 'exceptions: {gate: no}' 'exceptions: {verify: ok}
+other: 1' '['; do
+  printf '%s\n' "$invalid" >"$temp/protection.yml"
+  refuse project protect --status 2>"$temp/status.err"
+  grep -q 'checks/protection.yml on trunk is unreadable or invalid' "$temp/status.err"
+done
+printf 'exceptions:\n  verify: the flake needs a private input\n' >"$temp/protection.yml"
+jq '.rules |= map(if .type == "required_status_checks" then .parameters.required_status_checks += [{context: "Custom / Keep", integration_id: 15368}] else . end)' "$temp/rule.full" >"$PROJECT_TEST_RULE"
+project protect --apply
+jq -e '[.rules[] | select(.type == "required_status_checks").parameters.required_status_checks[] | .context] | sort == ["Custom / Keep", "Other / Check", "Playbook PR gate / No Mistakes"]' "$PROJECT_TEST_RULE" >/dev/null
+project protect --status >/dev/null
+cp "$temp/rule.full" "$PROJECT_TEST_RULE"
+refuse project protect --status 2>"$temp/status.err"
+grep -q 'Playbook CI / Verify is still required by branch protection' "$temp/status.err"
+project protect --apply
+project protect --status >/dev/null
+jq -n '{
+  enforce_admins: {enabled: true},
+  required_status_checks: {strict: true, checks: [
+    {context: "Playbook PR gate / No Mistakes", app_id: 15368},
+    {context: "Playbook CI / Verify", app_id: 15368}
+  ]},
+  required_pull_request_reviews: {
+    required_approving_review_count: 0, dismiss_stale_reviews: false,
+    require_code_owner_reviews: false, require_last_push_approval: false
+  },
+  restrictions: null,
+  required_conversation_resolution: {enabled: true},
+  allow_force_pushes: {enabled: false},
+  allow_deletions: {enabled: false}
+}' >"$PROJECT_TEST_CLASSIC"
+refuse project protect --status 2>"$temp/status.err"
+grep -q 'Playbook CI / Verify is still required by branch protection' "$temp/status.err"
+rm "$PROJECT_TEST_CLASSIC"
+project protect --status >/dev/null
+printf '[[{"type":"deletion","ruleset_id":7,"ruleset_source_type":"Organization","ruleset_source":"org"},{"type":"non_fast_forward","ruleset_id":7,"ruleset_source_type":"Organization","ruleset_source":"org"},{"type":"pull_request","ruleset_id":7,"ruleset_source_type":"Organization","ruleset_source":"org","parameters":{"allowed_merge_methods":["squash"],"required_approving_review_count":0,"dismiss_stale_reviews_on_push":false,"require_code_owner_review":false,"require_last_push_approval":false,"required_review_thread_resolution":true}},{"type":"required_status_checks","ruleset_id":7,"ruleset_source_type":"Organization","ruleset_source":"org","parameters":{"strict_required_status_checks_policy":true,"required_status_checks":[{"context":"Playbook PR gate / No Mistakes","integration_id":15368},{"context":"Playbook CI / Verify","integration_id":15368}]}}]]\n' >"$PROJECT_TEST_EFFECTIVE_RULES"
+refuse project protect --status 2>"$temp/status.err"
+grep -q 'Playbook CI / Verify is still required by branch protection' "$temp/status.err"
+rm "$PROJECT_TEST_EFFECTIVE_RULES"
+project protect --status >/dev/null
+jq -n '{enforce_admins: {enabled: false}, required_status_checks: {strict: true, checks: [{context: "Playbook CI / Verify", app_id: 15368}]}, restrictions: null}' >"$PROJECT_TEST_CLASSIC"
+refuse project protect --status 2>"$temp/status.err"
+grep -q 'Playbook CI / Verify is still required by branch protection' "$temp/status.err"
+rm "$PROJECT_TEST_CLASSIC"
+project protect --status >/dev/null
+printf '[[{"type":"deletion","ruleset_id":7,"ruleset_source_type":"Organization","ruleset_source":"org"},{"type":"non_fast_forward","ruleset_id":7,"ruleset_source_type":"Organization","ruleset_source":"org"},{"type":"pull_request","ruleset_id":7,"ruleset_source_type":"Organization","ruleset_source":"org","parameters":{"allowed_merge_methods":["squash"],"required_approving_review_count":0,"dismiss_stale_reviews_on_push":false,"require_code_owner_review":false,"require_last_push_approval":false,"required_review_thread_resolution":true}},{"type":"required_status_checks","ruleset_id":7,"ruleset_source_type":"Organization","ruleset_source":"org","parameters":{"strict_required_status_checks_policy":true,"required_status_checks":[{"context":"Playbook PR gate / No Mistakes","integration_id":15368},{"context":"Playbook CI / Verify","integration_id":15368}]}}]]\n' >"$PROJECT_TEST_EFFECTIVE_RULES"
+export PROJECT_TEST_RULESET7_ENFORCEMENT=active PROJECT_TEST_RULESET7_BYPASS_ACTORS='[{"actor_id":5,"actor_type":"User","bypass_mode":"always"}]'
+refuse project protect --status 2>"$temp/status.err"
+grep -q 'Playbook CI / Verify is still required by branch protection' "$temp/status.err"
+unset PROJECT_TEST_RULESET7_BYPASS_ACTORS
+export PROJECT_TEST_RULESET7_ERROR=500
+refuse project protect --status 2>"$temp/status.err"
+grep -q 'Playbook CI / Verify is still required by branch protection' "$temp/status.err"
+unset PROJECT_TEST_RULESET7_ENFORCEMENT PROJECT_TEST_RULESET7_ERROR
+rm "$PROJECT_TEST_EFFECTIVE_RULES"
+project protect --status >/dev/null
+printf 'exceptions:\n  rulesets: the plan has none\n' >"$temp/protection.yml"
+refuse project protect --status 2>"$temp/status.err"
+grep -q 'Remove the rulesets exception' "$temp/status.err"
+rm "$PROJECT_TEST_RULE"
+export PROJECT_TEST_RULESETS_ERROR=403 PROJECT_TEST_RULES_ERROR=403 PROJECT_TEST_CLASSIC_ERROR=403
+export PROJECT_TEST_PLAN_ERROR='Resource not accessible by personal access token'
+refuse project protect --status 2>"$temp/status.err"
+grep -q 'Repository rulesets are inaccessible or unsupported' "$temp/status.err"
+export PROJECT_TEST_PLAN_ERROR='Upgrade to GitHub Pro or make this repository public to enable this feature.'
+project protect --status >"$temp/status.out"
+grep -qx 'Playbook PR protection is effective on owner/demo, with exceptions: rulesets.' "$temp/status.out"
+refuse project protect --status --team 2>"$temp/status.err"
+grep -q 'for team protection' "$temp/status.err"
+jq '.delete_branch_on_merge = false' "$temp/settings.full" >"$PROJECT_TEST_SETTINGS"
+refuse project protect --status 2>"$temp/status.err"
+grep -q 'Enable automatic branch deletion' "$temp/status.err"
+: >"$PROJECT_TEST_LOG"
+project protect --apply
+refuse grep -qE -- '--method (POST|PUT) repos/owner/demo/rulesets' "$PROJECT_TEST_LOG"
+project protect --status >/dev/null
+: >"$PROJECT_TEST_LOG"
+refuse project protect --apply --team 2>"$temp/apply.err"
+grep -q 'Team protection needs GitHub rulesets' "$temp/apply.err"
+refuse grep -qE -- '--method (POST|PUT|PATCH)' "$PROJECT_TEST_LOG"
+: >"$PROJECT_TEST_LOG"
+run='{"name":"%s","id":%s,"status":"%s","conclusion":%s,"app":{"id":15368}}'
+gate='Playbook PR gate / No Mistakes'
+verify='Playbook CI / Verify'
+for latest in 'completed "failure"' 'in_progress null' absent; do
+  if [ "$latest" = absent ]; then
+    printf "{\"check_runs\":[$run]}\n" "$gate" 1 completed '"success"'
+  else
+    printf "{\"check_runs\":[$run,$run,$run]}\n" "$gate" 1 completed '"success"' "$verify" 3 ${latest} "$verify" 2 completed '"success"'
+  fi >"$PROJECT_TEST_TEMP/checks-$PROJECT_TEST_HEAD.json"
+  refuse project finish 9 "$PROJECT_TEST_HEAD" >"$temp/finish.out" 2>"$temp/finish.err"
+  grep -q 'must have passed on' "$temp/finish.err"
+done
+refuse grep -q 'pulls/9/merge' "$PROJECT_TEST_LOG"
+printf "{\"check_runs\":[$run,$run,$run]}\n" "$gate" 1 completed '"success"' "$verify" 2 completed '"failure"' "$verify" 3 completed '"success"' \
+  >"$PROJECT_TEST_TEMP/checks-$PROJECT_TEST_HEAD.json"
+
 : >"$PROJECT_TEST_LOG"
 project finish 9 "$PROJECT_TEST_HEAD" >"$temp/finish.out" 2>"$temp/finish.err"
 grep -q "Git could not fast-forward it" "$temp/finish.err"
+rm "$PROJECT_TEST_TEMP/checks-$PROJECT_TEST_HEAD.json" "$temp/protection.yml"
+unset PROJECT_TEST_RULESETS_ERROR PROJECT_TEST_RULES_ERROR PROJECT_TEST_CLASSIC_ERROR PROJECT_TEST_PLAN_ERROR
+cp "$temp/rule.full" "$PROJECT_TEST_RULE"
+cp "$temp/settings.full" "$PROJECT_TEST_SETTINGS"
 test ! -e "$PROJECT_TEST_NIX"
 test -d "$worktree"
 grep -q "^The work for this PR is still in $worktree on feat/test\. Remove both with git -C .* worktree remove .* once it holds nothing the PR lacks; if it does, ask the person\.$" "$temp/finish.out"
