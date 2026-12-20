@@ -8,7 +8,7 @@ It gives developers and coding agents a shared baseline so rules are enforced by
 ### What every project runs
 
 Everything here is working infrastructure, not an example to adapt: starter templates per language, deterministic checks, language server diagnostics, end-of-turn evaluation hooks, verification workflows, and project skills.
-Each check ships with what puts it in front of the agent while it works (`playbook-lsp` in the editor or harness, `playbook-turn-check` at the end of a turn) and gates changes before merge (`playbook-lint` in `nix flake check` and the `no-mistakes` pipeline).
+Each check ships with what puts it in front of the agent while it works (`playbook-lsp` in the editor or harness, `playbook-turn-check` at the end of a turn) and gates changes before merge (`playbook-lint` in the `no-mistakes` pipeline, via `nix flake check` except `nixos-vps`, which builds a separate `.#lint` package).
 It stays small, because everything an agent carries costs attention in every session, so the shared baseline holds only what applies broadly and belongs here as a working mechanism rather than advice.
 The playbook is the floor, not the ceiling: a project adds rules for its own domain beside the playbook's in `checks/rules/`, and never copies or edits the playbook's.
 Rules, shared agent instructions (`playbook-agents`), and tools live in one place here, and a project runs them from the version it locks in `flake.lock` (or from the newest published version when it carries no lock).
@@ -17,7 +17,7 @@ Moving the lock is the whole update: new and changed rules, instructions, and to
 
 ### Starter templates and adoption
 
-Every template under `src/` (`astro`, `bun`, `elixir`, `empty`, `go`, `nextjs`, `nix`, `nixos-vps`, `node`, `python`, `shell`) gives a new project a Nix dev shell for its language with the playbook baseline already wired: `playbook-tools` on the shell, `playbook-open` in the shell hook, `playbook-lint` in `checks`, `packages.turn-check`, an `AGENTS.md` pointer to `playbook-agents`, and `.no-mistakes.yaml`.
+Every template under `src/` (`astro`, `bun`, `elixir`, `empty`, `go`, `nextjs`, `nix`, `nixos-vps`, `node`, `python`, `shell`) gives a new project a Nix dev shell for its language with the playbook baseline already wired: `playbook-tools` on the shell, `playbook-open` in the shell hook, `playbook-lint` in `checks` (separately as `packages.lint` in `nixos-vps`), `packages.turn-check`, an `AGENTS.md` pointer to `playbook-agents`, and `.no-mistakes.yaml`.
 Existing projects adopt the same baseline once through `playbook-bootstrap` and `playbook-doctor`: wiring the `playbook` flake input, initializing `checks/playbook.yml`, clearing comments that belong in decision records or code structure (`playbook-comments`), reviewing existing tests, and choosing any optional integrations.
 Upgrades run through `nix flake update playbook` and `playbook-update`, which reconciles any switched-off rules and new findings against the new revision.
 
