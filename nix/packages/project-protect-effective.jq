@@ -13,16 +13,14 @@
 ($workflows // null) as $wf |
 ($branch // "") as $branch |
 ($managed_state // "absent") as $ms |
-($managed_id // "") as $managed_id_str |
 def pr_rule_params: [$r[] | select(.type == "pull_request") | (.parameters // {})];
 def classic_pr: (if $c != null then ($c.required_pull_request_reviews // null) else null end);
 def has_rule($t): any($r[]; .type == $t);
 def effective_checks:
   ([ $r[] | select(.type == "required_status_checks") |
-      (.ruleset_id // null) as $ruleset_id |
       (.parameters.strict_required_status_checks_policy // false) as $strict |
       (.parameters.required_status_checks // [])[] |
-      {context: .context, integration_id: (.integration_id // null), strict: $strict, source: "ruleset", ruleset_id: $ruleset_id} ]
+      {context: .context, integration_id: (.integration_id // null), strict: $strict, source: "ruleset"} ]
    +
    (if $c != null and ($c.required_status_checks // null) != null then
       ($c.required_status_checks.strict // false) as $strict |
@@ -31,9 +29,8 @@ def effective_checks:
     else [] end));
 effective_checks as $ec |
 ($exceptions | has("verify")) as $verify_waived |
-def verify_outside_managed:
-  any($ec[]; .context == "Playbook CI / Verify" and
-    (.source != "ruleset" or .ruleset_id == null or $managed_id_str == "" or ((.ruleset_id | tostring) != $managed_id_str)));
+def verify_still_required:
+  any($ec[]; .context == "Playbook CI / Verify");
 def checks:
   [
     {
@@ -114,7 +111,7 @@ def issues:
     (if allow_squash != true then "Enable squash merges in GitHub settings first." else empty end),
     (if delete_on_merge != true then "Enable automatic branch deletion in GitHub settings." else empty end),
     (if ($exceptions | has("rulesets")) and ($rulesets_waived | not) then "Remove the rulesets exception from checks/protection.yml: GitHub offers rulesets on \($repo)." else empty end),
-    (if $verify_waived and verify_outside_managed then "Playbook CI / Verify is still required outside the Playbook PR protection ruleset; remove it there or remove the verify exception from checks/protection.yml." else empty end),
+    (if $verify_waived and verify_still_required then "Playbook CI / Verify is still required by branch protection; apply protection to drop it from the managed ruleset and remove it elsewhere, or remove the verify exception." else empty end),
     (if $rulesets_waived then empty else
     (if deletion != true then "Protect the default branch from deletion." else empty end),
     (if non_fast_forward != true then "Protect the default branch from force pushes." else empty end),
