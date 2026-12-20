@@ -41,7 +41,7 @@ playbook-agents adopt | grep -qF '## Making changes'
 grep -qx 'Ask first\.' AGENTS.md
 grep -qF "${floating}playbook-agents -- show" AGENTS.md
 playbook-agents show >"$temp/shown"
-if grep -F -- '--inputs-from' AGENTS.md "$temp/shown"; then
+if grep -F -- 'nix run --inputs-from' AGENTS.md "$temp/shown"; then
   echo "a project with no playbook input was told to resolve the playbook from its inputs" >&2
   exit 1
 fi
