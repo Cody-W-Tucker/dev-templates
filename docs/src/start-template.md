@@ -28,6 +28,8 @@ Each shell carries its language tools and its lint. The lint runs in the No Mist
 
 The linked directory shows what its shell carries. The identifier names the template, not the shell. Adopted templates also carry the playbook checks from [Adopt the playbook checks](adopt-playbook.md).
 
+The Python template's lint requires type annotations on function parameters and return values.
+
 ## Changing it
 
 | To change | File |

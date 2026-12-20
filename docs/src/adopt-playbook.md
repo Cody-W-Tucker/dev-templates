@@ -18,6 +18,10 @@ The lint also typechecks agent guidance, such as skills and instruction files. I
 
 Adoption wires the project once. After that, moving the lock is the whole update for rules, agent instructions and tools. New and changed pieces arrive with it. Your `AGENTS.md` points at the shared instructions instead of carrying a copy of them.
 
+The doctor notes an `AGENTS.md` over 8,192 bytes. The note is advisory. Move detail into linked files and keep the root file lean.
+
+The doctor also notes paragraphs in your `AGENTS.md` that match the locked shared instructions. It names their line numbers. A heading alone brings no note. Delete the copied paragraphs. Keep your project's own overrides.
+
 A project may run without the playbook input. Every playbook command then runs the newest published version. Nothing pins its rules or tools. Add the input when a run must be repeatable.
 
 Every template in [`src/`](../../src/) already wires this baseline. In a project started from a template, the first dev shell writes `checks/playbook.yml` for you. In an existing project, adoption adds the same file through the bootstrap. Each rule origin lives in [`lessons/`](../../lessons/).
