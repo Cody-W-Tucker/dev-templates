@@ -176,7 +176,7 @@ if [ -n "$github_repo" ]; then
 GitHub repository protection on $github_repo could not be fully checked (offline, not logged in, no access, or unsupported settings). Run project protect --status when GitHub is reachable; the project is not fully adopted until it passes."
     elif grep -qE '^project: |multiple Playbook PR rulesets' <<<"$protect_output"; then
       fail "protection" "$protect_output
-Preview it with project protect; both checks must succeed on the same recent pull request head before a repository admin runs project protect --apply (add --team for a team repository), then verify with project protect --status."
+Preview it with project protect; each required check must succeed on the same recent pull request head before a repository admin runs project protect --apply (add --team for a team repository), then verify with project protect --status."
     else
       note "protection: not verified" "$protect_output
 GitHub repository protection on $github_repo could not be checked (offline, not logged in, or no access to its rulesets). Run project protect --status when GitHub is reachable; the project is not fully adopted until it passes."

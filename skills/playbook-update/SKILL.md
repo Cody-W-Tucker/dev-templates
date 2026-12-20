@@ -46,7 +46,7 @@ Then repeat the steps of `playbook-bootstrap` the change touches, following thei
 - New tools or changed wiring: run the doctor and follow `wire.md`.
 - New lessons or new languages in the project: `fit.md`.
 - A lesson that now catches comments already in the project: `no-comments.md`.
-- Protection or workflow changes: follow the update note, re-pin the generated callers, set any required repository secrets, and run the doctor. Its `project protect --status` check is live; an offline `note` is not adoption, so repeat it when GitHub is reachable. Prove both checks on a pull request before a repository admin runs `project protect --apply` (or `--apply --team`), then confirm `project protect --status` passes (with `--team` when team protection is used). For a `UPDATE_PR_TOKEN` update pull request, route it through the pipeline or exempt only that dedicated automation in the PR gate for the same repository and exact update branch; never exempt Verify.
+- Protection or workflow changes: follow the update note, re-pin the generated callers, set any required repository secrets, and run the doctor. Its `project protect --status` check is live; an offline `note` is not adoption, so repeat it when GitHub is reachable. Prove each required check on a pull request before a repository admin runs `project protect --apply` (or `--apply --team`), then confirm `project protect --status` passes (with `--team` when team protection is used); follow the update note for a declared `verify` exception. For a `UPDATE_PR_TOKEN` update pull request, route it through the pipeline or exempt only that dedicated automation in the PR gate for the same repository and exact update branch; never exempt Verify instead of declaring that exception.
 
 ## Prove it
 

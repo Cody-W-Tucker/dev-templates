@@ -24,11 +24,13 @@ When the pull request changes after review, the merge refuses. You review the ne
 
 `project finish` also rechecks live GitHub protection before it merges. Unverified or weakened protection blocks the merge, even when the checks are green. `project ship` warns in that case, but still submits your change.
 
+A repository that cannot meet one protection requirement can declare a reasoned exception on its default branch. The status then reports protection as effective with that exception. When GitHub cannot enforce rulesets, `project finish` instead requires the latest run of each required check to have passed on the reviewed head.
+
 ## What your approval covers
 
 Your approval covers the request in your words and the decisions made along the way. No Mistakes owns the review, the checks, and the pull request itself.
 
-The shared pull request checks and repository protection stay one-time opt-ins. Your pull request then shows two required checks: the PR gate and independent CI. [Protect a repository on GitHub](../../updates/2026-12-19-repository-protection.md) gives the adoption steps.
+The shared pull request checks and repository protection stay one-time opt-ins. Your pull request then shows the required checks, normally two: the PR gate and independent CI. A declared `verify` exception leaves only the gate. [Protect a repository on GitHub](../../updates/2026-12-19-repository-protection.md) gives the adoption steps.
 
 ## Changing it
 
