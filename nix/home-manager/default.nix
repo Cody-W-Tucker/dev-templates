@@ -148,7 +148,10 @@ in
             };
             shell = lib.mkIf cfg.shell agentShell;
           };
-          xdg.configFile."opencode/plugins/playbook.js".source = plugin ./opencode.js;
+          xdg.configFile."opencode/plugins/playbook.js".source = pkgs.replaceVars ./opencode.js {
+            harness = bin;
+            ratchet = ratchetBin;
+          };
         }
       ))
       (lib.optionalAttrs (has "pi-coding-agent") (

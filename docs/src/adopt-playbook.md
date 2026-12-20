@@ -14,7 +14,7 @@ No copy of a playbook rule lives in your repository. The rules run from the vers
 
 You cannot keep your own version of a playbook rule. The lint refuses a local rule with a playbook rule's id. Delete the copy with its tests, and send the change it makes home as a feature request. A rule only this project needs keeps its own id and stays.
 
-Claude Code, Codex and Antigravity run ratchet before each tool call. Ratchet checks the call against rules compiled from the project's markdown guidance. A rule can block the call before it runs.
+Claude Code, Codex and Antigravity run ratchet before each tool call, and OpenCode before each shell command. Ratchet checks the call against rules compiled from the project's markdown guidance. A rule can block the call before it runs, or hold it until the person approves.
 
 The lint also typechecks agent guidance, such as skills and instruction files. It reports conflicts, unchecked claims and stale references. An error fails the lint that gates the change.
 

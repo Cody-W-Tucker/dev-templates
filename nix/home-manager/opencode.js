@@ -1,6 +1,22 @@
 import { execFile } from "node:child_process"
 
 const HARNESS = "@harness@"
+const RATCHET = "@ratchet@"
+
+function ratchet(command, directory) {
+  const payload = JSON.stringify({ tool_name: "Bash", tool_input: { command }, cwd: directory })
+  return new Promise((resolve) => {
+    const child = execFile(RATCHET, ["hook", "PreToolUse", "--harness", "claude"], { cwd: directory, timeout: 5_000 }, (error, stdout) => {
+      if (error) console.error(`[playbook] ratchet: ${error.message}`)
+      try {
+        resolve(JSON.parse(stdout).hookSpecificOutput ?? {})
+      } catch {
+        resolve({})
+      }
+    })
+    child.stdin.end(payload)
+  })
+}
 
 function check(directory) {
   return new Promise((resolve) => {
@@ -11,7 +27,18 @@ function check(directory) {
   })
 }
 
-function setup(ctx) {
+async function setup(ctx) {
+  await ctx.permission.hook("evaluate", async (event) => {
+    if (event.action !== "shell" || event.effect === "deny") return
+    const directory = ctx.location?.directory
+    for (const command of event.resources) {
+      const { permissionDecision, permissionDecisionReason } = await ratchet(command.replace(/^rtk\s+/, ""), directory)
+      if (permissionDecision !== "ask" && permissionDecision !== "deny") continue
+      if (event.effect !== "deny") event.effect = permissionDecision
+      event.message = permissionDecisionReason
+    }
+  })
+
   const stop = new AbortController()
   const loop = (async () => {
     const events = ctx.event.subscribe({ types: ["session.execution.succeeded"], signal: stop.signal })
