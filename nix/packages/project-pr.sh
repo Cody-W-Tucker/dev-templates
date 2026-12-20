@@ -537,6 +537,9 @@ project_protect() {
     jq -r '.blockers[] | "Protection blocker: \(.)"' <<<"$evaluation" >&2
     project_error "Cannot apply Playbook PR protection on $repo while protection settings are inaccessible or unsupported."
   fi
+  if [ "$PROTECT_RULESETS_WAIVED" = true ] && [ "$(jq -r '.team' <<<"$evaluation")" = true ]; then
+    project_error "Team protection needs GitHub rulesets, which are unavailable on $repo, so protection cannot be applied."
+  fi
   if [ "$(jq -r '.summary.allow_squash_merge' <<<"$evaluation")" != true ]; then
     project_error "Enable squash merges in GitHub settings first."
   fi
@@ -551,7 +554,7 @@ project_protect() {
     jq -e '.target == "branch" and (.bypass_actors | type == "array") and
       .conditions.ref_name == {include: ["~DEFAULT_BRANCH"], exclude: []}' <<<"$managed" >/dev/null ||
       project_error "Review the existing ruleset scope and bypass list on GitHub before applying protection."
-    merged=$(jq -n --argjson existing "$managed" --argjson desired "$desired" --arg branch "$branch" -f "$PROJECT_PROTECT_MERGE")
+    merged=$(jq -n --argjson existing "$managed" --argjson desired "$desired" --arg branch "$branch" --argjson drop_contexts "$(jq -c --arg verify "$PROTECT_VERIFY" '[if has("verify") then $verify else empty end]' <<<"$exceptions")" -f "$PROJECT_PROTECT_MERGE")
     existing_core=$(jq -S -c '{name, target, enforcement, bypass_actors, conditions, rules}' <<<"$managed")
     merged_core=$(jq -S -c . <<<"$merged")
     if [ "$existing_core" != "$merged_core" ]; then

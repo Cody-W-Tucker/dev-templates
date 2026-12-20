@@ -751,6 +751,11 @@ other: 1' '['; do
   refuse project protect --status 2>"$temp/status.err"
   grep -q 'checks/protection.yml on trunk is unreadable or invalid' "$temp/status.err"
 done
+printf 'exceptions:\n  verify: the flake needs a private input\n' >"$temp/protection.yml"
+jq '.rules |= map(if .type == "required_status_checks" then .parameters.required_status_checks += [{context: "Custom / Keep", integration_id: 15368}] else . end)' "$temp/rule.full" >"$PROJECT_TEST_RULE"
+project protect --apply
+jq -e '[.rules[] | select(.type == "required_status_checks").parameters.required_status_checks[] | .context] | sort == ["Custom / Keep", "Other / Check", "Playbook PR gate / No Mistakes"]' "$PROJECT_TEST_RULE" >/dev/null
+project protect --status >/dev/null
 cp "$temp/rule.full" "$PROJECT_TEST_RULE"
 printf 'exceptions:\n  rulesets: the plan has none\n' >"$temp/protection.yml"
 refuse project protect --status 2>"$temp/status.err"
@@ -772,6 +777,10 @@ grep -q 'Enable automatic branch deletion' "$temp/status.err"
 project protect --apply
 refuse grep -qE -- '--method (POST|PUT) repos/owner/demo/rulesets' "$PROJECT_TEST_LOG"
 project protect --status >/dev/null
+: >"$PROJECT_TEST_LOG"
+refuse project protect --apply --team 2>"$temp/apply.err"
+grep -q 'Team protection needs GitHub rulesets' "$temp/apply.err"
+refuse grep -qE -- '--method (POST|PUT|PATCH)' "$PROJECT_TEST_LOG"
 : >"$PROJECT_TEST_LOG"
 run='{"name":"%s","id":%s,"status":"%s","conclusion":%s,"app":{"id":15368}}'
 gate='Playbook PR gate / No Mistakes'
