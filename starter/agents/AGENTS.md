@@ -2,6 +2,8 @@
 
 ## Checks
 
+- For Nix values, `project eval` passes arguments directly to the pinned `iets eval`. Use `nix eval` if needed.
+- Run `playbook-inventory` in the agent shell at the project root to see common tools, Python YAML support and locked inputs. For a listed flake input, find its source with `nix flake metadata --inputs-from . --json NAME | jq -r .path` (replace `NAME` with the input name).
 - `playbook-lint` runs the playbook's checks for the languages `checks/playbook.yml` names, plus this project's own rules in `checks/rules` and their tests in `checks/tests`.
   The language server shows them while you edit, and the No Mistakes lint runs them before a change merges; when one reports something, follow its message instead of working around it.
 - The playbook's rules run from the playbook itself, so nothing of them is copied here and a copy is refused.

@@ -54,6 +54,9 @@ git add flake.nix
 git commit -qm base
 expect "the flake's dev shell loads" yes "$("$shell" -c 'echo "$FROM_DEV_SHELL"')"
 expect "the dev shell's PATH comes first" /dev-shell/bin "$("$shell" -c 'echo "${PATH%%:*}"')"
+printf '{"root":"main","nodes":{"main":{"inputs":{"utils":"utils_2","base":"base"}}}}' >flake.lock
+expect "inventory lists direct input names" "Locked inputs: base utils" "$("$shell" -c playbook-inventory | grep '^Locked inputs:')"
+rm flake.lock
 expect "the baseline runtime stays under the dev shell" yes "$("$shell" -c 'command -v rg >/dev/null && echo yes')"
 expect "the environment is cached" 1 "$(runs)"
 

@@ -1,5 +1,6 @@
 {
   pkgs,
+  iets,
   templates,
   script,
   ...
@@ -17,6 +18,7 @@ script {
     pkgs.yq-go
   ];
   env = {
+    PLAYBOOK_IETS = pkgs.lib.getExe' iets "iets";
     PROJECT_TEMPLATES = pkgs.lib.concatStringsSep ", " (
       builtins.attrNames (builtins.removeAttrs templates [ "default" ])
     );
