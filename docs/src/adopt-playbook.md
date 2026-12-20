@@ -10,7 +10,7 @@ Your dev shell carries the playbook tools together, Prettier included. The docto
 
 For a GitHub repository, the doctor also checks live branch protection. A daily audit then reports later drift. [Protect a repository on GitHub](../../updates/2026-12-19-repository-protection.md) gives the adoption steps.
 
-No copy of a playbook rule lives in your repository. The rules run from the version you lock. Your editor shows them while you edit. `nix flake check` runs them with your rules.
+No copy of a playbook rule lives in your repository. The rules run from the version you lock. Your editor shows them while you edit. The pipeline runs them with your rules. A NixOS VPS project keeps host builds separate from that lint run.
 
 You cannot keep your own version of a playbook rule. The lint refuses a local rule with a playbook rule's id. Delete the copy with its tests, and send the change it makes home as a feature request. A rule only this project needs keeps its own id and stays.
 
