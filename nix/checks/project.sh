@@ -19,6 +19,9 @@ export PROJECT_TEST_RULESETS="$temp/rulesets.json"
 export PROJECT_TEST_PULLS="$temp/pulls.json"
 export PROJECT_TEST_CHECKS="$temp/checks.json"
 export PROJECT_TEST_REMOTE_WORKFLOWS="$temp/remote-workflows"
+export XDG_CONFIG_HOME="$temp/config"
+mkdir -p "$XDG_CONFIG_HOME/worktrunk"
+printf 'worktree-path = "{{ repo_path }}.worktrees/{{ branch }}"\n' >"$XDG_CONFIG_HOME/worktrunk/config.toml"
 printf '{"default_branch":"trunk","allow_squash_merge":true,"delete_branch_on_merge":false,"allow_merge_commit":false,"allow_rebase_merge":false}\n' >"$PROJECT_TEST_SETTINGS"
 printf '{"enabled":true,"allowed_actions":"all","sha_pinning_required":false}\n' >"$PROJECT_TEST_ACTIONS"
 printf '{"default_workflow_permissions":"read","can_approve_pull_request_reviews":false}\n' >"$PROJECT_TEST_WORKFLOW_PERMS"
@@ -101,6 +104,7 @@ git -C "$worker_worktree" add worker.txt
 git -C "$worker_worktree" commit -qm worker
 (cd "$worker_worktree" && project ship --force "worker forced intent")
 grep -q "worker forced intent" "$PROJECT_TEST_RUN"
+rm "$PROJECT_TEST_RUN"
 (cd "$worktree" && project integrate feat/worker)
 git tag -d feat/worker >/dev/null
 test -f "$worktree/worker.txt"
