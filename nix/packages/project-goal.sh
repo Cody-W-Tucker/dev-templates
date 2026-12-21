@@ -36,7 +36,7 @@ project_goal_print_status() {
     printf 'Goal:  %s\n' "$goal"
   fi
   if [ -n "$workers" ]; then
-    worker_list=$(printf '%s\n' "$workers" | paste -sd ', ' -)
+    worker_list=$(printf '%s\n' "$workers" | jq -R -s 'split("\n") | map(select(length > 0)) | join(", ")')
     printf 'Workers: %s\n' "$worker_list"
   fi
   if [ -n "$pending" ]; then
@@ -60,7 +60,7 @@ project_ship_goal_guard() {
   [ "$force" != true ] || return 0
   workers=$(project_goal_workers "$branch")
   if [ -n "$workers" ]; then
-    worker_list=$(printf '%s\n' "$workers" | paste -sd ', ' -)
+    worker_list=$(printf '%s\n' "$workers" | jq -R -s 'split("\n") | map(select(length > 0)) | join(", ")')
     project_error "$branch has unintegrated worker branches ($worker_list). Integrate them with 'project integrate <worker>' before shipping, or pass --force."
   fi
   pending=$(project_goal_pending_of "$branch")
