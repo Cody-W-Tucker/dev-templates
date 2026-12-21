@@ -14,7 +14,6 @@
 
 ## Checks
 
-- Before removing or moving a check, test or safety step because of a fact the person states, verify that fact against the actual configuration. If it is wrong or the change has a side effect they may not see, say so in one sentence and offer the better option before acting.
 - Do not add automated tests or fixtures. Exercise the affected user workflow directly and report what you observed and what you could not verify.
 
 - For Nix values, `project eval` passes arguments directly to the pinned `iets eval`. Use `nix eval` if needed.
