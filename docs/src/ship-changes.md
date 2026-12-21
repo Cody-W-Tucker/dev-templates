@@ -20,7 +20,17 @@ A failure shows a short excerpt on stderr, not the whole log. The excerpt holds 
 
 Green means the checks pass. It does not merge the change. Your approval covers the exact reviewed head.
 
-When the pull request changes after review, the merge refuses. You review the new head before it merges. `project status` shows the head and the matching merge command.
+When the pull request changes after review, the merge refuses. You review the new head before it merges. `project status` for one pull request shows the head and the matching merge command.
+
+## Seeing every worktree
+
+`project status --all [dirs...]` lists the worktrees in each directory you name. Without a directory, it lists the current one.
+
+Each row shows the branch, file state, integration state, path, and any matching open pull request. The starter column shows who started the branch when `project start` recorded it. It does not show who works in the worktree now.
+
+A branch started before recording shows `-` as its starter. Without a matching open pull request, the pull request and checks columns also show `-`.
+
+For a matching pull request, the checks column counts ok, pending, and failed or other checks. `(remote head)` means the pull request rests on a different head than the local worktree.
 
 `project finish` also rechecks live GitHub protection before it merges. Unverified or weakened protection blocks the merge, even when the checks are green. `project ship` warns in that case, but still submits your change.
 
@@ -50,5 +60,6 @@ The shared pull request checks and repository protection stay one-time opt-ins. 
 | Pull request checks caller | [.github/workflows/playbook-pr.yml](../../.github/workflows/playbook-pr.yml) |
 | Daily protection audit | [.github/workflows/protection.yml](../../.github/workflows/protection.yml) |
 | Finish protection check | [nix/packages/project-pr.sh](../../nix/packages/project-pr.sh) |
+| Worktree overview | [nix/packages/project-pr.sh](../../nix/packages/project-pr.sh) |
 | Effort branch start and integrate | [nix/packages/project-pr.sh](../../nix/packages/project-pr.sh) |
 | Shared update caller | [.github/workflows/update-inputs.yml](../../.github/workflows/update-inputs.yml) |
