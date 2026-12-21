@@ -89,3 +89,13 @@ invalid:
     const qunit = require("qunit");
   - |
     async () => { await import("bun:test"); };
+  - |
+    QUnit.only("logs in", () => {});
+  - |
+    QUnit.skip("logs in", () => {});
+  - |
+    QUnit.todo("logs in", () => {});
+  - |
+    QUnit.asyncTest("logs in", () => {});
+  - |
+    xcontext("login", () => {});
