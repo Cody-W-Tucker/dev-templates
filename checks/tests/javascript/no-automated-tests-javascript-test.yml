@@ -1,0 +1,39 @@
+id: no-automated-tests-javascript
+valid:
+  - |
+    function helper() { return 1; }
+  - |
+    testData("x");
+  - |
+    latest("x");
+  - |
+    describeThing("x");
+  - |
+    const label = "test(1)";
+  - |
+    import { helper } from "./test-utils";
+  - |
+    import { helper } from "vitest-foo";
+  - |
+    const runner = require("./runner");
+invalid:
+  - |
+    describe("login", () => {});
+  - |
+    it("logs in", () => {});
+  - |
+    test("logs in", () => {});
+  - |
+    test.only("logs in", () => {});
+  - |
+    it.skip("logs in", () => {});
+  - |
+    import { describe } from "vitest";
+  - |
+    import test from "node:test";
+  - |
+    import "@jest/globals";
+  - |
+    const jest = require("jest");
+  - |
+    const test = require('node:test');

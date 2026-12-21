@@ -1,0 +1,45 @@
+id: no-automated-tests-python
+valid:
+  - |
+    def helper():
+        return 1
+  - |
+    def testdata():
+        return 1
+  - |
+    def attest_login():
+        return 1
+  - |
+    import os
+  - |
+    import pytest_mock
+  - |
+    name = "test_login"
+  - |
+    class Handler:
+        pass
+invalid:
+  - |
+    def test_login():
+        pass
+  - |
+    async def test_fetch():
+        pass
+  - |
+    import pytest
+  - |
+    import unittest
+  - |
+    import unittest.mock
+  - |
+    from pytest import fixture
+  - |
+    from unittest import TestCase
+  - |
+    from unittest.case import TestCase
+  - |
+    class LoginTest(unittest.TestCase):
+        pass
+  - |
+    class LoginTest(TestCase):
+        pass

@@ -1,0 +1,30 @@
+id: no-automated-tests-typescript
+language: typescript
+severity: hint
+rule:
+  any:
+    - kind: call_expression
+      has:
+        field: function
+        regex: '^(describe|it|test)(\.(only|skip|concurrent|todo|each))?$'
+    - kind: import_statement
+      has:
+        field: source
+        regex: '^[''"](node:test|vitest|jest|@jest/globals)(/[^''"]*)?[''"]$'
+    - kind: call_expression
+      has:
+        field: function
+        regex: '^require$'
+      all:
+        - has:
+            field: arguments
+            has:
+              kind: string
+              regex: '^[''"](node:test|vitest|jest|@jest/globals)(/[^''"]*)?[''"]$'
+message: >-
+  Do not add automated tests; exercise the user workflow directly and
+  report what you observed. A test added now freezes how the code behaved
+  today and reads as proof the user's experience is right, which only
+  driving the workflow can show.
+metadata:
+  lesson: no-automated-tests

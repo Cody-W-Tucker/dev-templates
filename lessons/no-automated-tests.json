@@ -1,0 +1,18 @@
+{
+  "id": "no-automated-tests",
+  "status": "new",
+  "form": "check",
+  "when": "You are about to write automated test code, import a test framework, or add a file whose code only runs as a test.",
+  "notice": "An automated test freezes the behaviour of the day it was written and is read as proof the user's experience is right, long after its reason is gone. It says nothing about what the user meets, and every later change has to rewrite it to keep it green.",
+  "do": "Do not add automated tests. Exercise the affected user workflow directly and report what you observed and what you could not verify.",
+  "origin": "The person decided we don't do tests: the user experience is the only test that is valued, and it should be a dev-templates guard on by default across projects. A file-name guard in turn checks and project ship was replaced with this lint rule because the harness only runs turn checks when the Nix manifest changes, so a test-only turn never fired it, while lint runs on the code itself in every project that takes the language.",
+  "retire_when": "Agents in projects without the check stop writing automated tests and prove changes by driving the user workflow instead, so the hint largely stops firing over two evaluation windows.",
+  "signals": 1,
+  "reviewed": "2026-12-21",
+  "mechanism": [
+    "checks/rules/python/no-automated-tests-python.yml",
+    "checks/rules/javascript/no-automated-tests-javascript.yml",
+    "checks/rules/typescript/no-automated-tests-typescript.yml",
+    "checks/rules/tsx/no-automated-tests-tsx.yml"
+  ]
+}

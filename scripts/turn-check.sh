@@ -1,8 +1,3 @@
-if ! declare -F playbook_new_tests >/dev/null; then
-  # shellcheck source=/dev/null
-  . "$(dirname "${BASH_SOURCE[0]}")/lib/new-files.sh"
-fi
-
 root=$(git rev-parse --show-toplevel 2>/dev/null || pwd -P)
 cd "$root"
 status=0
@@ -22,14 +17,6 @@ section() {
 capped() {
   awk -v max="$1" -v rest="$2" 'NR <= max { print } END { if (NR > max) printf rest "\n", NR - max }'
 }
-
-if ! new_tests=$(playbook_new_tests); then
-  exit 1
-fi
-if [ -n "$new_tests" ]; then
-  section "Do not add automated test files. Exercise the user workflow directly and report what happened:"
-  printf '%s\n' "$new_tests" | capped 40 "  ... and %d more."
-fi
 
 if [ -f flake.nix ]; then
   files=$(git ls-files --others --exclude-standard -- '*.nix' 2>/dev/null || true)

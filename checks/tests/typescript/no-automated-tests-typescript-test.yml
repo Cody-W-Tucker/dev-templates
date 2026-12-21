@@ -1,0 +1,29 @@
+id: no-automated-tests-typescript
+valid:
+  - |
+    function helper(): number { return 1; }
+  - |
+    const label: string = "test(1)";
+  - |
+    testData("x");
+  - |
+    import { helper } from "./test-utils";
+invalid:
+  - |
+    describe("login", () => {});
+  - |
+    it("logs in", () => {});
+  - |
+    test("logs in", () => {});
+  - |
+    test.only("logs in", () => {});
+  - |
+    it.skip("logs in", () => {});
+  - |
+    import { describe } from "vitest";
+  - |
+    import test from "node:test";
+  - |
+    import "@jest/globals";
+  - |
+    const jest = require("jest");
