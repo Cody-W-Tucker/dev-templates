@@ -5,10 +5,12 @@ project_error() {
 
 project_usage() {
   case "$1" in
+    guide) echo "Usage: project guide [route|goal|ship]" ;;
     start) echo "Usage: project start <branch> [--from <base-branch>] [directory]" ;;
     integrate) echo "Usage: project integrate <worker-branch>" ;;
+    goal) echo "Usage: project goal pending <note> | project goal clear | project goal status" ;;
     check) echo "Usage: project check -- <command> [args...] | project check --flake <name>" ;;
-    ship) echo "Usage: project ship [--] '<what the user asked for>' | project ship --intent-file <path> | project ship (reattach to the branch's run)" ;;
+    ship) echo "Usage: project ship [--force] [--] '<what the user asked for>' | project ship [--force] --intent-file <path> | project ship (reattach to the branch's run)" ;;
     status) echo "Usage: project status [PR number] | project status --all [dirs...]" ;;
     finish) echo "Usage: project finish <PR number> <full reviewed head SHA>" ;;
     pr-workflow) echo "Usage: project pr-workflow <full dev-templates commit SHA>" ;;
@@ -50,12 +52,14 @@ project_start() {
     shift
   done
   [ "${#positional[@]}" -ge 1 ] && [ "${#positional[@]}" -le 2 ] || project_error "$(project_usage start)"
-  local branch=${positional[0]} primary remote_head base target
+  local branch=${positional[0]} remote_head base path_args=()
   if [[ "$branch" == -* ]] || ! git check-ref-format "refs/heads/$branch"; then
     project_error "Use a valid branch name."
   fi
-  primary=$(project_primary)
-  target=${positional[1]:-"${primary}.worktrees/$branch"}
+  project_primary >/dev/null
+  if [ "${#positional[@]}" -eq 2 ]; then
+    path_args=(--path "${positional[1]}")
+  fi
   if [ "$from_given" = true ]; then
     if [[ "$from" == -* ]] || ! git check-ref-format "refs/heads/$from"; then
       project_error "Use a valid base branch name."
@@ -63,8 +67,9 @@ project_start() {
     [ "$from" != "$branch" ] || project_error "Use a worker branch name distinct from $from."
     git show-ref --verify --quiet "refs/heads/$from" ||
       project_error "Local branch $from does not exist."
-    git worktree add --no-track -b "$branch" -- "$target" "refs/heads/$from"
+    wt switch --create --no-cd --no-hooks --yes --base "$from" ${path_args[@]+"${path_args[@]}"} "$branch"
     project_record_owner "$branch"
+    project_record_goal "$branch" "$from"
     return
   fi
   remote_head=$(git ls-remote --symref origin HEAD)
@@ -75,7 +80,7 @@ project_start() {
   fi
   [ "$base" != "refs/heads/$branch" ] || project_error "Use a feature branch, not origin's default branch."
   git fetch origin "$base:refs/remotes/origin/${base#refs/heads/}"
-  git worktree add --no-track -b "$branch" -- "$target" "refs/remotes/origin/${base#refs/heads/}"
+  wt switch --create --no-cd --no-hooks --yes --base "origin/${base#refs/heads/}" ${path_args[@]+"${path_args[@]}"} "$branch"
   project_record_owner "$branch"
 }
 
@@ -103,8 +108,8 @@ project_integrate() {
   fi
   root=$(git rev-parse --show-toplevel)
   primary=$(project_primary)
-  [ "$root" != "$primary" ] || project_error "Run project integrate from the effort branch worktree, not the primary checkout."
-  current=$(git symbolic-ref --short --quiet HEAD) || project_error "Run project integrate on a named effort branch."
+  [ "$root" != "$primary" ] || project_error "Run project integrate from the goal branch worktree, not the primary checkout."
+  current=$(git symbolic-ref --short --quiet HEAD) || project_error "Run project integrate on a named goal branch."
   [ "$worker" != "$current" ] || project_error "Cannot integrate $worker into itself."
   git show-ref --verify --quiet "refs/heads/$worker" ||
     project_error "Local branch $worker does not exist."
@@ -122,9 +127,10 @@ project_integrate() {
     project_error "Merge conflicts while integrating $worker into $current. Resolve them here and finish the merge; $worker and its worktree were kept."
   fi
   if [ -n "$worker_worktree" ]; then
-    git -C "$primary" worktree remove "$worker_worktree"
+    wt -C "$primary" remove --foreground --no-hooks --yes -D "$worker"
+  else
+    git branch -d "$worker"
   fi
-  git branch -d "$worker"
 }
 
 project_protect_team_requested() {
@@ -141,9 +147,13 @@ project_protect_team_requested() {
 }
 
 project_ship() {
-  local intent=() root primary changes branch status
+  local intent=() root primary changes branch status force=false
+  if [ "${1-}" = --force ]; then
+    force=true
+    shift
+  fi
   if [ "$#" -eq 0 ]; then
-    :
+    [ "$force" = false ] || project_error "$(project_usage ship)"
   elif [ "${1-}" = --intent-file ]; then
     [ "$#" -eq 2 ] || project_error "$(project_usage ship)"
     [ -f "$2" ] && [ -r "$2" ] || project_error "No readable intent file at $2."
@@ -167,6 +177,7 @@ project_ship() {
   if [ "${#intent[@]}" -eq 0 ]; then
     printf 'Reattaching to the No Mistakes run for %s\n' "$branch" >&2
   else
+    project_ship_goal_guard "$branch" "$force"
     changes=$(git status --porcelain)
     [ -z "$changes" ] || project_error "Commit your work before submitting it."
     project_catch_up "$branch"
@@ -245,8 +256,8 @@ project_finish() {
       awk -v ref="branch refs/heads/$head" '/^worktree /{path=substr($0, 10)} $0 == ref {print path}')
   fi
   if [ -n "$worktree" ]; then
-    printf 'The work for this PR is still in %s on %s. Remove both with git -C %q worktree remove %q and git -C %q branch -D %q once it holds nothing the PR lacks; if it does, ask the person.\n' \
-      "$worktree" "$head" "$primary" "$worktree" "$primary" "$head"
+    printf 'The work for this PR is still in %s on %s. Remove both with wt -C %q remove --foreground --no-hooks --yes -D %q once it holds nothing the PR lacks; if it does, ask the person.\n' \
+      "$worktree" "$head" "$primary" "$head"
   fi
 }
 
@@ -280,9 +291,9 @@ project_after_merge() {
 project_status() {
   if [ "${1-}" = --all ]; then
     shift
-    local dir failed=0 trees prs owners repo attempted
+    local dir failed=0 trees prs owners goals pendings repo attempted
     [ "$#" -gt 0 ] || set -- .
-    printf 'REPOSITORY\tBRANCH\tFILES\tINTEGRATION\tSTARTED_BY\tPR\tCHECKS\tPATH\n'
+    printf 'REPOSITORY\tBRANCH\tGOAL\tFILES\tINTEGRATION\tSTARTED_BY\tPR\tCHECKS\tPATH\n'
     for dir in "$@"; do
       trees=$(wt -C "$dir" list --format=json) || { failed=1; continue; }
       jq -e 'if type != "object" then false elif .schema != 2 then false else ((if .repo == null then {} else .repo end) | if type == "object" then ((if .forge == null then {} else .forge end) | type == "object") else false end) end' <<<"$trees" >/dev/null || { failed=1; continue; }
@@ -295,7 +306,9 @@ project_status() {
           --json number,isDraft,isCrossRepository,headRefName,headRefOid,statusCheckRollup,mergeStateStatus) || prs=null
       fi
       owners=$(git -C "$dir" config --local --get-regexp '^branch\..*\.projectstarter$' || true)
-      jq -r --arg owners "$owners" --argjson attempted "$attempted" --slurpfile pulls <(printf '%s\n' "$prs") '
+      goals=$(git -C "$dir" config --local --get-regexp '^branch\..*\.projectgoal$' || true)
+      pendings=$(git -C "$dir" config --local --get-regexp '^branch\..*\.projectpending$' || true)
+      jq -r --arg owners "$owners" --arg goals "$goals" --arg pendings "$pendings" --argjson attempted "$attempted" --slurpfile pulls <(printf '%s\n' "$prs") '
         def progress:
           [.statusCheckRollup[]? | (.conclusion | select(. != "")) // .state // .status] as $checks |
           if ($checks | length) == 0 then "none"
@@ -304,11 +317,20 @@ project_status() {
             "\($ok)/\($checks|length) ok, \($pending) pending, \(($checks|length)-$ok-$pending) failed/other"
           end;
         ($owners | split("\n") | map(capture("^branch\\.(?<key>.+)\\.projectstarter (?<value>[a-zA-Z0-9_.@-]+)$")) | from_entries) as $started |
+        ($goals | split("\n") | map(capture("^branch\\.(?<key>.+)\\.projectgoal (?<value>.+)$")) | from_entries) as $goal_map |
+        ($pendings | split("\n") | map(capture("^branch\\.(?<key>.+)\\.projectpending (?<value>.+)$")) | from_entries) as $pending_map |
+        ($goal_map | to_entries | sort_by(.value) | group_by(.value) | map({key: .[0].value, value: map(.key)}) | from_entries) as $workers_map |
         (((if .repo.forge.owner and .repo.forge.name then "\(.repo.forge.owner)/\(.repo.forge.name)" elif .repo.forge.name then .repo.forge.name else null end) // (.items | map(select(.worktree.main))[0].worktree.path) // "?")) as $repo |
         .items[] | select(.worktree) |
         . as $tree |
+        (.branch // "") as $b |
+        ([
+          (if $goal_map[$b] then "<- \($goal_map[$b])" else empty end),
+          (if ($workers_map[$b] // [] | length) > 0 then "workers: \($workers_map[$b] | join(","))" else empty end),
+          (if $pending_map[$b] then "pending: \($pending_map[$b])" else empty end)
+        ] | if length > 0 then join("; ") else "-" end) as $goal_col |
         ([$pulls[0][]? | select(.isCrossRepository == false and .headRefName == $tree.branch)][0]) as $pr |
-        [$repo, (.branch // .head.short_sha),
+        [$repo, (.branch // .head.short_sha), $goal_col,
          (if .worktree.prunable then "prunable"
           elif .worktree.changes == null then "unknown"
           elif .worktree.changes.conflicted then "conflicts"
@@ -339,6 +361,7 @@ project_status() {
   printf 'PR:    https://github.com/%s/pull/%s (%s)\n' "$repo" "$number" \
     "$(jq -r 'if .merged then "merged" elif .state != "open" then .state elif .draft then "draft" else "open" end' <<<"$pr")"
   printf 'Head:  %s\n' "$sha"
+  project_goal_print_status "$ref"
   if tip=$(git rev-parse --verify --quiet "refs/heads/$ref^{commit}"); then
     if ! git cat-file -e "$sha^{commit}" 2>/dev/null &&
       ! git fetch -q origin "refs/pull/$number/head" 2>/dev/null; then

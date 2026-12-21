@@ -19,6 +19,9 @@ export PROJECT_TEST_RULESETS="$temp/rulesets.json"
 export PROJECT_TEST_PULLS="$temp/pulls.json"
 export PROJECT_TEST_CHECKS="$temp/checks.json"
 export PROJECT_TEST_REMOTE_WORKFLOWS="$temp/remote-workflows"
+export XDG_CONFIG_HOME="$temp/config"
+mkdir -p "$XDG_CONFIG_HOME/worktrunk"
+printf 'worktree-path = "{{ repo_path }}.worktrees/{{ branch }}"\n' >"$XDG_CONFIG_HOME/worktrunk/config.toml"
 printf '{"default_branch":"trunk","allow_squash_merge":true,"delete_branch_on_merge":false,"allow_merge_commit":false,"allow_rebase_merge":false}\n' >"$PROJECT_TEST_SETTINGS"
 printf '{"enabled":true,"allowed_actions":"all","sha_pinning_required":false}\n' >"$PROJECT_TEST_ACTIONS"
 printf '{"default_workflow_permissions":"read","can_approve_pull_request_reviews":false}\n' >"$PROJECT_TEST_WORKFLOW_PERMS"
@@ -83,7 +86,12 @@ refuse project integrate feat/test
 project start feat/worker --from feat/test
 worker_worktree="$temp/repo.worktrees/feat/worker"
 test "$(git -C "$worker_worktree" rev-parse HEAD)" = "$base"
+test "$(git -C "$worker_worktree" config --local --get branch.feat/worker.projectGoal)" = feat/test
 refuse git -C "$worker_worktree" config --get branch.feat/worker.merge
+(cd "$worker_worktree" && refuse project ship "worker intent" 2>"$temp/worker-ship.err")
+grep -q "project integrate feat/worker" "$temp/worker-ship.err"
+(cd "$worktree" && refuse project ship "goal with worker" 2>"$temp/goal-ship.err")
+grep -q "unintegrated worker branches (feat/worker)" "$temp/goal-ship.err"
 printf 'worker\n' >"$worker_worktree/worker.txt"
 (cd "$worktree" && refuse project integrate feat/worker)
 effort_head=$(git -C "$worktree" rev-parse HEAD)
@@ -94,6 +102,9 @@ git show-ref --verify --quiet refs/heads/trunk
 git tag feat/worker "$base"
 git -C "$worker_worktree" add worker.txt
 git -C "$worker_worktree" commit -qm worker
+(cd "$worker_worktree" && project ship --force "worker forced intent")
+grep -q "worker forced intent" "$PROJECT_TEST_RUN"
+rm "$PROJECT_TEST_RUN"
 (cd "$worktree" && project integrate feat/worker)
 git tag -d feat/worker >/dev/null
 test -f "$worktree/worker.txt"
@@ -114,7 +125,7 @@ git add doc.txt
 git commit -qm "no-mistakes(document): pushed by the pipeline"
 PROJECT_TEST_HEAD=$(git rev-parse HEAD)
 git reset -q --hard HEAD~1
-for command in start integrate check ship status finish pr-workflow audit-workflow update-workflow docs-workflow protect; do
+for command in start integrate goal check ship status finish pr-workflow audit-workflow update-workflow docs-workflow protect; do
   for flag in --help -h; do
     project "$command" "$flag" | grep -q "^Usage: project $command"
   done
@@ -156,6 +167,13 @@ project docs-workflow "$PROJECT_TEST_HEAD" |
 refuse project ship -x
 refuse project ship --intent "Ship the thing"
 test ! -e "$PROJECT_TEST_RUN"
+project goal pending "waiting on upstream #1"
+project goal status | grep -qx 'Pending: waiting on upstream #1'
+refuse project ship "Ship the thing" 2>"$temp/pending-ship.err"
+grep -q "waiting on upstream #1" "$temp/pending-ship.err"
+project ship --force "Ship the thing"
+rm "$PROJECT_TEST_RUN"
+project goal clear
 project ship "Ship the thing"
 printf 'axi\nrun\n--intent\nShip the thing\n' >"$temp/expected"
 cmp "$temp/expected" "$PROJECT_TEST_RUN"
@@ -891,14 +909,14 @@ cp "$temp/rule.full" "$PROJECT_TEST_RULE"
 cp "$temp/settings.full" "$PROJECT_TEST_SETTINGS"
 test ! -e "$PROJECT_TEST_NIX"
 test -d "$worktree"
-grep -q "^The work for this PR is still in $worktree on feat/test\. Remove both with git -C .* worktree remove .* once it holds nothing the PR lacks; if it does, ask the person\.$" "$temp/finish.out"
+grep -q "^The work for this PR is still in $worktree on feat/test\. Remove both with wt -C .* remove --foreground --no-hooks --yes -D .* once it holds nothing the PR lacks; if it does, ask the person\.$" "$temp/finish.out"
 git -C "$temp/repo" fetch -q origin
 git -C "$temp/repo" reset -q --hard origin/trunk
 cd "$temp/repo"
 project finish 9 "$PROJECT_TEST_HEAD" >"$temp/finish.out"
 grep -q "^Updated trunk in $temp/repo" "$temp/finish.out"
 grep -q "^The work for this PR is still in $worktree on feat/test\." "$temp/finish.out"
-eval "$(sed -n 's/.*Remove both with \(git .*\) and \(git .*\) once it holds.*/\1 \&\& \2/p' "$temp/finish.out")"
+eval "$(sed -n 's/.*Remove both with \(wt .*\) once it holds.*/\1/p' "$temp/finish.out")"
 test ! -e "$worktree"
 refuse git -C "$temp/repo" show-ref --verify --quiet refs/heads/feat/test
 project finish 9 "$PROJECT_TEST_HEAD" >"$temp/finish.out"

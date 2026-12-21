@@ -20,13 +20,15 @@ A failure shows a short excerpt on stderr, not the whole log. The excerpt holds 
 
 Green means the checks pass. It does not merge the change. Your approval covers the exact reviewed head.
 
-When the pull request changes after review, the merge refuses. You review the new head before it merges. `project status` for one pull request shows the head and the matching merge command.
+When the pull request changes after review, the merge refuses. You review the new head before it merges. `project status` for one pull request shows the head and the matching merge command. `project finish` prints the `wt remove` command that clears the worktree and branch.
 
 ## Seeing every worktree
 
 `project status --all [dirs...]` lists the worktrees in each directory you name. Without a directory, it lists the current one.
 
-Each row shows the branch, file state, integration state, path, and any matching open pull request. The starter column shows who started the branch when `project start` recorded it. It does not show who works in the worktree now.
+Each row shows the branch, goal, file state, integration state, path, and any matching open pull request. The starter column shows who started the branch when `project start` recorded it. It does not show who works in the worktree now.
+
+The goal column shows a worker branch's goal, a goal's workers, and pending work recorded for a branch. A branch with none shows `-`. `project status` for one pull request shows the same goal information when recorded.
 
 A branch started before recording shows `-` as its starter. Without a matching open pull request, the pull request and checks columns also show `-`.
 
@@ -36,13 +38,15 @@ For a matching pull request, the checks column counts ok, pending, and failed or
 
 A repository that cannot meet one protection requirement can declare a reasoned exception on its default branch. The status then reports protection as effective with that exception. When GitHub cannot enforce rulesets, `project finish` instead requires the latest run of each required check to have passed on the reviewed head.
 
-## Parallel work on one effort branch
+## Parallel work on one goal branch
 
-When a goal splits into pieces, you approve the split first. Each piece starts from the effort branch in its own worktree. The agent reviews each finished piece and merges it into the effort branch locally.
+When a goal splits into pieces, parallel work on one goal branch is the default. You approve the split when a plan is requested. Each piece starts from the goal branch in its own worktree. The agent reviews each finished piece as it integrates and merges it into the goal branch locally.
 
-The pipeline runs once, when the effort is done. You are asked whether to send the effort branch to the default branch. On your yes, it produces one pull request and one merge.
+A worker branch does not ship directly. `project ship` refuses it and names where to integrate it. A goal with unintegrated workers or recorded pending work also refuses. Pass `--force` to ship the branch directly despite either refusal.
 
-Problems from the pieces surface in that final run, not piece by piece. Reviewing each piece as it lands catches them earlier. Keep an effort to sprint-goal size, because review quality drops on very large diffs.
+The pipeline runs once, when the goal is done. `project ship` on the goal branch produces one pull request and one merge.
+
+Problems from the pieces surface in that final run, not piece by piece. Reviewing each piece as it lands catches them earlier. Keep a goal to sprint-goal size, because review quality drops on very large diffs.
 
 ## What your approval covers
 
@@ -61,5 +65,6 @@ The shared pull request checks and repository protection stay one-time opt-ins. 
 | Daily protection audit | [.github/workflows/protection.yml](../../.github/workflows/protection.yml) |
 | Finish protection check | [nix/packages/project-pr.sh](../../nix/packages/project-pr.sh) |
 | Worktree overview | [nix/packages/project-pr.sh](../../nix/packages/project-pr.sh) |
-| Effort branch start and integrate | [nix/packages/project-pr.sh](../../nix/packages/project-pr.sh) |
+| Goal branch start and integrate | [nix/packages/project-pr.sh](../../nix/packages/project-pr.sh) |
+| Goal membership and ship guards | [nix/packages/project-goal.sh](../../nix/packages/project-goal.sh) |
 | Shared update caller | [.github/workflows/update-inputs.yml](../../.github/workflows/update-inputs.yml) |

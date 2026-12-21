@@ -48,8 +48,9 @@
         // inputs.playbook.lib.workaroundChecks {
           inherit pkgs;
           today = self.lastModifiedDate;
-          workarounds = import ./workarounds.nix { inherit pkgs; };
-          needs = import ./needs.nix;
+          workarounds =
+            if builtins.pathExists ./workarounds.nix then import ./workarounds.nix { inherit pkgs; } else { };
+          needs = if builtins.pathExists ./needs.nix then import ./needs.nix else { };
         }
       );
 

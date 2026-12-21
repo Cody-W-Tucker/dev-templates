@@ -8,6 +8,7 @@ pkgs.runCommandLocal "project-workflow"
     nativeBuildInputs = [
       pkgs.git
       pkgs.jq
+      pkgs.worktrunk
     ];
   }
   ''

@@ -119,7 +119,7 @@ cat >"$temp/prose/starter.md" <<'EOF'
 
 ## Delivery notes
 
-Pick the route before writing any repository file. No explicit direct-to-main authorization means the pull request route, and its worktree is created before the first write.
+Record a decision the project must keep in `docs/decisions.md`, or where this project's `AGENTS.md` says, one entry per decision with its reason.
 EOF
 prose=$(shared_prose_matches "$locked_agents" "$temp/prose/starter.md")
 if [ "${prose%%$'\t'*}" != 1 ]; then

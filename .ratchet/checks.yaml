@@ -1,0 +1,44 @@
+ratchet: 1
+checks:
+  - id: no-push-default-branch
+    kind: action
+    from: { source: "starter/agents/AGENTS.md", quote: "Never edit the primary checkout without explicit direct-to-main authorization." }
+    level: enforce
+    match: { program: [git], subcommand: [push], pattern: "(?:^|\\s)['\"]?\\+?(?:(?:[^\\s:+]*:)?(?:refs/heads/)?(?:main|master)|--(?:al(?:l)?|m(?:i(?:r(?:r(?:o(?:r)?)?)?)?)?)|(?:[^\\s:+]*:)?(?:refs/(?:heads/)?)?\\*)(?:['\"]?(?:[\\s;|&)<>`]|$))" }
+    message: "Direct `git push` to `main` or `master` bypasses the pull request route."
+    fix: "Work in a feature worktree (`project start <branch>`) and submit with `project ship`."
+    tests:
+      match:
+        - "git push origin main"
+        - "git push -u origin main"
+        - "git push origin master"
+        - "git push origin HEAD:main"
+        - "git push origin HEAD:refs/heads/main"
+        - "git push origin feat:main"
+        - "git push origin main:main"
+        - "git push origin +HEAD:main"
+        - "git push origin +feat:master"
+        - "git push origin feat:refs/heads/main"
+        - "git push origin +main"
+        - "git push --all origin"
+        - "git push --mirror origin"
+        - "git push --al origin"
+        - "git push origin 'refs/heads/*'"
+        - "git push origin refs/heads/*:refs/heads/*"
+        - "git push origin feat:refs/heads/*"
+        - "(git push origin main)"
+        - "git push origin main;echo x"
+        - "git push origin main&&echo x"
+        - "git push origin main|cat"
+        - "git push --all origin;echo x"
+        - "git push origin 'refs/heads/*';echo x"
+      no_match:
+        - "git push origin feat/work"
+        - "git push -u origin feat/main-fix"
+        - "git push origin feat:main-fix"
+        - "git push origin feat/main"
+        - "git push origin 'refs/heads/feat/*'"
+        - "git push origin feat/*"
+        - "git push --tags origin"
+        - "git push origin feat/main-fix;echo x"
+        - "git commit -m 'push main'"

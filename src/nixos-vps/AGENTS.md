@@ -19,10 +19,8 @@ This project started from the playbook `nixos-vps` template: NixOS servers on a 
 ## Map and needs
 
 The code is the map: evaluation shows what each host turns on, `nix why-depends` and `nix-tree` show why one package pulls in another, and `deadnix` lists unused bindings.
-A root is what the modules turn on that nothing on the server uses because its user is outside it: a service a browser reaches, a package the admin runs, a container another machine calls.
 `playbook-roots` lists every host's roots that no `playbook.needs` entry explains, and `playbook-roots added` the ones a change adds, which the pipeline's review raises as questions for the person.
 Declare `playbook.needs.<name> = { experience = "What its user sees, hears or does."; servedBy = [ "services.nginx" ]; };` beside the module that serves it, only where someone relies on it and the reason is not obvious.
-Verify drives a need's experience when a change touches what serves it, and a workaround that protects one names it in `keeps`.
 
 ## Secrets
 
@@ -36,8 +34,6 @@ Cloudflare Tunnel reads `cloudflared-credentials`, which `vps-tunnel` writes; Ta
 Do not evaluate or build hosts yourself to check your work: when your turn ends and `.nix` files or `flake.lock` changed since the previous turn, the turn check evaluates every host and reports any that no longer evaluates. `nix flake check` and every changed host's build run in the No Mistakes pipeline.
 The project keeps no test suite; a change is tried once on the real server after the person deploys it.
 Deploying with `vps-deploy` changes a live server, so it waits for the person.
-
-Temporary workarounds are declared beside the code with `playbook.workarounds`, each with a reason, upstream, reviewBy, breaks, undo and files; `nix flake check` warns with the removal steps once one is obsolete, past its review date or its probe stops reproducing.
 
 ## Playbook
 
