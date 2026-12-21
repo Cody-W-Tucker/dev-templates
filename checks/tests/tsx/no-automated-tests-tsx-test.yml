@@ -93,3 +93,13 @@ invalid:
     QUnit.asyncTest("logs in", () => {});
   - |
     xcontext("login", () => {});
+  - |
+    beforeEach(() => {});
+  - |
+    afterEach(() => {});
+  - |
+    beforeAll(() => {});
+  - |
+    afterAll(() => {});
+  - |
+    asyncTest("logs in", () => {});

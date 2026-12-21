@@ -6,7 +6,7 @@ rule:
     - kind: call_expression
       has:
         field: function
-        regex: '^(describe|it|test|suite|bench|context|specify|xit|xtest|xdescribe|xcontext|fit|fdescribe|QUnit\.(test|module|only|skip|todo|asyncTest))(\.(only|skip|todo|each|concurrent|failing|skipIf|runIf|sequential|shuffle|fails|beforeEach|afterEach|beforeAll|afterAll))*$'
+        regex: '^(describe|it|test|suite|bench|context|specify|beforeEach|afterEach|beforeAll|afterAll|asyncTest|xit|xtest|xdescribe|xcontext|fit|fdescribe|QUnit\.(test|module|only|skip|todo|asyncTest))(\.(only|skip|todo|each|concurrent|failing|skipIf|runIf|sequential|shuffle|fails|beforeEach|afterEach|beforeAll|afterAll))*$'
     - kind: import_statement
       has:
         field: source
