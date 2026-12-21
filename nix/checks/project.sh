@@ -83,7 +83,12 @@ refuse project integrate feat/test
 project start feat/worker --from feat/test
 worker_worktree="$temp/repo.worktrees/feat/worker"
 test "$(git -C "$worker_worktree" rev-parse HEAD)" = "$base"
+test "$(git -C "$worker_worktree" config --local --get branch.feat/worker.projectGoal)" = feat/test
 refuse git -C "$worker_worktree" config --get branch.feat/worker.merge
+(cd "$worker_worktree" && refuse project ship "worker intent" 2>"$temp/worker-ship.err")
+grep -q "project integrate feat/worker" "$temp/worker-ship.err"
+(cd "$worktree" && refuse project ship "goal with worker" 2>"$temp/goal-ship.err")
+grep -q "unintegrated worker branches (feat/worker)" "$temp/goal-ship.err"
 printf 'worker\n' >"$worker_worktree/worker.txt"
 (cd "$worktree" && refuse project integrate feat/worker)
 effort_head=$(git -C "$worktree" rev-parse HEAD)
@@ -114,7 +119,7 @@ git add doc.txt
 git commit -qm "no-mistakes(document): pushed by the pipeline"
 PROJECT_TEST_HEAD=$(git rev-parse HEAD)
 git reset -q --hard HEAD~1
-for command in start integrate check ship status finish pr-workflow audit-workflow update-workflow docs-workflow protect; do
+for command in start integrate goal check ship status finish pr-workflow audit-workflow update-workflow docs-workflow protect; do
   for flag in --help -h; do
     project "$command" "$flag" | grep -q "^Usage: project $command"
   done
@@ -156,6 +161,13 @@ project docs-workflow "$PROJECT_TEST_HEAD" |
 refuse project ship -x
 refuse project ship --intent "Ship the thing"
 test ! -e "$PROJECT_TEST_RUN"
+project goal pending "waiting on upstream #1"
+project goal status | grep -qx 'Pending: waiting on upstream #1'
+refuse project ship "Ship the thing" 2>"$temp/pending-ship.err"
+grep -q "waiting on upstream #1" "$temp/pending-ship.err"
+project ship --force "Ship the thing"
+rm "$PROJECT_TEST_RUN"
+project goal clear
 project ship "Ship the thing"
 printf 'axi\nrun\n--intent\nShip the thing\n' >"$temp/expected"
 cmp "$temp/expected" "$PROJECT_TEST_RUN"

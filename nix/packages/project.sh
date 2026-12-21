@@ -8,7 +8,8 @@ show_help() {
   echo "  new <template> <dir>  Create a new project with the specified template"
   echo "  guide [topic]         Show just-in-time workflow guides (route, goal, ship)"
   echo "  start <branch> [--from <base>] [dir]  Create a worktree from origin's default branch or a local branch"
-  echo "  integrate <branch>    Merge a worker branch into the current effort branch and remove its worktree"
+  echo "  integrate <branch>    Merge a worker branch into the current goal branch and remove its worktree"
+  echo "  goal pending <note> | clear | status  Record, clear or show goal membership and pending work"
   echo "  eval [args...]        Run the pinned iets eval with its native arguments"
   echo "  check -- <command> [args...]  Keep a private log and report the check's exit status"
   echo "  check --flake <name>  Build a local flake check, reusing its Nix result"
@@ -60,7 +61,7 @@ case "$1" in
     echo "Created $2 project in $3"
     echo "Run: cd $3 && direnv allow"
     ;;
-  guide | start | integrate | check | ship | status | finish | pr-workflow | audit-workflow | update-workflow | docs-workflow | protect)
+  guide | start | integrate | goal | check | ship | status | finish | pr-workflow | audit-workflow | update-workflow | docs-workflow | protect)
     command_name=$1
     shift
     case "${1-}" in
