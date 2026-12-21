@@ -57,3 +57,29 @@ invalid:
     import { describe } from "mocha";
   - |
     const ava = require("ava");
+  - |
+    const test = require('node:test');
+  - |
+    import "@jest/globals";
+  - |
+    it.skip("logs in", () => {});
+  - |
+    it.each.skip([1])("logs in", () => {});
+  - |
+    xtest("logs in", () => {});
+  - |
+    xdescribe("login", () => {});
+  - |
+    context("login", () => {});
+  - |
+    specify("logs in", () => {});
+  - |
+    QUnit.test("logs in", () => {});
+  - |
+    QUnit.module("login", () => {});
+  - |
+    import QUnit from "qunit";
+  - |
+    const qunit = require("qunit");
+  - |
+    async () => { await import("bun:test"); };

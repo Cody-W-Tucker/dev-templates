@@ -71,3 +71,21 @@ invalid:
     import { describe } from "mocha";
   - |
     const ava = require("ava");
+  - |
+    xtest("logs in", () => {});
+  - |
+    fdescribe("login", () => {});
+  - |
+    context("login", () => {});
+  - |
+    specify("logs in", () => {});
+  - |
+    QUnit.test("logs in", () => {});
+  - |
+    QUnit.module("login", () => {});
+  - |
+    import QUnit from "qunit";
+  - |
+    const qunit = require("qunit");
+  - |
+    async () => { await import("bun:test"); };

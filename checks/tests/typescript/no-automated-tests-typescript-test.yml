@@ -61,3 +61,23 @@ invalid:
     import { suite } from "tap";
   - |
     const uvu = require("uvu");
+  - |
+    const test = require('node:test');
+  - |
+    xit("logs in", () => {});
+  - |
+    xdescribe("login", () => {});
+  - |
+    context("login", () => {});
+  - |
+    specify("logs in", () => {});
+  - |
+    QUnit.test("logs in", () => {});
+  - |
+    QUnit.module("login", () => {});
+  - |
+    import QUnit from "qunit";
+  - |
+    const qunit = require("qunit");
+  - |
+    async () => { await import("bun:test"); };
