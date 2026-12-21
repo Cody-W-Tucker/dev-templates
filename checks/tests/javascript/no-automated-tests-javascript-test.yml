@@ -47,3 +47,27 @@ invalid:
     const jest = require("jest");
   - |
     const test = require('node:test');
+  - |
+    xit("logs in", () => {});
+  - |
+    xdescribe("login", () => {});
+  - |
+    fit("logs in", () => {});
+  - |
+    suite("login", () => {});
+  - |
+    bench("login", () => {});
+  - |
+    test.sequential("logs in", () => {});
+  - |
+    test.fails("logs in", () => {});
+  - |
+    test.beforeEach(() => {});
+  - |
+    import { test as t } from "bun:test";
+  - |
+    import { test } from "@playwright/test";
+  - |
+    import { describe } from "mocha";
+  - |
+    const ava = require("ava");

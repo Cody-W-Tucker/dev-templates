@@ -6,11 +6,11 @@ rule:
     - kind: call_expression
       has:
         field: function
-        regex: '^(describe|it|test)(\.(only|skip|skipIf|runIf|concurrent|todo|each|failing))*$'
+        regex: '^(describe|it|test|suite|bench|xit|xtest|xdescribe|fit|fdescribe)(\.(only|skip|todo|each|concurrent|failing|skipIf|runIf|sequential|shuffle|fails|beforeEach|afterEach|beforeAll|afterAll))*$'
     - kind: import_statement
       has:
         field: source
-        regex: '^[''"](node:test|vitest|jest|@jest/globals)(/[^''"]*)?[''"]$'
+        regex: '^[''"](node:test|vitest|jest|@jest/globals|bun:test|@playwright/test|mocha|ava|tap|uvu)(/[^''"]*)?[''"]$'
     - kind: call_expression
       has:
         field: function
@@ -20,7 +20,7 @@ rule:
             field: arguments
             has:
               kind: string
-              regex: '^[''"](node:test|vitest|jest|@jest/globals)(/[^''"]*)?[''"]$'
+              regex: '^[''"](node:test|vitest|jest|@jest/globals|bun:test|@playwright/test|mocha|ava|tap|uvu)(/[^''"]*)?[''"]$'
 message: >-
   Do not add automated tests; exercise the user workflow directly and
   report what you observed. A test added now freezes how the code behaved

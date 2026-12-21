@@ -33,3 +33,27 @@ invalid:
     import test from "node:test";
   - |
     const jest = require("jest");
+  - |
+    xit("logs in", () => {});
+  - |
+    fdescribe("login", () => {});
+  - |
+    fit("logs in", () => {});
+  - |
+    suite("login", () => {});
+  - |
+    bench("login", () => {});
+  - |
+    test.sequential("logs in", () => {});
+  - |
+    test.fails("logs in", () => {});
+  - |
+    test.beforeEach(() => {});
+  - |
+    import { test as t } from "bun:test";
+  - |
+    import { test } from "@playwright/test";
+  - |
+    import { describe } from "mocha";
+  - |
+    const ava = require("ava");

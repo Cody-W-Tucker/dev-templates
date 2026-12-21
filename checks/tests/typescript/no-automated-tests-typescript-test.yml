@@ -37,3 +37,27 @@ invalid:
     import "@jest/globals";
   - |
     const jest = require("jest");
+  - |
+    xtest("logs in", () => {});
+  - |
+    fdescribe("login", () => {});
+  - |
+    fit("logs in", () => {});
+  - |
+    suite("login", () => {});
+  - |
+    bench("login", () => {});
+  - |
+    test.shuffle("logs in", () => {});
+  - |
+    describe.fails("login", () => {});
+  - |
+    test.afterAll(() => {});
+  - |
+    import { test as t } from "bun:test";
+  - |
+    import { test } from "@playwright/test";
+  - |
+    import { suite } from "tap";
+  - |
+    const uvu = require("uvu");
