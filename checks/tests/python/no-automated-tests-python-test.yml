@@ -14,6 +14,10 @@ valid:
   - |
     import pytest_mock
   - |
+    import foo as pytest
+  - |
+    import os as operating_system, sys
+  - |
     name = "test_login"
   - |
     class Handler:
@@ -31,6 +35,14 @@ invalid:
     import unittest
   - |
     import unittest.mock
+  - |
+    import pytest as pt
+  - |
+    import unittest.mock as um
+  - |
+    import os, pytest
+  - |
+    import os, unittest as ut
   - |
     from pytest import fixture
   - |

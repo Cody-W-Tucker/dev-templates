@@ -9,8 +9,13 @@ rule:
         regex: '^test_'
     - kind: import_statement
       has:
-        field: name
-        regex: '^(pytest|unittest)(\.|$)'
+        any:
+          - kind: dotted_name
+            regex: '^(pytest|unittest)(\.|$)'
+          - kind: aliased_import
+            has:
+              field: name
+              regex: '^(pytest|unittest)(\.|$)'
     - kind: import_from_statement
       has:
         field: module_name
