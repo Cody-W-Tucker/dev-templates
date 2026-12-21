@@ -18,6 +18,8 @@ Claude Code, Codex and Antigravity run ratchet before each tool call, and OpenCo
 
 The lint also typechecks agent guidance, such as skills and instruction files. It reports conflicts, unchecked claims and stale references. An error fails the lint that gates the change.
 
+In a Python, JavaScript, TypeScript or TSX project, the lint hints when new automated test code appears. Your agent proves the change by exercising the affected workflow and reporting what it observed instead.
+
 Adoption wires the project once. After that, moving the lock is the whole update for rules, agent instructions and tools. New and changed pieces arrive with it. Your `AGENTS.md` points at the shared instructions instead of carrying a copy of them.
 
 The doctor notes an `AGENTS.md` over 8,192 bytes. The note is advisory. Move detail into linked files and keep the root file lean.
