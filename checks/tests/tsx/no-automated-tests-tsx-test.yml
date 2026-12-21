@@ -24,6 +24,10 @@ invalid:
   - |
     test.failing("logs in", () => {});
   - |
+    describe.skipIf(cond)("logs in", () => {});
+  - |
+    test.runIf(cond)("logs in", () => {});
+  - |
     import { describe } from "vitest";
   - |
     import test from "node:test";

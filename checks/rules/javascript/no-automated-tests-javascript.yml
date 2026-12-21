@@ -6,7 +6,7 @@ rule:
     - kind: call_expression
       has:
         field: function
-        regex: '^(describe|it|test)(\.(only|skip|concurrent|todo|each|failing))*$'
+        regex: '^(describe|it|test)(\.(only|skip|skipIf|runIf|concurrent|todo|each|failing))*$'
     - kind: import_statement
       has:
         field: source
