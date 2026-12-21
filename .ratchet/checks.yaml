@@ -2,9 +2,9 @@ ratchet: 1
 checks:
   - id: no-push-default-branch
     kind: action
-    from: { source: "starter/agents/AGENTS.md", quote: "No explicit direct-to-main authorization means the pull request route, and its worktree is created before the first write." }
+    from: { source: "starter/agents/AGENTS.md", quote: "Never edit the primary checkout without explicit direct-to-main authorization." }
     level: enforce
-    match: { program: [git], subcommand: [push], pattern: "(?:^|\\s)(?:HEAD:)?(?:refs/heads/)?(?:main|master)(?:\\s|$)" }
+    match: { program: [git], subcommand: [push], pattern: "(?:^|\\s)\\+?(?:[^\\s:+]*:)?(?:refs/heads/)?(?:main|master)(?:\\s|$)" }
     message: "Direct `git push` to `main` or `master` bypasses the pull request route."
     fix: "Work in a feature worktree (`project start <branch>`) and submit with `project ship`."
     tests:
@@ -14,7 +14,15 @@ checks:
         - "git push origin master"
         - "git push origin HEAD:main"
         - "git push origin HEAD:refs/heads/main"
+        - "git push origin feat:main"
+        - "git push origin main:main"
+        - "git push origin +HEAD:main"
+        - "git push origin +feat:master"
+        - "git push origin feat:refs/heads/main"
+        - "git push origin +main"
       no_match:
         - "git push origin feat/work"
         - "git push -u origin feat/main-fix"
+        - "git push origin feat:main-fix"
+        - "git push origin feat/main"
         - "git commit -m 'push main'"

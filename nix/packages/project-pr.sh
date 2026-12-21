@@ -319,7 +319,7 @@ project_status() {
         ($owners | split("\n") | map(capture("^branch\\.(?<key>.+)\\.projectstarter (?<value>[a-zA-Z0-9_.@-]+)$")) | from_entries) as $started |
         ($goals | split("\n") | map(capture("^branch\\.(?<key>.+)\\.projectgoal (?<value>.+)$")) | from_entries) as $goal_map |
         ($pendings | split("\n") | map(capture("^branch\\.(?<key>.+)\\.projectpending (?<value>.+)$")) | from_entries) as $pending_map |
-        ($goal_map | to_entries | group_by(.value) | map({key: .[0].value, value: map(.key)}) | from_entries) as $workers_map |
+        ($goal_map | to_entries | sort_by(.value) | group_by(.value) | map({key: .[0].value, value: map(.key)}) | from_entries) as $workers_map |
         (((if .repo.forge.owner and .repo.forge.name then "\(.repo.forge.owner)/\(.repo.forge.name)" elif .repo.forge.name then .repo.forge.name else null end) // (.items | map(select(.worktree.main))[0].worktree.path) // "?")) as $repo |
         .items[] | select(.worktree) |
         . as $tree |
