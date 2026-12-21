@@ -285,7 +285,7 @@ project_status() {
     printf 'REPOSITORY\tBRANCH\tFILES\tINTEGRATION\tSTARTED_BY\tPR\tCHECKS\tPATH\n'
     for dir in "$@"; do
       trees=$(wt -C "$dir" list --format=json) || { failed=1; continue; }
-      jq -e 'if type != "object" then false elif .schema != 2 then false else ((.repo // {}) | if type == "object" then ((.forge // {}) | type == "object") else false end) end' <<<"$trees" >/dev/null || { failed=1; continue; }
+      jq -e 'if type != "object" then false elif .schema != 2 then false else ((if .repo == null then {} else .repo end) | if type == "object" then ((if .forge == null then {} else .forge end) | type == "object") else false end) end' <<<"$trees" >/dev/null || { failed=1; continue; }
       repo=$(jq -r 'if .repo.forge.host == "github.com" then .repo.forge | "\(.owner)/\(.name)" else "" end' <<<"$trees")
       prs=null
       attempted=false
