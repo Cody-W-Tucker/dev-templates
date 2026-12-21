@@ -29,6 +29,7 @@ script {
   };
   files = [
     ./project-protect.sh
+    ./project-goal.sh
     ./project-pr.sh
     ./project-check.sh
     ./project.sh
