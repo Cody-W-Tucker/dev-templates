@@ -6,6 +6,7 @@ show_help() {
   echo "Commands:"
   echo "  init <template>       Initialize a flake template in the current directory"
   echo "  new <template> <dir>  Create a new project with the specified template"
+  echo "  guide [topic]         Show just-in-time workflow guides (route, goal, ship)"
   echo "  start <branch> [--from <base>] [dir]  Create a worktree from origin's default branch or a local branch"
   echo "  integrate <branch>    Merge a worker branch into the current effort branch and remove its worktree"
   echo "  eval [args...]        Run the pinned iets eval with its native arguments"
@@ -59,7 +60,7 @@ case "$1" in
     echo "Created $2 project in $3"
     echo "Run: cd $3 && direnv allow"
     ;;
-  start | integrate | check | ship | status | finish | pr-workflow | audit-workflow | update-workflow | docs-workflow | protect)
+  guide | start | integrate | check | ship | status | finish | pr-workflow | audit-workflow | update-workflow | docs-workflow | protect)
     command_name=$1
     shift
     case "${1-}" in

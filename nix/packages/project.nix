@@ -31,6 +31,7 @@ script {
     ./project-protect.sh
     ./project-pr.sh
     ./project-check.sh
+    ./project-guide.sh
     ./project.sh
   ];
 }

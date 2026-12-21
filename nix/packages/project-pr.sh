@@ -5,6 +5,7 @@ project_error() {
 
 project_usage() {
   case "$1" in
+    guide) echo "Usage: project guide [route|goal|ship]" ;;
     start) echo "Usage: project start <branch> [--from <base-branch>] [directory]" ;;
     integrate) echo "Usage: project integrate <worker-branch>" ;;
     check) echo "Usage: project check -- <command> [args...] | project check --flake <name>" ;;
