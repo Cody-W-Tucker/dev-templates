@@ -20,6 +20,10 @@ invalid:
   - |
     test.only("logs in", () => {});
   - |
+    test.concurrent.only("logs in", () => {});
+  - |
+    test.failing("logs in", () => {});
+  - |
     import { describe } from "vitest";
   - |
     import test from "node:test";
