@@ -43,7 +43,7 @@ Ship workflow:
 2. No Mistakes owns the review, checks, and PR. An expired wait is not a failure: reattach with `project ship` and no arguments.
 3. Bring every `ask-user` finding back to the person and share the PR link at `checks-passed`.
 4. Check state with `project status` (PR head, pipeline commits, finish command) or `project status --all` (worktrees, starter, integration, open PRs, check progress).
-5. Merge only when authorized: run `project finish <PR-number> <full reviewed head SHA>` to squash-merge that exact head and fast-forward the primary checkout, then remove the PR's worktree and branch with `wt remove` as it says once they hold nothing the PR lacks (ask the person if they do).
+5. Merge only when authorized: run `project finish <PR-number> <full reviewed head SHA>` to squash-merge that exact head and fast-forward the primary checkout, then remove the PR's worktree and branch with the `wt remove` command `project finish` prints, once they hold nothing the PR lacks (ask the person if they do).
 EOF
       ;;
     *)

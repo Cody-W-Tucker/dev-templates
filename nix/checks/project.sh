@@ -903,14 +903,14 @@ cp "$temp/rule.full" "$PROJECT_TEST_RULE"
 cp "$temp/settings.full" "$PROJECT_TEST_SETTINGS"
 test ! -e "$PROJECT_TEST_NIX"
 test -d "$worktree"
-grep -q "^The work for this PR is still in $worktree on feat/test\. Remove both with git -C .* worktree remove .* once it holds nothing the PR lacks; if it does, ask the person\.$" "$temp/finish.out"
+grep -q "^The work for this PR is still in $worktree on feat/test\. Remove both with wt -C .* remove --foreground --no-hooks --yes -D .* once it holds nothing the PR lacks; if it does, ask the person\.$" "$temp/finish.out"
 git -C "$temp/repo" fetch -q origin
 git -C "$temp/repo" reset -q --hard origin/trunk
 cd "$temp/repo"
 project finish 9 "$PROJECT_TEST_HEAD" >"$temp/finish.out"
 grep -q "^Updated trunk in $temp/repo" "$temp/finish.out"
 grep -q "^The work for this PR is still in $worktree on feat/test\." "$temp/finish.out"
-eval "$(sed -n 's/.*Remove both with \(git .*\) and \(git .*\) once it holds.*/\1 \&\& \2/p' "$temp/finish.out")"
+eval "$(sed -n 's/.*Remove both with \(wt .*\) once it holds.*/\1/p' "$temp/finish.out")"
 test ! -e "$worktree"
 refuse git -C "$temp/repo" show-ref --verify --quiet refs/heads/feat/test
 project finish 9 "$PROJECT_TEST_HEAD" >"$temp/finish.out"

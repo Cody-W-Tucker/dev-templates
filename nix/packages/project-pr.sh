@@ -256,7 +256,7 @@ project_finish() {
       awk -v ref="branch refs/heads/$head" '/^worktree /{path=substr($0, 10)} $0 == ref {print path}')
   fi
   if [ -n "$worktree" ]; then
-    printf 'The work for this PR is still in %s on %s. Remove both with wt -C %q remove %q once it holds nothing the PR lacks; if it does, ask the person.\n' \
+    printf 'The work for this PR is still in %s on %s. Remove both with wt -C %q remove --foreground --no-hooks --yes -D %q once it holds nothing the PR lacks; if it does, ask the person.\n' \
       "$worktree" "$head" "$primary" "$head"
   fi
 }
