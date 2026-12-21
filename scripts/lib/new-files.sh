@@ -40,7 +40,7 @@ playbook_new_tests() {
   while IFS= read -r -d '' path; do
     name=${path##*/}
     case "/$path" in
-      */fixtures/* | */testdata/* | */__snapshots__/* | */e2e/* | */cypress/*)
+      */fixtures/* | */testdata/* | */__snapshots__/* | */snapshots/* | */e2e/* | */cypress/* | */tests/* | */test/* | */__tests__/*)
         printf '  %q\n' "$path"
         continue
         ;;
@@ -53,7 +53,6 @@ playbook_new_tests() {
       test_* | test-* | test.* | *.test.* | *.spec.* | *_test.* | *_tests.* | *_spec.rb | spec_*.rb | *_test.exs | *-test.* | *Test.java | *Test.kt | *Tests.swift | *Tests.cs | *Test.php | *.bats | conftest.py | *.snap | *.feature) ;;
       *)
         case "/$path" in
-          */tests/* | */test/* | */__tests__/*) ;;
           /spec/*)
             case "$name" in
               *.rb | *.js | *.jsx | *.ts | *.tsx | *.mjs | *.cjs | *.mts | *.cts) ;;
