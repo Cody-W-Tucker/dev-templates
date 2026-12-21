@@ -51,12 +51,14 @@ project_start() {
     shift
   done
   [ "${#positional[@]}" -ge 1 ] && [ "${#positional[@]}" -le 2 ] || project_error "$(project_usage start)"
-  local branch=${positional[0]} primary remote_head base target
+  local branch=${positional[0]} remote_head base path_args=()
   if [[ "$branch" == -* ]] || ! git check-ref-format "refs/heads/$branch"; then
     project_error "Use a valid branch name."
   fi
-  primary=$(project_primary)
-  target=${positional[1]:-"${primary}.worktrees/$branch"}
+  project_primary >/dev/null
+  if [ "${#positional[@]}" -eq 2 ]; then
+    path_args=(--path "${positional[1]}")
+  fi
   if [ "$from_given" = true ]; then
     if [[ "$from" == -* ]] || ! git check-ref-format "refs/heads/$from"; then
       project_error "Use a valid base branch name."
@@ -64,7 +66,7 @@ project_start() {
     [ "$from" != "$branch" ] || project_error "Use a worker branch name distinct from $from."
     git show-ref --verify --quiet "refs/heads/$from" ||
       project_error "Local branch $from does not exist."
-    git worktree add --no-track -b "$branch" -- "$target" "refs/heads/$from"
+    wt switch --create --no-cd --no-hooks --yes --base "$from" ${path_args[@]+"${path_args[@]}"} "$branch"
     project_record_owner "$branch"
     return
   fi
@@ -76,7 +78,7 @@ project_start() {
   fi
   [ "$base" != "refs/heads/$branch" ] || project_error "Use a feature branch, not origin's default branch."
   git fetch origin "$base:refs/remotes/origin/${base#refs/heads/}"
-  git worktree add --no-track -b "$branch" -- "$target" "refs/remotes/origin/${base#refs/heads/}"
+  wt switch --create --no-cd --no-hooks --yes --base "origin/${base#refs/heads/}" ${path_args[@]+"${path_args[@]}"} "$branch"
   project_record_owner "$branch"
 }
 
@@ -104,8 +106,8 @@ project_integrate() {
   fi
   root=$(git rev-parse --show-toplevel)
   primary=$(project_primary)
-  [ "$root" != "$primary" ] || project_error "Run project integrate from the effort branch worktree, not the primary checkout."
-  current=$(git symbolic-ref --short --quiet HEAD) || project_error "Run project integrate on a named effort branch."
+  [ "$root" != "$primary" ] || project_error "Run project integrate from the goal branch worktree, not the primary checkout."
+  current=$(git symbolic-ref --short --quiet HEAD) || project_error "Run project integrate on a named goal branch."
   [ "$worker" != "$current" ] || project_error "Cannot integrate $worker into itself."
   git show-ref --verify --quiet "refs/heads/$worker" ||
     project_error "Local branch $worker does not exist."
@@ -123,9 +125,10 @@ project_integrate() {
     project_error "Merge conflicts while integrating $worker into $current. Resolve them here and finish the merge; $worker and its worktree were kept."
   fi
   if [ -n "$worker_worktree" ]; then
-    git -C "$primary" worktree remove "$worker_worktree"
+    wt -C "$primary" remove --foreground --no-hooks --yes -D "$worker"
+  else
+    git branch -d "$worker"
   fi
-  git branch -d "$worker"
 }
 
 project_protect_team_requested() {
@@ -246,8 +249,8 @@ project_finish() {
       awk -v ref="branch refs/heads/$head" '/^worktree /{path=substr($0, 10)} $0 == ref {print path}')
   fi
   if [ -n "$worktree" ]; then
-    printf 'The work for this PR is still in %s on %s. Remove both with git -C %q worktree remove %q and git -C %q branch -D %q once it holds nothing the PR lacks; if it does, ask the person.\n' \
-      "$worktree" "$head" "$primary" "$worktree" "$primary" "$head"
+    printf 'The work for this PR is still in %s on %s. Remove both with wt -C %q remove %q once it holds nothing the PR lacks; if it does, ask the person.\n' \
+      "$worktree" "$head" "$primary" "$head"
   fi
 }
 
