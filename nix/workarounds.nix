@@ -197,7 +197,7 @@ let
     {
       pkgs,
       today,
-      workarounds,
+      workarounds ? { },
       needs ? { },
     }:
     let
