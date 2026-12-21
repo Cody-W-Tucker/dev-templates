@@ -15,6 +15,7 @@ show_help() {
   echo "  ship --intent-file <path>          Submit it with a longer intent written to a file"
   echo "  ship                  Reattach to the branch's run after a wait expires"
   echo "  status [pr]           Show a PR's head, what the local branch lacks, and the finish command"
+  echo "  status --all [dirs...]  Show worktrees, starter, integration, open PRs and check progress"
   echo "  finish <pr> <sha>     Squash-merge the reviewed PR head, run after-merge, print cleanup"
   echo "  pr-workflow <sha>     Print a caller for the PR gate and independent CI"
   echo "  audit-workflow <sha> [--team]  Print a daily GitHub protection audit"

@@ -72,7 +72,7 @@ refuse project start --bad
 refuse project start feat/empty --from ''
 refuse project start feat/empty --from '' --from trunk
 refuse git show-ref --verify --quiet refs/heads/feat/empty
-project start feat/test
+PROJECT_OWNER=worker-1 project start feat/test
 worktree="$temp/repo.worktrees/feat/test"
 test "$(git -C "$worktree" rev-parse HEAD)" = "$base"
 test "$(git symbolic-ref --short HEAD)" = trunk
@@ -221,6 +221,9 @@ gh() {
   case "$last" in *'&page='*) page_num=${last##*&page=} ;; esac
   case "$last" in *'&per_page='*) per_page=${last##*&per_page=}; per_page=${per_page%%&*} ;; esac
   case "$*" in
+    'pr list --repo github.com/owner/demo '*)
+      printf '%s\n' '[{"number":9,"isCrossRepository":false,"headRefName":"feat/test","headRefOid":"remote","isDraft":true,"statusCheckRollup":[{"conclusion":"SUCCESS"},{"status":"IN_PROGRESS"},{"state":"FAILURE"}]}]'
+      ;;
     *'--method PUT repos/owner/demo/pulls/9/merge'*)
       [[ "$*" == *"merge_method=squash -f sha=$PROJECT_TEST_HEAD" ]] || return 1
       payload=$(git --git-dir="$PROJECT_TEST_ORIGIN" commit-tree "$PROJECT_TEST_HEAD^{tree}" -p trunk -m squash)
@@ -724,6 +727,8 @@ project protect --apply
 project protect --status >/dev/null
 : >"$PROJECT_TEST_LOG"
 refuse project status x
+project status --all >"$temp/overview"
+grep -Fq $'worker-1\t#9 draft\t1/3 ok, 1 pending, 1 failed/other (remote head)' "$temp/overview"
 project status >"$temp/status.out"
 grep -qx "Once the person approves this head: project finish 9 $PROJECT_TEST_HEAD" "$temp/status.out"
 grep -q "no-mistakes(document): pushed by the pipeline" "$temp/status.out"
