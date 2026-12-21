@@ -18,6 +18,12 @@ capped() {
   awk -v max="$1" -v rest="$2" 'NR <= max { print } END { if (NR > max) printf rest "\n", NR - max }'
 }
 
+new_tests=$(playbook_new_tests)
+if [ -n "$new_tests" ]; then
+  section "Do not add automated test files. Exercise the user workflow directly and report what happened:"
+  printf '%s\n' "$new_tests" | capped 40 "  ... and %d more."
+fi
+
 if [ -f flake.nix ]; then
   files=$(git ls-files --others --exclude-standard -- '*.nix' 2>/dev/null || true)
   if [ -n "$files" ]; then

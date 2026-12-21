@@ -28,6 +28,7 @@ script {
     PROJECT_PROTECT_EFFECTIVE = "${./project-protect-effective.jq}";
   };
   files = [
+    ../../scripts/lib/new-files.sh
     ./project-protect.sh
     ./project-goal.sh
     ./project-pr.sh

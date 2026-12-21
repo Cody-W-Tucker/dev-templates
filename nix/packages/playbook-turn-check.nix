@@ -17,5 +17,8 @@ script {
   env = {
     PLAYBOOK_IETS = pkgs.lib.optionalString (iets != null) (pkgs.lib.getExe' iets "iets");
   };
-  files = [ ../../scripts/turn-check.sh ];
+  files = [
+    ../../scripts/lib/new-files.sh
+    ../../scripts/turn-check.sh
+  ];
 }

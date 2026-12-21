@@ -181,6 +181,12 @@ project_ship() {
     changes=$(git status --porcelain)
     [ -z "$changes" ] || project_error "Commit your work before submitting it."
     project_catch_up "$branch"
+    local new_tests
+    new_tests=$(playbook_new_tests)
+    if [ -n "$new_tests" ]; then
+      printf '%s\n' "$new_tests" >&2
+      project_error "Do not add automated test files. Exercise the user workflow directly and report what happened."
+    fi
     if (project_repo) >/dev/null 2>&1; then
       "$0" protect --status >&2 ||
         printf 'WARNING: GitHub protection is unverified. You can submit a repair PR, but project finish requires protection.\n' >&2
