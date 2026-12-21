@@ -99,6 +99,8 @@ git show-ref --verify --quiet refs/heads/trunk
 git tag feat/worker "$base"
 git -C "$worker_worktree" add worker.txt
 git -C "$worker_worktree" commit -qm worker
+(cd "$worker_worktree" && project ship --force "worker forced intent")
+grep -q "worker forced intent" "$PROJECT_TEST_RUN"
 (cd "$worktree" && project integrate feat/worker)
 git tag -d feat/worker >/dev/null
 test -f "$worktree/worker.txt"

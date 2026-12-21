@@ -46,18 +46,22 @@ project_goal_print_status() {
 
 project_ship_goal_guard() {
   local branch=$1 force=${2-false} goal primary goal_worktree workers worker_list pending
+  [ "$force" != true ] || return 0
   goal=$(project_goal_of "$branch")
   if [ -n "$goal" ]; then
     primary=$(project_primary)
     goal_worktree=$(git -C "$primary" worktree list --porcelain |
       awk -v ref="branch refs/heads/$goal" '/^worktree /{path=substr($0, 10)} $0 == ref {print path}')
-    if [ -n "$goal_worktree" ]; then
+    if [ -n "$goal_worktree" ] && [ "$goal_worktree" != "$primary" ]; then
       project_error "$branch is a worker branch for goal $goal; do not ship it directly. Integrate it from $goal_worktree with: project integrate $branch"
+    elif [ "$goal_worktree" = "$primary" ]; then
+      project_error "$branch is a worker branch for goal $goal; do not ship it directly. $goal is checked out at the primary checkout, where project integrate cannot run. Check $goal out in its own worktree to integrate it with: project integrate $branch, or pass --force to ship this branch directly."
+    elif git show-ref --verify --quiet "refs/heads/$goal"; then
+      project_error "$branch is a worker branch for goal $goal; do not ship it directly. $goal has no worktree. Create one with: wt switch $goal, then integrate it there with: project integrate $branch, or pass --force to ship this branch directly."
     else
-      project_error "$branch is a worker branch for goal $goal; do not ship it directly. Switch to $goal and run: project integrate $branch"
+      project_error "$branch is a worker branch for goal $goal; do not ship it directly, and $goal no longer exists to integrate into. Pass --force to ship this branch directly."
     fi
   fi
-  [ "$force" != true ] || return 0
   workers=$(project_goal_workers "$branch")
   if [ -n "$workers" ]; then
     worker_list=$(printf '%s\n' "$workers" | jq -R -s 'split("\n") | map(select(length > 0)) | join(", ")')
