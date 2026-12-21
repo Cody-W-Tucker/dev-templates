@@ -280,19 +280,22 @@ project_after_merge() {
 project_status() {
   if [ "${1-}" = --all ]; then
     shift
-    local dir failed=0 trees prs owners repo
+    local dir failed=0 trees prs owners repo attempted
     [ "$#" -gt 0 ] || set -- .
     printf 'REPOSITORY\tBRANCH\tFILES\tINTEGRATION\tSTARTED_BY\tPR\tCHECKS\tPATH\n'
     for dir in "$@"; do
       trees=$(wt -C "$dir" list --format=json) || { failed=1; continue; }
+      jq -e 'if type != "object" then false elif .schema != 2 then false else ((.repo // {}) | if type == "object" then ((.forge // {}) | type == "object") else false end) end' <<<"$trees" >/dev/null || { failed=1; continue; }
       repo=$(jq -r 'if .repo.forge.host == "github.com" then .repo.forge | "\(.owner)/\(.name)" else "" end' <<<"$trees")
       prs=null
+      attempted=false
       if [[ "$repo" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
+        attempted=true
         prs=$(GH_PROMPT_DISABLED=1 gh pr list --repo "github.com/$repo" --state open --limit 100 \
           --json number,isDraft,isCrossRepository,headRefName,headRefOid,statusCheckRollup,mergeStateStatus) || prs=null
       fi
       owners=$(git -C "$dir" config --local --get-regexp '^branch\..*\.projectstarter$' || true)
-      jq -r --arg owners "$owners" --slurpfile pulls <(printf '%s\n' "$prs") '
+      jq -r --arg owners "$owners" --argjson attempted "$attempted" --slurpfile pulls <(printf '%s\n' "$prs") '
         def progress:
           [.statusCheckRollup[]? | (.conclusion | select(. != "")) // .state // .status] as $checks |
           if ($checks | length) == 0 then "none"
@@ -300,9 +303,8 @@ project_status() {
             ([$checks[] | select(. == "PENDING" or . == "IN_PROGRESS" or . == "QUEUED" or . == "WAITING" or . == "REQUESTED" or . == "EXPECTED")] | length) as $pending |
             "\($ok)/\($checks|length) ok, \($pending) pending, \(($checks|length)-$ok-$pending) failed/other"
           end;
-        if .schema != 2 then error("unsupported Worktrunk schema") else . end |
         ($owners | split("\n") | map(capture("^branch\\.(?<key>.+)\\.projectstarter (?<value>[a-zA-Z0-9_.@-]+)$")) | from_entries) as $started |
-        (.repo.forge.name // (.items | map(select(.worktree.main))[0].worktree.path) // "?") as $repo |
+        (((if .repo.forge.owner and .repo.forge.name then "\(.repo.forge.owner)/\(.repo.forge.name)" elif .repo.forge.name then .repo.forge.name else null end) // (.items | map(select(.worktree.main))[0].worktree.path) // "?")) as $repo |
         .items[] | select(.worktree) |
         . as $tree |
         ([$pulls[0][]? | select(.isCrossRepository == false and .headRefName == $tree.branch)][0]) as $pr |
@@ -314,6 +316,7 @@ project_status() {
           else "clean" end),
          (.display.state // "unknown"), ($started[.branch // ""] // "-"),
          (if $pr then "#\($pr.number) \(if $pr.isDraft then "draft" else $pr.mergeStateStatus end)"
+          elif $attempted == false then "-"
           elif $pulls[0] == null or ($pulls[0]|length) == 100 then "unknown" else "-" end),
          (if $pr then ($pr | progress) + (if $pr.headRefOid == .head.sha then "" else " (remote head)" end) else "-" end),
          .worktree.path] | @tsv' <<<"$trees" || failed=1
