@@ -182,7 +182,9 @@ project_ship() {
     [ -z "$changes" ] || project_error "Commit your work before submitting it."
     project_catch_up "$branch"
     local new_tests
-    new_tests=$(playbook_new_tests)
+    if ! new_tests=$(playbook_new_tests); then
+      project_error "Could not check for newly added test files."
+    fi
     if [ -n "$new_tests" ]; then
       printf '%s\n' "$new_tests" >&2
       project_error "Do not add automated test files. Exercise the user workflow directly and report what happened."
