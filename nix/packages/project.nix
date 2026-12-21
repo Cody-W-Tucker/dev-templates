@@ -15,6 +15,7 @@ script {
     pkgs.gnugrep
     pkgs.jq
     pkgs.nix
+    pkgs.worktrunk
     pkgs.yq-go
   ];
   env = {

@@ -9,7 +9,7 @@ project_usage() {
     integrate) echo "Usage: project integrate <worker-branch>" ;;
     check) echo "Usage: project check -- <command> [args...] | project check --flake <name>" ;;
     ship) echo "Usage: project ship [--] '<what the user asked for>' | project ship --intent-file <path> | project ship (reattach to the branch's run)" ;;
-    status) echo "Usage: project status [PR number]" ;;
+    status) echo "Usage: project status [PR number] | project status --all [dirs...]" ;;
     finish) echo "Usage: project finish <PR number> <full reviewed head SHA>" ;;
     pr-workflow) echo "Usage: project pr-workflow <full dev-templates commit SHA>" ;;
     audit-workflow) echo "Usage: project audit-workflow <full dev-templates commit SHA> [--team]" ;;
@@ -27,6 +27,9 @@ project_primary() {
 }
 
 project_start() {
+  if [ -n "${PROJECT_OWNER-}" ] && [[ ! "$PROJECT_OWNER" =~ ^[a-zA-Z0-9_.@-]{1,64}$ ]]; then
+    project_error "PROJECT_OWNER must be a short agent or person label."
+  fi
   local from="" from_given=false positional=()
   while [ "$#" -gt 0 ]; do
     case "$1" in
@@ -61,6 +64,7 @@ project_start() {
     git show-ref --verify --quiet "refs/heads/$from" ||
       project_error "Local branch $from does not exist."
     git worktree add --no-track -b "$branch" -- "$target" "refs/heads/$from"
+    project_record_owner "$branch"
     return
   fi
   remote_head=$(git ls-remote --symref origin HEAD)
@@ -72,6 +76,23 @@ project_start() {
   [ "$base" != "refs/heads/$branch" ] || project_error "Use a feature branch, not origin's default branch."
   git fetch origin "$base:refs/remotes/origin/${base#refs/heads/}"
   git worktree add --no-track -b "$branch" -- "$target" "refs/remotes/origin/${base#refs/heads/}"
+  project_record_owner "$branch"
+}
+
+project_record_owner() {
+  local owner=${PROJECT_OWNER-}
+  if [ -z "$owner" ]; then
+    if [ -n "${OPENCODE_SESSION_ID-}" ]; then
+      owner=opencode
+    elif [ -n "${CLAUDECODE-}" ]; then
+      owner=claude
+    elif [ -n "${CODEX_THREAD_ID-}" ]; then
+      owner=codex
+    else
+      return 0
+    fi
+  fi
+  git config --local "branch.$1.projectStarter" "$owner"
 }
 
 project_integrate() {
@@ -257,6 +278,48 @@ project_after_merge() {
 }
 
 project_status() {
+  if [ "${1-}" = --all ]; then
+    shift
+    local dir failed=0 trees prs owners repo
+    [ "$#" -gt 0 ] || set -- .
+    printf 'REPOSITORY\tBRANCH\tFILES\tINTEGRATION\tSTARTED_BY\tPR\tCHECKS\tPATH\n'
+    for dir in "$@"; do
+      trees=$(wt -C "$dir" list --format=json) || { failed=1; continue; }
+      repo=$(jq -r 'if .repo.forge.host == "github.com" then .repo.forge | "\(.owner)/\(.name)" else "" end' <<<"$trees")
+      prs=null
+      if [[ "$repo" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
+        prs=$(GH_PROMPT_DISABLED=1 gh pr list --repo "github.com/$repo" --state open --limit 100 \
+          --json number,isDraft,isCrossRepository,headRefName,headRefOid,statusCheckRollup,mergeStateStatus) || prs=null
+      fi
+      owners=$(git -C "$dir" config --local --get-regexp '^branch\..*\.projectstarter$' || true)
+      jq -r --arg owners "$owners" --slurpfile pulls <(printf '%s\n' "$prs") '
+        def progress:
+          [.statusCheckRollup[]? | (.conclusion | select(. != "")) // .state // .status] as $checks |
+          if ($checks | length) == 0 then "none"
+          else ([$checks[] | select(. == "SUCCESS" or . == "SKIPPED" or . == "NEUTRAL")] | length) as $ok |
+            ([$checks[] | select(. == "PENDING" or . == "IN_PROGRESS" or . == "QUEUED" or . == "WAITING" or . == "REQUESTED" or . == "EXPECTED")] | length) as $pending |
+            "\($ok)/\($checks|length) ok, \($pending) pending, \(($checks|length)-$ok-$pending) failed/other"
+          end;
+        if .schema != 2 then error("unsupported Worktrunk schema") else . end |
+        ($owners | split("\n") | map(capture("^branch\\.(?<key>.+)\\.projectstarter (?<value>[a-zA-Z0-9_.@-]+)$")) | from_entries) as $started |
+        (.repo.forge.name // (.items | map(select(.worktree.main))[0].worktree.path) // "?") as $repo |
+        .items[] | select(.worktree) |
+        . as $tree |
+        ([$pulls[0][]? | select(.isCrossRepository == false and .headRefName == $tree.branch)][0]) as $pr |
+        [$repo, (.branch // .head.short_sha),
+         (if .worktree.prunable then "prunable"
+          elif .worktree.changes == null then "unknown"
+          elif .worktree.changes.conflicted then "conflicts"
+          elif any(.worktree.changes[]; . == true) then "dirty"
+          else "clean" end),
+         (.display.state // "unknown"), ($started[.branch // ""] // "-"),
+         (if $pr then "#\($pr.number) \(if $pr.isDraft then "draft" else $pr.mergeStateStatus end)"
+          elif $pulls[0] == null or ($pulls[0]|length) == 100 then "unknown" else "-" end),
+         (if $pr then ($pr | progress) + (if $pr.headRefOid == .head.sha then "" else " (remote head)" end) else "-" end),
+         .worktree.path] | @tsv' <<<"$trees" || failed=1
+    done
+    return "$failed"
+  fi
   [ "$#" -le 1 ] && [[ "${1-}" =~ ^([1-9][0-9]*)?$ ]] || project_error "$(project_usage status)"
   local repo branch number pr sha ref tip missing
   repo=$(project_repo)
