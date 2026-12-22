@@ -19,7 +19,7 @@ buildNpmPackage rec {
   npmDepsHash = "sha256-G5M4j/SF0+f/Juk+o85qBgXjXtI+6B+NRKuklfmjvMI=";
 
   postPatch = ''
-    cp ${./acpx-package-lock.json} package-lock.json
+    cp ${./package-lock.json} package-lock.json
   '';
 
   dontNpmBuild = true;

@@ -21,8 +21,8 @@ script {
     PLAYBOOK_TESTS = "${playbook.tests}";
   };
   files = [
-    ../../scripts/lib/rules.sh
-    ../../scripts/lib/languages.sh
-    ../../scripts/rules.sh
+    ../../tools/lib/rules.sh
+    ../../tools/lib/languages.sh
+    ./rules.sh
   ];
 }

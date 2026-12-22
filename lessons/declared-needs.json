@@ -11,11 +11,11 @@
   "reviewed": "2026-12-06",
   "mechanism": [
     "nix/needs.nix",
-    "nix/roots.nix",
-    "scripts/roots.sh",
+    "tools/playbook-roots/roots.nix",
+    "tools/playbook-roots/roots.sh",
     "nix/workarounds.nix",
     "skills/playbook-verify/SKILL.md",
     "skills/playbook-workarounds/SKILL.md",
-    "nix/needs-tree.jq"
+    "tools/playbook-roots/needs-tree.jq"
   ]
 }

@@ -28,10 +28,10 @@ script {
     PLAYBOOK_URL = playbook.url;
   };
   files = [
-    ../../scripts/lib/rules.sh
-    ../../scripts/lib/languages.sh
-    ../../scripts/lib/integrations.sh
-    ../../scripts/lib/shared-prose.sh
-    ../../scripts/doctor.sh
+    ../../tools/lib/rules.sh
+    ../../tools/lib/languages.sh
+    ../../tools/lib/integrations.sh
+    ../../tools/lib/shared-prose.sh
+    ./doctor.sh
   ];
 }

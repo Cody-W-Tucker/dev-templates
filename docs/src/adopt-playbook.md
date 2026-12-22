@@ -51,13 +51,13 @@ Separately, the doctor offers optional integrations: outside tools that apply to
 | To change | File |
 | --- | --- |
 | Starter rules | [checks/rules](../../checks/rules/) |
-| Playbook tools | [nix/packages/playbook-tools.nix](../../nix/packages/playbook-tools.nix) |
+| Playbook tools | [tools/playbook-tools/default.nix](../../tools/playbook-tools/default.nix) |
 | Shared agent instructions | [starter/agents](../../starter/agents/) |
 | Rule origins | [lessons/](../../lessons/) |
 | Repository protection audit | [.github/workflows/protection.yml](../../.github/workflows/protection.yml) |
-| Doctor protection check | [scripts/doctor.sh](../../scripts/doctor.sh) |
+| Doctor protection check | [tools/playbook-doctor/doctor.sh](../../tools/playbook-doctor/doctor.sh) |
 | Workaround options | [nix/workarounds.nix](../../nix/workarounds.nix) |
 | Need options | [nix/needs.nix](../../nix/needs.nix) |
-| Ratchet package | [nix/packages/ratchet.nix](../../nix/packages/ratchet.nix) |
+| Ratchet package | [vendor/ratchet/default.nix](../../vendor/ratchet/default.nix) |
 | PreToolUse hooks | [nix/home-manager/default.nix](../../nix/home-manager/default.nix) |
 | OpenCode permission hook | [nix/home-manager/opencode.js](../../nix/home-manager/opencode.js) |

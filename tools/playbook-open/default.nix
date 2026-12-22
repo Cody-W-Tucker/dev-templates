@@ -12,5 +12,5 @@ script {
     playbook-rules
     playbook-skills
   ];
-  files = [ ../../scripts/open.sh ];
+  files = [ ./open.sh ];
 }

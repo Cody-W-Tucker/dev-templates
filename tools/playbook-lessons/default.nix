@@ -12,5 +12,5 @@ script {
     util-linux
   ];
   env.PLAYBOOK_LESSONS = playbook.lessons;
-  files = [ ../../scripts/lessons.sh ];
+  files = [ ./lessons.sh ];
 }

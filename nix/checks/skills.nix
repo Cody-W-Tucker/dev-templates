@@ -18,7 +18,7 @@ let
       MODEL_INVOCABLE_SKILLS = toString playbook.modelInvocableSkills;
     };
     files = [
-      ../../scripts/lib/frontmatter.sh
+      ../../tools/lib/frontmatter.sh
       ./skills.sh
     ];
   };

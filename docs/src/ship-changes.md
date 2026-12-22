@@ -58,16 +58,16 @@ The shared pull request checks and repository protection stay one-time opt-ins. 
 
 | To change | File |
 | --- | --- |
-| Ship command | [nix/packages/project.nix](../../nix/packages/project.nix) |
-| Check command | [nix/packages/project-check.sh](../../nix/packages/project-check.sh) |
+| Ship command | [tools/project/default.nix](../../tools/project/default.nix) |
+| Check command | [tools/project/project-check.sh](../../tools/project/project-check.sh) |
 | Shared PR gate caller | [.github/workflows/pr-gate.yml](../../.github/workflows/pr-gate.yml) |
 | Pull request checks caller | [.github/workflows/playbook-pr.yml](../../.github/workflows/playbook-pr.yml) |
 | Printed pull request workflow caller | [starter/github/pr-workflow.yml](../../starter/github/pr-workflow.yml) |
 | Daily protection audit | [.github/workflows/protection.yml](../../.github/workflows/protection.yml) |
 | Printed protection audit callers | [starter/github/audit-workflow.yml](../../starter/github/audit-workflow.yml), [starter/github/audit-workflow-team.yml](../../starter/github/audit-workflow-team.yml) |
-| Finish protection check | [nix/packages/project-pr.sh](../../nix/packages/project-pr.sh) |
-| Worktree overview | [nix/packages/project-pr.sh](../../nix/packages/project-pr.sh) |
-| Start a stack layer | [nix/packages/project-pr.sh](../../nix/packages/project-pr.sh) |
-| Stack layers, restack and ship guards | [nix/packages/project-stack.sh](../../nix/packages/project-stack.sh) |
+| Finish protection check | [tools/project/project-pr.sh](../../tools/project/project-pr.sh) |
+| Worktree overview | [tools/project/project-pr.sh](../../tools/project/project-pr.sh) |
+| Start a stack layer | [tools/project/project-pr.sh](../../tools/project/project-pr.sh) |
+| Stack layers, restack and ship guards | [tools/project/project-stack.sh](../../tools/project/project-stack.sh) |
 | Shared update caller | [.github/workflows/update-inputs.yml](../../.github/workflows/update-inputs.yml) |
 | Printed update workflow caller | [starter/github/update-workflow.yml](../../starter/github/update-workflow.yml) |

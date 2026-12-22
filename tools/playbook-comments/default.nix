@@ -12,6 +12,6 @@ script (
       jq
       util-linux
     ];
-    files = astGrep.files ++ [ ../../scripts/comments.sh ];
+    files = astGrep.files ++ [ ./comments.sh ];
   }
 )

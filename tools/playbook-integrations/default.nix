@@ -13,7 +13,7 @@ script {
   ];
   env.PLAYBOOK_INTEGRATIONS = playbook.integrations;
   files = [
-    ../../scripts/lib/integrations.sh
-    ../../scripts/integrations.sh
+    ../../tools/lib/integrations.sh
+    ./integrations.sh
   ];
 }

@@ -17,5 +17,5 @@ script {
     util-linux
   ];
   inherit (astGrep) env;
-  files = [ ../../scripts/harness.sh ];
+  files = [ ./harness.sh ];
 }
