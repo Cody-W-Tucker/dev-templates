@@ -1,9 +1,5 @@
 {
   pkgs,
-  playbook-comments,
-  playbook-fit,
-  playbook-lint,
-  playbook-rules,
   script,
   ...
 }:
@@ -15,13 +11,6 @@ let
       coreutils
       findutils
       gawk
-      git
-      gnused
-      jq
-      playbook-comments
-      playbook-fit
-      playbook-lint
-      playbook-rules
     ];
     env.PLAYBOOK_CHECKS = "${../../checks}";
     files = [
