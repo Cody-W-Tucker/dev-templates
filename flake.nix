@@ -70,6 +70,7 @@
       };
       lib = {
         inherit (workarounds) workaround workaroundChecks workaroundProbes;
+        turnCheck = import ./nix/turn-check.nix { packages = output "packages"; };
       };
     };
 }
