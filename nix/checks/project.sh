@@ -392,7 +392,11 @@ gh() {
     *'repos/owner/demo/pulls?state=open&base=feat%2Flayer-a'* | *'repos/owner/demo/pulls?state=open&base=feat/layer-a'*)
       if [ -n "${PROJECT_TEST_CHILD_QUERY_FAILS-}" ]; then return 1; fi
       if [ -z "$jq_filter" ]; then jq_filter='.'; fi
-      jq -c --argjson merged "$([ -f "$PROJECT_TEST_TEMP/stack-merged" ] && printf true || printf false)" '."11" + {number: 11, merged: $merged}' "$PROJECT_TEST_TEMP/stack-prs.json" | jq -c '{state: "open", draft: false, merged, base: {ref: .base, repo: {default_branch: "trunk"}}, head: {sha: .sha, ref: .ref, repo: {full_name: "owner/demo"}}, number}' | jq -c '[.]' | jq -r "$jq_filter"
+      if [ -n "${PROJECT_TEST_STACK_SIBLING-}" ]; then
+        jq -c --argjson merged "$([ -f "$PROJECT_TEST_TEMP/stack-merged" ] && printf true || printf false)" '[(."11" + {number: 11, merged: $merged}), (."12" + {number: 12, merged: $merged} | .base = "feat/layer-a")]' "$PROJECT_TEST_TEMP/stack-prs.json" | jq -c 'map({state: "open", draft: false, merged, base: {ref: .base, repo: {default_branch: "trunk"}}, head: {sha: .sha, ref: .ref, repo: {full_name: "owner/demo"}}, number})' | jq -r "$jq_filter"
+      else
+        jq -c --argjson merged "$([ -f "$PROJECT_TEST_TEMP/stack-merged" ] && printf true || printf false)" '."11" + {number: 11, merged: $merged}' "$PROJECT_TEST_TEMP/stack-prs.json" | jq -c '{state: "open", draft: false, merged, base: {ref: .base, repo: {default_branch: "trunk"}}, head: {sha: .sha, ref: .ref, repo: {full_name: "owner/demo"}}, number}' | jq -c '[.]' | jq -r "$jq_filter"
+      fi
       ;;
     *'repos/owner/demo/pulls?state=open&base='*)
       if [ -n "${PROJECT_TEST_CHILD_QUERY_FAILS-}" ]; then return 1; fi
@@ -1167,6 +1171,20 @@ touch "$PROJECT_TEST_TEMP/stack-child"
 grep -qx "  feat/layer-a: #10 ready, on trunk, head $layer_a" "$temp/stack.out"
 grep -qx "  feat/layer-b: #11 ready, on feat/layer-a, head $layer_b" "$temp/stack.out"
 grep -qx "  feat/layer-c: #12 ready, on feat/layer-b, head $layer_b" "$temp/stack.out"
+rm "$PROJECT_TEST_TEMP/stack-child"
+export PROJECT_TEST_STACK_SIBLING=1
+(cd "$layer_a_worktree" && project stack) >"$temp/stack.out"
+unset PROJECT_TEST_STACK_SIBLING
+grep -qx "  feat/layer-a: #10 ready, on trunk, head $layer_a" "$temp/stack.out"
+grep -qx "  feat/layer-b: #11 ready, on feat/layer-a, head $layer_b" "$temp/stack.out"
+grep -qx "  feat/layer-c: #12 ready, on feat/layer-b, head $layer_b" "$temp/stack.out"
+export PROJECT_TEST_CHILD_QUERY_FAILS=1
+(cd "$layer_a_worktree" && project stack) >"$temp/stack.out"
+unset PROJECT_TEST_CHILD_QUERY_FAILS
+grep -qx "  feat/layer-a: #10 ready, on trunk, head $layer_a" "$temp/stack.out"
+grep -qx '  feat/layer-a: PR unknown (GitHub query failed); listing may be incomplete' "$temp/stack.out"
+refuse grep -q 'feat/layer-b: #' "$temp/stack.out"
+touch "$PROJECT_TEST_TEMP/stack-child"
 git branch feat/layer-b "$layer_b"
 layer_b_worktree="$temp/layer-b-worktree"
 git worktree add -q "$layer_b_worktree" feat/layer-b

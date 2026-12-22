@@ -219,7 +219,7 @@ project_ship_restack() {
 }
 
 project_stack_print_prs() {
-  local branch=$1 below=$2 repo layer pr current child base default_branch seen=" " down=""
+  local branch=$1 below=$2 repo layer pr current child children base default_branch seen=" " failed=" " down="" head_failed
   local -a queue=()
   local i=0
   repo=$( (project_repo) 2>/dev/null) || return 0
@@ -233,15 +233,23 @@ project_stack_print_prs() {
   while [ "$i" -lt "${#queue[@]}" ]; do
     current=${queue[i]}
     i=$((i + 1))
-    child=$(gh api --hostname github.com "repos/$repo/pulls?state=open&base=$(jq -rn --arg v "$current" '$v | @uri')&per_page=100" --jq '.[0].head.ref // empty' 2>/dev/null) || child=""
-    [ -n "$child" ] || continue
-    case "$seen" in *" $child "*) continue ;; esac
-    seen+="$child "
-    queue+=("$child")
+    if ! children=$(gh api --hostname github.com "repos/$repo/pulls?state=open&base=$(jq -rn --arg v "$current" '$v | @uri')&per_page=100" --jq '.[].head.ref' 2>/dev/null); then
+      failed+="$current "
+      continue
+    fi
+    while IFS= read -r child; do
+      [ -n "$child" ] || continue
+      case "$seen" in *" $child "*) continue ;; esac
+      seen+="$child "
+      queue+=("$child")
+    done <<<"$children"
   done
   current=${queue[0]}
   while :; do
-    pr=$(gh api --hostname github.com "repos/$repo/pulls?state=open&head=${repo%%/*}:$current" --jq '.[0] // empty' 2>/dev/null) || break
+    if ! pr=$(gh api --hostname github.com "repos/$repo/pulls?state=open&head=${repo%%/*}:$current" --jq '.[0] // empty' 2>/dev/null); then
+      failed+="$current "
+      break
+    fi
     [ -n "$pr" ] || break
     base=$(jq -r '.base.ref // empty' <<<"$pr" 2>/dev/null) || base=""
     default_branch=$(jq -r '.base.repo.default_branch // empty' <<<"$pr" 2>/dev/null) || default_branch=""
@@ -255,12 +263,19 @@ project_stack_print_prs() {
   done
   while IFS= read -r layer; do
     [ -n "$layer" ] || continue
+    head_failed=false
     if ! pr=$(gh api --hostname github.com "repos/$repo/pulls?state=open&head=${repo%%/*}:$layer" --jq '.[0] // empty' 2>/dev/null); then
       printf '  %s: PR unknown (GitHub query failed)\n' "$layer"
+      head_failed=true
     elif [ -z "$pr" ]; then
       printf '  %s: no open PR\n' "$layer"
     else
       jq -r --arg layer "$layer" '"  \($layer): #\(.number) \(if .draft then "draft" else "ready" end), on \(.base.ref), head \(.head.sha)"' <<<"$pr"
+    fi
+    if [ "$head_failed" = false ]; then
+      case "$failed" in
+        *" $layer "*) printf '  %s: PR unknown (GitHub query failed); listing may be incomplete\n' "$layer" ;;
+      esac
     fi
   done < <(printf '%s' "$down"; printf '%s\n' "${queue[@]}")
 }
