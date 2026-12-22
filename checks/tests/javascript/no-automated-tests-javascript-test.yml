@@ -1,0 +1,111 @@
+id: no-automated-tests-javascript
+valid:
+  - |
+    function helper() { return 1; }
+  - |
+    testData("x");
+  - |
+    latest("x");
+  - |
+    describeThing("x");
+  - |
+    const label = "test(1)";
+  - |
+    import { helper } from "./test-utils";
+  - |
+    import { helper } from "vitest-foo";
+  - |
+    const runner = require("./runner");
+invalid:
+  - |
+    describe("login", () => {});
+  - |
+    it("logs in", () => {});
+  - |
+    test("logs in", () => {});
+  - |
+    test.only("logs in", () => {});
+  - |
+    it.skip("logs in", () => {});
+  - |
+    test.concurrent.only("logs in", () => {});
+  - |
+    it.each.skip([1])("logs in", () => {});
+  - |
+    test.failing("logs in", () => {});
+  - |
+    test.skipIf(cond)("logs in", () => {});
+  - |
+    test.runIf(cond)("logs in", () => {});
+  - |
+    import { describe } from "vitest";
+  - |
+    import test from "node:test";
+  - |
+    import "@jest/globals";
+  - |
+    const jest = require("jest");
+  - |
+    const test = require('node:test');
+  - |
+    xit("logs in", () => {});
+  - |
+    xdescribe("login", () => {});
+  - |
+    fit("logs in", () => {});
+  - |
+    suite("login", () => {});
+  - |
+    bench("login", () => {});
+  - |
+    test.sequential("logs in", () => {});
+  - |
+    test.fails("logs in", () => {});
+  - |
+    test.beforeEach(() => {});
+  - |
+    import { test as t } from "bun:test";
+  - |
+    import { test } from "@playwright/test";
+  - |
+    import { describe } from "mocha";
+  - |
+    const ava = require("ava");
+  - |
+    xtest("logs in", () => {});
+  - |
+    fdescribe("login", () => {});
+  - |
+    context("login", () => {});
+  - |
+    specify("logs in", () => {});
+  - |
+    QUnit.test("logs in", () => {});
+  - |
+    QUnit.module("login", () => {});
+  - |
+    import QUnit from "qunit";
+  - |
+    const qunit = require("qunit");
+  - |
+    async () => { await import("bun:test"); };
+  - |
+    QUnit.only("logs in", () => {});
+  - |
+    QUnit.skip("logs in", () => {});
+  - |
+    QUnit.todo("logs in", () => {});
+  - |
+    QUnit.asyncTest("logs in", () => {});
+  - |
+    xcontext("login", () => {});
+  - |
+    beforeEach(() => {});
+  - |
+    afterEach(() => {});
+  - |
+    beforeAll(() => {});
+  - |
+    afterAll(() => {});
+  - |
+    asyncTest("logs in", () => {});
