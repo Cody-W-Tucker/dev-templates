@@ -66,5 +66,5 @@ The shared pull request checks and repository protection stay one-time opt-ins. 
 | Finish protection check | [nix/packages/project-pr.sh](../../nix/packages/project-pr.sh) |
 | Worktree overview | [nix/packages/project-pr.sh](../../nix/packages/project-pr.sh) |
 | Goal branch start and integrate | [nix/packages/project-pr.sh](../../nix/packages/project-pr.sh) |
-| Goal membership and ship guards | [nix/packages/project-goal.sh](../../nix/packages/project-goal.sh) |
+| Stack layers, restack and ship guards | [nix/packages/project-stack.sh](../../nix/packages/project-stack.sh) |
 | Shared update caller | [.github/workflows/update-inputs.yml](../../.github/workflows/update-inputs.yml) |

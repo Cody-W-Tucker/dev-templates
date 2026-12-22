@@ -82,34 +82,65 @@ test "$(git symbolic-ref --short HEAD)" = trunk
 refuse git -C "$worktree" config --get branch.feat/test.merge
 refuse project start feat/worker --from missing-branch
 refuse project start feat/test --from feat/test
-refuse project integrate feat/test
+test "$(git -C "$worktree" config --local --get branch.feat/test.projectStackBase)" = "$base"
+project guide >"$temp/guide.out"
+grep -q '`stack`' "$temp/guide.out"
+project guide stack >"$temp/guide.out"
+grep -q 'project stack restack' "$temp/guide.out"
+refuse project guide goal
 project start feat/worker --from feat/test
 worker_worktree="$temp/repo.worktrees/feat/worker"
 test "$(git -C "$worker_worktree" rev-parse HEAD)" = "$base"
-test "$(git -C "$worker_worktree" config --local --get branch.feat/worker.projectGoal)" = feat/test
+test "$(git -C "$worker_worktree" config --local --get branch.feat/worker.projectStackParent)" = feat/test
 refuse git -C "$worker_worktree" config --get branch.feat/worker.merge
-(cd "$worker_worktree" && refuse project ship "worker intent" 2>"$temp/worker-ship.err")
-grep -q "project integrate feat/worker" "$temp/worker-ship.err"
-(cd "$worktree" && refuse project ship "goal with worker" 2>"$temp/goal-ship.err")
-grep -q "unintegrated worker branches (feat/worker)" "$temp/goal-ship.err"
+(cd "$worker_worktree" && project stack) >"$temp/stack.out"
+grep -qx 'Stack: feat/test -> feat/worker' "$temp/stack.out"
+(cd "$worktree" && project stack) >"$temp/stack.out"
+grep -qx 'Above: feat/worker' "$temp/stack.out"
 printf 'worker\n' >"$worker_worktree/worker.txt"
-(cd "$worktree" && refuse project integrate feat/worker)
-effort_head=$(git -C "$worktree" rev-parse HEAD)
-(cd "$worktree" && refuse project integrate trunk)
-test "$(git -C "$worktree" rev-parse HEAD)" = "$effort_head"
-test -d "$temp/repo"
-git show-ref --verify --quiet refs/heads/trunk
-git tag feat/worker "$base"
 git -C "$worker_worktree" add worker.txt
 git -C "$worker_worktree" commit -qm worker
-(cd "$worker_worktree" && project ship --force "worker forced intent")
-grep -q "worker forced intent" "$PROJECT_TEST_RUN"
+(cd "$worker_worktree" && refuse project ship "worker intent" 2>"$temp/worker-ship.err")
+grep -q "Ship feat/test first" "$temp/worker-ship.err"
+test ! -e "$PROJECT_TEST_RUN"
+(cd "$worktree" && refuse project stack restack feat/worker 2>"$temp/loop.err")
+grep -q "restacking would make a loop" "$temp/loop.err"
+printf 'lower\n' >"$worktree/lower.txt"
+git -C "$worktree" add lower.txt
+git -C "$worktree" commit -qm lower
+(cd "$worker_worktree" && project stack restack)
+test -f "$worker_worktree/lower.txt"
+test "$(git -C "$worker_worktree" rev-parse HEAD~1)" = "$(git -C "$worktree" rev-parse HEAD)"
+project start feat/side
+side_worktree="$temp/repo.worktrees/feat/side"
+printf 'side\n' >"$side_worktree/side.txt"
+git -C "$side_worktree" add side.txt
+git -C "$side_worktree" commit -qm side
+(cd "$side_worktree" && project stack restack feat/test)
+test "$(git -C "$side_worktree" config --local --get branch.feat/side.projectStackParent)" = feat/test
+test -f "$side_worktree/lower.txt"
+test "$(git -C "$side_worktree" log -1 --format=%s)" = side
+(cd "$side_worktree" && project stack restack trunk)
+refuse git -C "$side_worktree" config --get branch.feat/side.projectStackParent
+test ! -e "$side_worktree/lower.txt"
+test -f "$side_worktree/side.txt"
+wt -C "$temp/repo" remove --foreground --no-hooks --yes -D feat/side
+git -C "$worktree" push -q origin feat/test
+(cd "$worker_worktree" && project ship "worker intent")
+printf 'axi\nrun\n--base-branch\nfeat/test\n--intent\nworker intent\n' >"$temp/expected"
+cmp "$temp/expected" "$PROJECT_TEST_RUN"
 rm "$PROJECT_TEST_RUN"
-(cd "$worktree" && project integrate feat/worker)
-git tag -d feat/worker >/dev/null
-test -f "$worktree/worker.txt"
+printf 'more\n' >"$worktree/more.txt"
+git -C "$worktree" add more.txt
+git -C "$worktree" commit -qm more
+(cd "$worker_worktree" && refuse project ship "worker intent" 2>"$temp/worker-ship.err")
+grep -q "feat/test has commits origin lacks" "$temp/worker-ship.err"
+test ! -e "$PROJECT_TEST_RUN"
+wt -C "$temp/repo" remove --foreground --no-hooks --yes -D feat/worker
 test ! -e "$worker_worktree"
-refuse git show-ref --verify --quiet refs/heads/feat/worker
+git -C "$worktree" push -q origin --delete feat/test
+test -d "$temp/repo"
+git show-ref --verify --quiet refs/heads/trunk
 git -C "$worktree" reset -q --hard "$base"
 refuse project ship "intent"
 cd "$worktree"
@@ -125,7 +156,7 @@ git add doc.txt
 git commit -qm "no-mistakes(document): pushed by the pipeline"
 PROJECT_TEST_HEAD=$(git rev-parse HEAD)
 git reset -q --hard HEAD~1
-for command in start integrate goal check ship status finish pr-workflow audit-workflow update-workflow docs-workflow protect; do
+for command in guide start stack check ship status finish pr-workflow audit-workflow update-workflow docs-workflow protect; do
   for flag in --help -h; do
     project "$command" "$flag" | grep -q "^Usage: project $command"
   done
@@ -167,13 +198,13 @@ project docs-workflow "$PROJECT_TEST_HEAD" |
 refuse project ship -x
 refuse project ship --intent "Ship the thing"
 test ! -e "$PROJECT_TEST_RUN"
-project goal pending "waiting on upstream #1"
-project goal status | grep -qx 'Pending: waiting on upstream #1'
+project stack pending "waiting on upstream #1"
+project stack status | grep -qx 'Pending: waiting on upstream #1'
 refuse project ship "Ship the thing" 2>"$temp/pending-ship.err"
 grep -q "waiting on upstream #1" "$temp/pending-ship.err"
 project ship --force "Ship the thing"
 rm "$PROJECT_TEST_RUN"
-project goal clear
+project stack clear
 project ship "Ship the thing"
 printf 'axi\nrun\n--intent\nShip the thing\n' >"$temp/expected"
 cmp "$temp/expected" "$PROJECT_TEST_RUN"
