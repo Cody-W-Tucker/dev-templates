@@ -28,7 +28,7 @@ buildNpmPackage rec {
   forceEmptyCache = true;
 
   postPatch = ''
-    cp ${./langfuse-package-lock.json} package-lock.json
+    cp ${./package-lock.json} package-lock.json
     sed -i '/"devDependencies"/,/^  },$/d' package.json
     mkdir -p node_modules
   '';

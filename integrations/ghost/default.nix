@@ -19,7 +19,7 @@ buildNpmPackage rec {
   npmDepsHash = "sha256-XxLk5MOeA8nof7Iiga5ify+zL6Kr0Rr6BYGbRXMx95Y=";
 
   postPatch = ''
-    cp ${./ghost-package-lock.json} package-lock.json
+    cp ${./package-lock.json} package-lock.json
   '';
 
   dontNpmBuild = true;

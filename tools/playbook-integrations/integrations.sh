@@ -7,14 +7,14 @@ command=${1:-list}
 [ "$#" -le 1 ] || usage
 
 shopt -s nullglob
-files=("$PLAYBOOK_INTEGRATIONS"/*.json)
+files=("$PLAYBOOK_INTEGRATIONS"/*/integration.json)
 
 all() {
   if [ "${#files[@]}" -eq 0 ]; then
     echo '[]'
   else
     for file in "${files[@]}"; do
-      jq empty "$file" >/dev/null 2>&1 || { echo "integrations/$(basename "$file") is not valid JSON" >&2; return 1; }
+      jq empty "$file" >/dev/null 2>&1 || { echo "integrations/$(basename "$(dirname "$file")")/integration.json is not valid JSON" >&2; return 1; }
     done
     jq -s 'sort_by(.id)' "${files[@]}"
   fi
@@ -33,9 +33,9 @@ case "$command" in
   check)
     status=0
     for file in "${files[@]}"; do
-      name=$(basename "$file" .json)
+      name=$(basename "$(dirname "$file")")
       if ! jq empty "$file" >/dev/null 2>&1; then
-        printf 'integrations/%s.json is not valid JSON\n' "$name"
+        printf 'integrations/%s/integration.json is not valid JSON\n' "$name"
         status=1
         continue
       fi
@@ -46,7 +46,7 @@ case "$command" in
         needStr("origin"), needStr("reviewed"),
         (if (has("skill") and (((.skill | type) != "string") or ((.skill | length) == 0))) then "has a skill that is not a non-empty string" else empty end),
         (if (has("ready") and (((.ready | type) != "string") or ((.ready | length) == 0))) then "has a ready that is not a non-empty string" else empty end),
-        (if .id != $name then "has id \(.id) but the file is \($name).json" else empty end),
+        (if .id != $name then "has id \(.id) but the directory is \($name)" else empty end),
         (if (.status | IN("trial", "settled", "retired")) then empty
          else "has status \(.status); use trial, settled or retired" end),
         (if ((.applies | type) == "object" and ((.applies.file | type) == "string") and ((.applies.file | length) > 0)
@@ -63,7 +63,7 @@ case "$command" in
       fi
       while IFS= read -r problem; do
         [ -n "$problem" ] || continue
-        printf 'integrations/%s.json %s\n' "$name" "$problem"
+        printf 'integrations/%s/integration.json %s\n' "$name" "$problem"
         status=1
       done <<<"$problems"
     done

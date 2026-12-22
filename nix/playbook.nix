@@ -20,21 +20,27 @@ let
       source (
         [ dir ]
         ++ lib.optional (builtins.pathExists (dir + "/rules")) ../checks/rules
-        ++ lib.optional (builtins.pathExists (dir + "/submission.md")) ../submission.md
+        ++ lib.optional (builtins.pathExists (dir + "/submission.md")) ../skills/submission.md
       )
     }/skills/${name}"
   );
   lessonFiles = lib.filterAttrs (name: type: type == "regular" && lib.hasSuffix ".json" name) (
-    builtins.readDir ../lessons
+    builtins.readDir ../checks/lessons
   );
   lessonMechanisms = lib.concatMap (
     name:
     let
-      record = builtins.fromJSON (builtins.readFile (../lessons + "/${name}"));
+      record = builtins.fromJSON (builtins.readFile (../checks/lessons + "/${name}"));
       paths = record.mechanism or [ ];
     in
     map (lib.path.append root) (builtins.filter lib.path.subpath.isValid paths)
   ) (builtins.attrNames lessonFiles);
+  integrationNames = lib.attrNames (
+    lib.filterAttrs (
+      name: type:
+      type == "directory" && builtins.pathExists (../integrations + "/${name}/integration.json")
+    ) (builtins.readDir ../integrations)
+  );
 in
 {
   inherit
@@ -52,11 +58,8 @@ in
   ];
   integrations = source [ ../integrations ] + "/integrations";
 
-  integrationSkills = lib.pipe ../integrations [
-    builtins.readDir
-    builtins.attrNames
-    (builtins.filter (lib.hasSuffix ".json"))
-    (map (file: lib.importJSON (../integrations + "/${file}")))
+  integrationSkills = lib.pipe integrationNames [
+    (map (name: lib.importJSON (../integrations + "/${name}/integration.json")))
     (builtins.filter (record: record.status != "retired" && record ? skill))
     (lib.concatMapStringsSep " " (record: "${record.skill}:${record.program}"))
   ];
@@ -64,6 +67,6 @@ in
   rules = ../checks/rules;
   tests = ../checks/tests;
   lessons = "${
-    source ([ ../lessons ] ++ builtins.filter builtins.pathExists lessonMechanisms)
-  }/lessons";
+    source ([ ../checks/lessons ] ++ builtins.filter builtins.pathExists lessonMechanisms)
+  }/checks/lessons";
 }

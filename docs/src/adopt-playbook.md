@@ -28,7 +28,7 @@ The doctor also notes paragraphs in your `AGENTS.md` that match the locked share
 
 A project may run without the playbook input. Every playbook command then runs the newest published version. Nothing pins its rules or tools. Add the input when a run must be repeatable.
 
-Every template in [`src/`](../../src/) already wires this baseline. In a project started from a template, the first dev shell writes `checks/playbook.yml` for you. In an existing project, adoption adds the same file through the bootstrap. Each rule origin lives in [`lessons/`](../../lessons/).
+Every template in [`src/`](../../src/) already wires this baseline. In a project started from a template, the first dev shell writes `checks/playbook.yml` for you. In an existing project, adoption adds the same file through the bootstrap. Each rule origin lives in [`checks/lessons/`](../../checks/lessons/).
 
 ## Which findings need a decision
 
@@ -53,7 +53,7 @@ Separately, the doctor offers optional integrations: outside tools that apply to
 | Starter rules | [checks/rules](../../checks/rules/) |
 | Playbook tools | [tools/playbook-tools/default.nix](../../tools/playbook-tools/default.nix) |
 | Shared agent instructions | [starter/agents](../../starter/agents/) |
-| Rule origins | [lessons/](../../lessons/) |
+| Rule origins | [checks/lessons/](../../checks/lessons/) |
 | Repository protection audit | [.github/workflows/protection.yml](../../.github/workflows/protection.yml) |
 | Doctor protection check | [tools/playbook-doctor/doctor.sh](../../tools/playbook-doctor/doctor.sh) |
 | Workaround options | [nix/workarounds.nix](../../nix/workarounds.nix) |

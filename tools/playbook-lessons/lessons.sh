@@ -60,13 +60,13 @@ case "$command" in
       ' "$file")
       if [ -n "$problems" ]; then
         while read -r problem; do
-          echo "lessons/$name.json $problem" >&2
+          echo "checks/lessons/$name.json $problem" >&2
         done <<<"$problems"
         status=1
       fi
       while read -r path; do
-        if [ -n "$path" ] && [ ! -e "$dir/../$path" ]; then
-          echo "lessons/$name.json lists mechanism $path, which does not exist" >&2
+        if [ -n "$path" ] && [ ! -e "$dir/../../$path" ]; then
+          echo "checks/lessons/$name.json lists mechanism $path, which does not exist" >&2
           status=1
         fi
       done < <(jq -r '.mechanism // [] | .[]' "$file")

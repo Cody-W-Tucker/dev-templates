@@ -1,1 +1,1 @@
-../../submission.md
+../submission.md
