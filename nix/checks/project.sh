@@ -296,10 +296,12 @@ gh() {
       jq -c --argjson merged "$([ -f "$PROJECT_TEST_TEMP/stack-merged" ] && printf true || printf false)" '."10" + {number: 10, merged: $merged}' "$PROJECT_TEST_TEMP/stack-prs.json" | jq -c '{state: "open", draft: false, merged, base: {ref: .base, repo: {default_branch: "trunk"}}, head: {sha: .sha, ref: .ref, repo: {full_name: "owner/demo"}}, number}' | jq -c '[.]' | jq -r "$jq_filter"
       ;;
     *'repos/owner/demo/pulls?state=open&base=feat%2Flayer-a'* | *'repos/owner/demo/pulls?state=open&base=feat/layer-a'*)
+      if [ -n "${PROJECT_TEST_CHILD_QUERY_FAILS-}" ]; then return 1; fi
       if [ -z "$jq_filter" ]; then jq_filter='.'; fi
       jq -c --argjson merged "$([ -f "$PROJECT_TEST_TEMP/stack-merged" ] && printf true || printf false)" '."11" + {number: 11, merged: $merged}' "$PROJECT_TEST_TEMP/stack-prs.json" | jq -c '{state: "open", draft: false, merged, base: {ref: .base, repo: {default_branch: "trunk"}}, head: {sha: .sha, ref: .ref, repo: {full_name: "owner/demo"}}, number}' | jq -c '[.]' | jq -r "$jq_filter"
       ;;
     *'repos/owner/demo/pulls?state=open&base='*)
+      if [ -n "${PROJECT_TEST_CHILD_QUERY_FAILS-}" ]; then return 1; fi
       if [ -z "$jq_filter" ]; then jq_filter='.'; fi
       printf '[]\n' | jq -r "$jq_filter"
       ;;
@@ -1007,6 +1009,10 @@ jq -n --arg a "$layer_a" --arg b "$layer_b" '{"10": {sha: $a, ref: "feat/layer-a
 : >"$PROJECT_TEST_STACK_LOG"
 project status 10 >"$temp/status.out"
 grep -qx 'The layers above stay open; run project status in the top layer for the command that merges the whole stack.' "$temp/status.out"
+refuse grep -q 'project finish' "$temp/status.out"
+export PROJECT_TEST_CHILD_QUERY_FAILS=1
+refuse project status 10 >"$temp/status.out" 2>"$temp/status.err"
+unset PROJECT_TEST_CHILD_QUERY_FAILS
 refuse grep -q 'project finish' "$temp/status.out"
 project status 11 >"$temp/status.out"
 grep -qx "Stack of 2 PRs on trunk, bottom to top." "$temp/status.out"

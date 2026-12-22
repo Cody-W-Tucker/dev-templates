@@ -387,7 +387,7 @@ project_status() {
       fi
     fi
   fi
-  child_pr=$(gh api --hostname github.com "repos/$repo/pulls?state=open&base=$(jq -rn --arg v "$ref" '$v | @uri')&per_page=100" --jq '.[0].number // empty' 2>/dev/null || true)
+  child_pr=$(gh api --hostname github.com "repos/$repo/pulls?state=open&base=$(jq -rn --arg v "$ref" '$v | @uri')&per_page=100" --jq '.[0].number // empty')
   if [ -n "$(project_stack_children "$ref")" ] || [ -n "$child_pr" ]; then
     printf 'The layers above stay open; run project status in the top layer for the command that merges the whole stack.\n'
     return
