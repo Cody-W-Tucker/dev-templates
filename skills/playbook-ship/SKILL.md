@@ -1,0 +1,23 @@
+---
+name: playbook-ship
+description: Use before writing any repository file to choose the delivery route, whenever work splits into stacked pull requests, and when submitting, monitoring or finishing a change through project ship.
+disable-model-invocation: false
+---
+
+# Ship
+
+Choose the route before the first write, split multi-part work into stacked pull requests, and carry each change through review and merge.
+`project guide [route|stack|ship]` prints these guides from this skill.
+
+## Route
+
+Read [route](./references/route.md) before writing any repository file.
+Never edit the primary checkout without explicit direct-to-main authorization.
+
+## Stack
+
+Read [stack](./references/stack.md) when work splits into more than one reviewable change, or when a layer needs restacking.
+
+## Ship
+
+Read [ship](./references/ship.md) when a committed branch is ready to submit, or when checking on, reattaching to, or finishing a pull request or a stack.

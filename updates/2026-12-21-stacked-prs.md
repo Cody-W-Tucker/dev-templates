@@ -7,7 +7,7 @@ Multi-part work now ships as a stack of small pull requests, one per layer, that
 - `project stack` lists every layer's open pull request, draft state, base and head, bottom to top, when origin is on GitHub. A failed GitHub query marks the layer `PR unknown` instead of reporting no open pull request.
 - `project finish <PR> <SHA> [<PR> <SHA>...]` takes every layer, bottom to top, links them as a GitHub stack with `gh stack`, and merges them in one atomic operation, one squashed commit per layer. `project status` in the top layer prints that command.
 - `project integrate` and `project goal` are gone. `project goal pending` and `clear` moved to `project stack pending` and `clear`.
-- `project guide goal` is now `project guide stack`. The guide text lives in markdown under `nix/packages/project-guide/`.
+- `project guide goal` is now `project guide stack`. The guide text lives in markdown under `skills/playbook-ship/references/`.
 
 ## Apply it
 
