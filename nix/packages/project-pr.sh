@@ -231,7 +231,7 @@ project_finish() {
   done
   primary=$(project_primary)
   project_protect --status
-  if [ "$PROTECT_RULESETS_WAIVED" = true ]; then
+  if [ "$PROTECT_RULESETS_WAIVED" = true ] || [ "${#numbers[@]}" -gt 1 ]; then
     for i in "${!shas[@]}"; do
       project_protect_head_passed "$repo" "${shas[i]}"
     done
@@ -389,6 +389,7 @@ project_status() {
   fi
   if [ -n "$(project_stack_children "$ref")" ]; then
     printf 'The layers above stay open; run project status in the top layer for the command that merges the whole stack.\n'
+    return
   fi
   if jq -e '.base.ref == .base.repo.default_branch' <<<"$pr" >/dev/null; then
     if jq -e '.state == "open" and (.draft | not)' <<<"$pr" >/dev/null; then

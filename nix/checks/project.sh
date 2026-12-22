@@ -10,6 +10,7 @@ export PROJECT_TEST_RUN="$temp/run.log" PROJECT_TEST_SYNC="$temp/sync.log"
 export PROJECT_TEST_RULE="$temp/rule.json"
 export PROJECT_TEST_SETTINGS="$temp/settings.json"
 export PROJECT_TEST_NIX="$temp/nix.log"
+export PROJECT_TEST_STACK_LOG="$temp/stack.log"
 export PROJECT_TEST_TEMP="$temp"
 export PROJECT_TEST_ACTIONS="$temp/actions.json"
 export PROJECT_TEST_WORKFLOW_PERMS="$temp/workflow-perms.json"
@@ -41,6 +42,11 @@ mkdir "$temp/bin"
   printf '%s\n' 'printf "%s\n" "$@" >"$PROJECT_TEST_RUN"'
 } >"$temp/bin/no-mistakes"
 chmod +x "$temp/bin/no-mistakes"
+gh-stack() {
+  printf '%s %s\n' "$GH_REPO" "$*" >>"$PROJECT_TEST_STACK_LOG"
+  if [ "${1-}" = merge ]; then touch "$PROJECT_TEST_TEMP/stack-merged"; fi
+}
+export -f gh-stack
 {
   printf '#!%s\n' "$BASH"
   printf '%s\n' 'case "${!#}" in' \
@@ -278,6 +284,15 @@ gh() {
       payload=$(git --git-dir="$PROJECT_TEST_ORIGIN" commit-tree "$PROJECT_TEST_HEAD^{tree}" -p trunk -m squash)
       git --git-dir="$PROJECT_TEST_ORIGIN" update-ref refs/heads/trunk "$payload"
       printf '{"merged":true}\n'
+      ;;
+    *'repos/owner/demo/pulls?state=open&head=owner:feat/layer-a'*)
+      jq -c --argjson merged "$([ -f "$PROJECT_TEST_TEMP/stack-merged" ] && printf true || printf false)" '."10" + {number: 10, merged: $merged}' "$PROJECT_TEST_TEMP/stack-prs.json" | jq -c '{state: "open", draft: false, merged, base: {ref: .base, repo: {default_branch: "trunk"}}, head: {sha: .sha, ref: .ref, repo: {full_name: "owner/demo"}}, number}'
+      ;;
+    *'repos/owner/demo/pulls/10')
+      jq -c --argjson merged "$([ -f "$PROJECT_TEST_TEMP/stack-merged" ] && printf true || printf false)" '."10" + {number: 10, merged: $merged}' "$PROJECT_TEST_TEMP/stack-prs.json" | jq -c '{state: "open", draft: false, merged, base: {ref: .base, repo: {default_branch: "trunk"}}, head: {sha: .sha, ref: .ref, repo: {full_name: "owner/demo"}}, number}'
+      ;;
+    *'repos/owner/demo/pulls/11')
+      jq -c --argjson merged "$([ -f "$PROJECT_TEST_TEMP/stack-merged" ] && printf true || printf false)" '."11" + {number: 11, merged: $merged}' "$PROJECT_TEST_TEMP/stack-prs.json" | jq -c '{state: "open", draft: false, merged, base: {ref: .base, repo: {default_branch: "trunk"}}, head: {sha: .sha, ref: .ref, repo: {full_name: "owner/demo"}}, number}'
       ;;
     *'repos/owner/demo/pulls?state=open&head=owner:feat/test'*) printf '9\n' ;;
     *'repos/owner/demo/pulls?state=all&'*"base=trunk"*)
@@ -966,5 +981,34 @@ for PROJECT_TEST_AFTER_MERGE in passes absent fails broken; do
     *) refuse grep -q "after-merge" "$temp/finish.err" ;;
   esac
 done
+cd "$temp/repo"
+rm -f flake.nix
+layer_a=$PROJECT_TEST_HEAD
+layer_b=$(git commit-tree "$layer_a^{tree}" -p "$layer_a" -m upper)
+git branch feat/layer-a "$layer_a"
+git branch feat/layer-b "$layer_b"
+git config --local branch.feat/layer-b.projectStackParent feat/layer-a
+jq -n --arg a "$layer_a" --arg b "$layer_b" '{"10": {sha: $a, ref: "feat/layer-a", base: "trunk"}, "11": {sha: $b, ref: "feat/layer-b", base: "feat/layer-a"}}' >"$PROJECT_TEST_TEMP/stack-prs.json"
+: >"$PROJECT_TEST_STACK_LOG"
+project status 10 >"$temp/status.out"
+grep -qx 'The layers above stay open; run project status in the top layer for the command that merges the whole stack.' "$temp/status.out"
+refuse grep -q 'project finish' "$temp/status.out"
+project status 11 >"$temp/status.out"
+grep -qx "Stack of 2 PRs on trunk, bottom to top." "$temp/status.out"
+grep -qx "Once the person approves every layer's head: project finish 10 $layer_a 11 $layer_b" "$temp/status.out"
+refuse project finish 11 "$layer_b" 10 "$layer_a" >"$temp/finish.out" 2>"$temp/finish.err"
+test ! -s "$PROJECT_TEST_STACK_LOG"
+refuse project finish 10 "$layer_a" 11 "$base" >"$temp/finish.out" 2>"$temp/finish.err"
+test ! -s "$PROJECT_TEST_STACK_LOG"
+printf '{"check_runs":[{"name":"%s","id":1,"status":"completed","conclusion":"success","app":{"id":15368}},{"name":"%s","id":2,"status":"completed","conclusion":"failure","app":{"id":15368}}]}\n' "$gate" "$verify" >"$PROJECT_TEST_TEMP/checks-$layer_b.json"
+refuse project finish 10 "$layer_a" 11 "$layer_b" >"$temp/finish.out" 2>"$temp/finish.err"
+grep -q "must have passed on $layer_b" "$temp/finish.err"
+test ! -s "$PROJECT_TEST_STACK_LOG"
+rm "$PROJECT_TEST_TEMP/checks-$layer_b.json"
+project finish 10 "$layer_a" 11 "$layer_b" >"$temp/finish.out" 2>"$temp/finish.err"
+printf 'owner/demo link --base trunk 10 11\nowner/demo merge 11 --yes --squash\n' >"$temp/expected"
+cmp "$temp/expected" "$PROJECT_TEST_STACK_LOG"
+grep -qx "Merged https://github.com/owner/demo/pull/10" "$temp/finish.out"
+grep -qx "Merged https://github.com/owner/demo/pull/11" "$temp/finish.out"
 cd "$temp/repo"
 test "$(git rev-parse HEAD)" = "$(git --git-dir="$temp/origin.git" rev-parse trunk)"
