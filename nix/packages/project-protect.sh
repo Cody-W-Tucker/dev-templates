@@ -49,7 +49,7 @@ project_protect_head_passed() {
       [$runs[] | select(.name == $context and .app.id == 15368)] | sort_by(.id) | last |
       . != null and .status == "completed" and .conclusion == "success")
   ' <<<"$runs" >/dev/null ||
-    project_error "GitHub cannot enforce checks on $repo, so the latest run of each must have passed on $sha first: $(jq -r 'join(", ")' <<<"$PROTECT_REQUIRED")."
+    project_error "The latest run of each required check must have passed on $sha first: $(jq -r 'join(", ")' <<<"$PROTECT_REQUIRED")."
 }
 
 project_protect_http_get() {

@@ -356,7 +356,7 @@ project_status() {
     return "$failed"
   fi
   [ "$#" -le 1 ] && [[ "${1-}" =~ ^([1-9][0-9]*)?$ ]] || project_error "$(project_usage status)"
-  local repo branch number pr sha ref tip missing
+  local repo branch number pr sha ref tip missing child_pr
   repo=$(project_repo)
   if [ -n "${1-}" ]; then
     number=$1
@@ -387,7 +387,8 @@ project_status() {
       fi
     fi
   fi
-  if [ -n "$(project_stack_children "$ref")" ]; then
+  child_pr=$(gh api --hostname github.com "repos/$repo/pulls?state=open&base=$(jq -rn --arg v "$ref" '$v | @uri')&per_page=100" --jq '.[0].number // empty' 2>/dev/null || true)
+  if [ -n "$(project_stack_children "$ref")" ] || [ -n "$child_pr" ]; then
     printf 'The layers above stay open; run project status in the top layer for the command that merges the whole stack.\n'
     return
   fi

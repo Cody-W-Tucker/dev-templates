@@ -268,11 +268,17 @@ test ! -e "$PROJECT_TEST_RUN"
 git reset -q --hard "$feature"
 
 gh() {
-  local payload last entries f now page_num per_page
+  local payload last entries f now page_num per_page jq_filter prev a
   printf '%s\n' "$*" >>"$PROJECT_TEST_LOG"
   last=${!#}
   page_num=1
   per_page=100
+  jq_filter=''
+  prev=''
+  for a in "$@"; do
+    if [ "$prev" = --jq ]; then jq_filter=$a; fi
+    prev=$a
+  done
   case "$last" in *'&page='*) page_num=${last##*&page=} ;; esac
   case "$last" in *'&per_page='*) per_page=${last##*&per_page=}; per_page=${per_page%%&*} ;; esac
   case "$*" in
@@ -286,7 +292,16 @@ gh() {
       printf '{"merged":true}\n'
       ;;
     *'repos/owner/demo/pulls?state=open&head=owner:feat/layer-a'*)
-      jq -c --argjson merged "$([ -f "$PROJECT_TEST_TEMP/stack-merged" ] && printf true || printf false)" '."10" + {number: 10, merged: $merged}' "$PROJECT_TEST_TEMP/stack-prs.json" | jq -c '{state: "open", draft: false, merged, base: {ref: .base, repo: {default_branch: "trunk"}}, head: {sha: .sha, ref: .ref, repo: {full_name: "owner/demo"}}, number}'
+      if [ -z "$jq_filter" ]; then jq_filter='.'; fi
+      jq -c --argjson merged "$([ -f "$PROJECT_TEST_TEMP/stack-merged" ] && printf true || printf false)" '."10" + {number: 10, merged: $merged}' "$PROJECT_TEST_TEMP/stack-prs.json" | jq -c '{state: "open", draft: false, merged, base: {ref: .base, repo: {default_branch: "trunk"}}, head: {sha: .sha, ref: .ref, repo: {full_name: "owner/demo"}}, number}' | jq -c '[.]' | jq -r "$jq_filter"
+      ;;
+    *'repos/owner/demo/pulls?state=open&base=feat%2Flayer-a'* | *'repos/owner/demo/pulls?state=open&base=feat/layer-a'*)
+      if [ -z "$jq_filter" ]; then jq_filter='.'; fi
+      jq -c --argjson merged "$([ -f "$PROJECT_TEST_TEMP/stack-merged" ] && printf true || printf false)" '."11" + {number: 11, merged: $merged}' "$PROJECT_TEST_TEMP/stack-prs.json" | jq -c '{state: "open", draft: false, merged, base: {ref: .base, repo: {default_branch: "trunk"}}, head: {sha: .sha, ref: .ref, repo: {full_name: "owner/demo"}}, number}' | jq -c '[.]' | jq -r "$jq_filter"
+      ;;
+    *'repos/owner/demo/pulls?state=open&base='*)
+      if [ -z "$jq_filter" ]; then jq_filter='.'; fi
+      printf '[]\n' | jq -r "$jq_filter"
       ;;
     *'repos/owner/demo/pulls/10')
       jq -c --argjson merged "$([ -f "$PROJECT_TEST_TEMP/stack-merged" ] && printf true || printf false)" '."10" + {number: 10, merged: $merged}' "$PROJECT_TEST_TEMP/stack-prs.json" | jq -c '{state: "open", draft: false, merged, base: {ref: .base, repo: {default_branch: "trunk"}}, head: {sha: .sha, ref: .ref, repo: {full_name: "owner/demo"}}, number}'
@@ -996,6 +1011,11 @@ refuse grep -q 'project finish' "$temp/status.out"
 project status 11 >"$temp/status.out"
 grep -qx "Stack of 2 PRs on trunk, bottom to top." "$temp/status.out"
 grep -qx "Once the person approves every layer's head: project finish 10 $layer_a 11 $layer_b" "$temp/status.out"
+git config --local --unset-all branch.feat/layer-b.projectStackParent
+git branch -D feat/layer-b
+project status 10 >"$temp/status.out"
+grep -qx 'The layers above stay open; run project status in the top layer for the command that merges the whole stack.' "$temp/status.out"
+refuse grep -q 'project finish' "$temp/status.out"
 refuse project finish 11 "$layer_b" 10 "$layer_a" >"$temp/finish.out" 2>"$temp/finish.err"
 test ! -s "$PROJECT_TEST_STACK_LOG"
 refuse project finish 10 "$layer_a" 11 "$base" >"$temp/finish.out" 2>"$temp/finish.err"
