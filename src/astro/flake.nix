@@ -82,7 +82,10 @@
         in
         {
           check = pkgs.mkShellNoCC {
-            packages = [ pkgs.nodejs ];
+            packages = [
+              pkgs.nodejs
+              inputs.playbook.packages.${system}.playbook-agent-ready
+            ];
           };
 
           default = pkgs.mkShellNoCC {
@@ -108,7 +111,7 @@
 
               if [ -f astro.config.mjs ] || [ -f astro.config.ts ]; then
                 echo "Astro: npm run dev | build | preview"
-                echo "Lint: npm run lint | typecheck | format"
+                echo "Lint: npm run lint | typecheck | check:agents | format"
               else
                 echo "Run: astro-init"
               fi

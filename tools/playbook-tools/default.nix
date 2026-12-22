@@ -1,5 +1,6 @@
 {
   pkgs,
+  playbook-agent-ready,
   playbook-agents,
   playbook-lint,
   playbook-lsp,
@@ -14,6 +15,7 @@
 pkgs.symlinkJoin {
   name = "playbook-tools";
   paths = [
+    playbook-agent-ready
     playbook-agents
     playbook-lint
     playbook-lsp
