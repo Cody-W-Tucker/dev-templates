@@ -19,6 +19,7 @@ let
   agentShell = lib.getExe packages.${system}.playbook-agent-shell;
   ratchet = packages.${system}.ratchet;
   ratchetBin = lib.getExe ratchet;
+  noMistakesRoot = "${config.home.homeDirectory}/.no-mistakes";
   languages = {
     nix = "nix";
     sh = "shellscript";
@@ -125,6 +126,45 @@ in
           ratchet
         ];
       }
+      (lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
+        systemd.user.services.no-mistakes-daemon = {
+          Unit.Description = "no-mistakes background daemon";
+          Service = {
+            Type = "simple";
+            OOMPolicy = "continue";
+            ExecStart = "${lib.getExe agents.no-mistakes} daemon run --root ${noMistakesRoot}";
+            WorkingDirectory = noMistakesRoot;
+            Environment = [
+              "PATH=${
+                lib.concatStringsSep ":" (
+                  lib.unique [
+                    "${config.home.homeDirectory}/.local/bin"
+                    "${config.home.homeDirectory}/bin"
+                    "${config.home.profileDirectory}/bin"
+                    "/etc/profiles/per-user/${config.home.username}/bin"
+                    "/run/wrappers/bin"
+                    "/run/current-system/sw/bin"
+                    "/nix/var/nix/profiles/default/bin"
+                  ]
+                )
+              }"
+              "NO_PROXY=127.0.0.1,localhost,::1"
+              "no_proxy=127.0.0.1,localhost,::1"
+            ];
+            Restart = "always";
+            RestartSec = 2;
+          };
+          Install.WantedBy = [ "default.target" ];
+        };
+        home.activation.noMistakesSelfManagedDaemon = lib.hm.dag.entryBefore [ "reloadSystemd" ] ''
+          for unit in "${config.xdg.configHome}"/systemd/user/no-mistakes-daemon-*.service; do
+            if [ -f "$unit" ] && [ ! -L "$unit" ] && grep -q ' daemon run ' "$unit"; then
+              run ${pkgs.systemd}/bin/systemctl --user disable --now "$(basename "$unit")" || true
+              run rm -f "$unit"
+            fi
+          done
+        '';
+      })
       (lib.optionalAttrs (has "claude-code") {
         programs.claude-code = lib.mkIf (enabled "claude-code") {
           settings = {
