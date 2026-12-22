@@ -205,7 +205,8 @@ refuse project ship -x
 refuse project ship --intent "Ship the thing"
 test ! -e "$PROJECT_TEST_RUN"
 project stack pending "waiting on upstream #1"
-project stack status | grep -qx 'Pending: waiting on upstream #1'
+project stack status >"$temp/stack.out"
+grep -qx 'Pending: waiting on upstream #1' "$temp/stack.out"
 refuse project ship "Ship the thing" 2>"$temp/pending-ship.err"
 grep -q "waiting on upstream #1" "$temp/pending-ship.err"
 project ship --force "Ship the thing"

@@ -16,6 +16,7 @@ show_help() {
   echo "  check --flake <name>  Build a local flake check, reusing its Nix result"
   echo "  ship '<what the user asked for>'  Submit committed work to No Mistakes"
   echo "  ship --intent-file <path>          Submit it with a longer intent written to a file"
+  echo "  ship --base <layer> '<intent>'     Place the branch on that layer, then submit it as a stack layer"
   echo "  ship                  Reattach to the branch's run after a wait expires"
   echo "  status [pr]           Show a PR's head, what the local branch lacks, and the finish command"
   echo "  status --all [dirs...]  Show worktrees, starter, integration, open PRs and check progress"

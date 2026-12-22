@@ -9,7 +9,7 @@ project_usage() {
     start) echo "Usage: project start <branch> [--from <layer-below>] [directory]" ;;
     stack) echo "Usage: project stack [status] | project stack restack [<layer-below>] | project stack pending <note> | project stack clear" ;;
     check) echo "Usage: project check -- <command> [args...] | project check --flake <name>" ;;
-    ship) echo "Usage: project ship [--force] [--] '<what the user asked for>' | project ship [--force] --intent-file <path> | project ship (reattach to the branch's run)" ;;
+    ship) echo "Usage: project ship [--force] [--base <layer-below>] [--] '<what the user asked for>' | project ship [--force] [--base <layer-below>] --intent-file <path> | project ship (reattach to the branch's run)" ;;
     status) echo "Usage: project status [PR number] | project status --all [dirs...]" ;;
     finish) echo "Usage: project finish <PR number> <full reviewed head SHA> [<PR number> <full reviewed head SHA>...] (stack layers bottom to top)" ;;
     pr-workflow) echo "Usage: project pr-workflow <full dev-templates commit SHA>" ;;
@@ -110,13 +110,18 @@ project_protect_team_requested() {
 }
 
 project_ship() {
-  local intent=() root primary changes branch status force=false parent base_args=()
+  local intent=() root primary changes branch status force=false parent base_args=() requested_base=""
   if [ "${1-}" = --force ]; then
     force=true
     shift
   fi
+  if [ "${1-}" = --base ]; then
+    [ "$#" -ge 2 ] && [ -n "$2" ] || project_error "$(project_usage ship)"
+    requested_base=$2
+    shift 2
+  fi
   if [ "$#" -eq 0 ]; then
-    [ "$force" = false ] || project_error "$(project_usage ship)"
+    [ "$force" = false ] && [ -z "$requested_base" ] || project_error "$(project_usage ship)"
   elif [ "${1-}" = --intent-file ]; then
     [ "$#" -eq 2 ] || project_error "$(project_usage ship)"
     [ -f "$2" ] && [ -r "$2" ] || project_error "No readable intent file at $2."
@@ -144,7 +149,7 @@ project_ship() {
     changes=$(git status --porcelain)
     [ -z "$changes" ] || project_error "Commit your work before submitting it."
     project_catch_up "$branch"
-    project_ship_restack "$branch"
+    project_ship_restack "$branch" "$requested_base"
     parent=$(project_stack_parent_of "$branch")
     if [ -n "$parent" ]; then
       base_args=(--base-branch "$parent")

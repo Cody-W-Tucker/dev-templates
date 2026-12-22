@@ -119,9 +119,25 @@ project_stack_onto() {
   printf 'Restacked %s onto %s.\n' "$branch" "$parent" >&2
 }
 
+project_stack_check_parent() {
+  local branch=$1 parent=$2 default=$3 layer seen
+  if [[ "$parent" == -* ]] || ! git check-ref-format "refs/heads/$parent"; then
+    project_error "Use a valid layer branch name."
+  fi
+  [ "$parent" != "$branch" ] || project_error "$branch cannot sit on itself."
+  layer=$parent
+  seen=" "
+  while [ -n "$layer" ] && [ "$layer" != "$default" ]; do
+    [ "$layer" != "$branch" ] || project_error "$parent already sits above $branch; restacking would make a loop."
+    case "$seen" in *" $layer "*) break ;; esac
+    seen+="$layer "
+    layer=$(project_stack_parent_of "$layer")
+  done
+}
+
 project_stack_restack() {
   [ "$#" -le 1 ] || project_error "$(project_usage stack)"
-  local root primary branch parent default layer seen
+  local root primary branch parent default
   root=$(git rev-parse --show-toplevel)
   primary=$(project_primary)
   [ "$root" != "$primary" ] || project_error "Run project stack restack from a layer's worktree, not the primary checkout."
@@ -131,18 +147,7 @@ project_stack_restack() {
   [ "$branch" != "$default" ] || project_error "The default branch is not a layer."
   if [ "$#" -eq 1 ]; then
     parent=$1
-    if [[ "$parent" == -* ]] || ! git check-ref-format "refs/heads/$parent"; then
-      project_error "Use a valid layer branch name."
-    fi
-    [ "$parent" != "$branch" ] || project_error "$branch cannot sit on itself."
-    layer=$parent
-    seen=" "
-    while [ -n "$layer" ] && [ "$layer" != "$default" ]; do
-      [ "$layer" != "$branch" ] || project_error "$parent already sits above $branch; restacking would make a loop."
-      case "$seen" in *" $layer "*) break ;; esac
-      seen+="$layer "
-      layer=$(project_stack_parent_of "$layer")
-    done
+    project_stack_check_parent "$branch" "$parent" "$default"
   else
     parent=$(project_stack_parent_of "$branch")
     [ -n "$parent" ] || parent=$default
@@ -160,10 +165,19 @@ project_ship_pending_guard() {
 }
 
 project_ship_restack() {
-  local branch=$1 parent remote local_sha default
+  local branch=$1 requested=${2-} parent remote local_sha default
+  if [ -n "$requested" ]; then
+    default=$(project_default_branch)
+    project_stack_check_parent "$branch" "$requested" "$default"
+    if [ "$requested" = "$default" ]; then
+      project_stack_onto "$branch" "$default" "$default"
+      return 0
+    fi
+    git config --local "branch.$branch.projectStackParent" "$requested"
+  fi
   parent=$(project_stack_parent_of "$branch")
   [ -n "$parent" ] || return 0
-  default=$(project_default_branch)
+  default=${default:-$(project_default_branch)}
   remote=$(project_stack_remote "$parent")
   [ -n "$remote" ] ||
     project_error "Ship $parent first: a layer ships after the layer below it is pushed. If $parent has merged, put $branch at the bottom with: project stack restack $default"
@@ -172,6 +186,22 @@ project_ship_restack() {
     project_error "$parent has commits origin lacks. Ship $parent again first, then ship $branch."
   fi
   project_stack_onto "$branch" "$parent" "$default"
+}
+
+project_stack_print_prs() {
+  local branch=$1 below=$2 repo layer pr
+  repo=$( (project_repo) 2>/dev/null) || return 0
+  printf 'Pull requests, bottom to top:\n'
+  while IFS= read -r layer; do
+    [ -n "$layer" ] || continue
+    if ! pr=$(gh api --hostname github.com "repos/$repo/pulls?state=open&head=${repo%%/*}:$layer" --jq '.[0] // empty' 2>/dev/null); then
+      printf '  %s: PR unknown (GitHub query failed)\n' "$layer"
+    elif [ -z "$pr" ]; then
+      printf '  %s: no open PR\n' "$layer"
+    else
+      jq -r --arg layer "$layer" '"  \($layer): #\(.number) \(if .draft then "draft" else "ready" end), on \(.base.ref), head \(.head.sha)"' <<<"$pr"
+    fi
+  done < <(printf '%s\n' "$below" "$branch"; project_stack_children "$branch")
 }
 
 project_stack() {
@@ -189,6 +219,7 @@ project_stack() {
         printf 'Stack: %s -> %s\n' "$(printf '%s\n' "$below" | jq -r -R -s 'split("\n") | map(select(length > 0)) | join(" -> ")')" "$branch"
       fi
       project_stack_print_status "$branch"
+      project_stack_print_prs "$branch" "$below"
       ;;
     restack)
       project_stack_restack "$@"
