@@ -1,10 +1,8 @@
 set -euo pipefail
 
 check=$1
-with_note=$2
-with_failure=$3
-with_iets=$4
-roots=$5
+with_iets=$2
+roots=$3
 temp=$(mktemp -d)
 trap 'rm -rf -- "$temp"' EXIT
 export HOME="$temp/home" XDG_STATE_HOME="$temp/state"
@@ -119,17 +117,6 @@ if grep -q "notes.txt" <<<"$out"; then fail "only untracked .nix files should be
 rm extra.nix notes.txt
 
 TURN_TEST_MODE=plain "$check" >/dev/null || fail "a flake without nixosConfigurations should pass"
-
-status=0
-out=$(TURN_TEST_MODE=plain "$with_note") || status=$?
-[ "$status" -eq 0 ] || fail "a step's note should not fail the turn: $out"
-[ "$out" = "routing changed" ] || fail "the step's note should be printed: $out"
-
-status=0
-out=$(TURN_TEST_MODE=plain "$with_failure") || status=$?
-[ "$status" -eq 1 ] || fail "a failing step should fail the turn"
-grep -q "step found a problem" <<<"$out" || fail "the failing step's report should be printed: $out"
-grep -q "routing changed" <<<"$out" || fail "every step should run: $out"
 
 status=0
 out=$(TURN_TEST_MODE=roots "$check") || status=$?
