@@ -62,9 +62,12 @@ The shared pull request checks and repository protection stay one-time opt-ins. 
 | Check command | [nix/packages/project-check.sh](../../nix/packages/project-check.sh) |
 | Shared PR gate caller | [.github/workflows/pr-gate.yml](../../.github/workflows/pr-gate.yml) |
 | Pull request checks caller | [.github/workflows/playbook-pr.yml](../../.github/workflows/playbook-pr.yml) |
+| Printed pull request workflow caller | [starter/github/pr-workflow.yml](../../starter/github/pr-workflow.yml) |
 | Daily protection audit | [.github/workflows/protection.yml](../../.github/workflows/protection.yml) |
+| Printed protection audit callers | [starter/github/audit-workflow.yml](../../starter/github/audit-workflow.yml), [starter/github/audit-workflow-team.yml](../../starter/github/audit-workflow-team.yml) |
 | Finish protection check | [nix/packages/project-pr.sh](../../nix/packages/project-pr.sh) |
 | Worktree overview | [nix/packages/project-pr.sh](../../nix/packages/project-pr.sh) |
 | Start a stack layer | [nix/packages/project-pr.sh](../../nix/packages/project-pr.sh) |
 | Stack layers, restack and ship guards | [nix/packages/project-stack.sh](../../nix/packages/project-stack.sh) |
 | Shared update caller | [.github/workflows/update-inputs.yml](../../.github/workflows/update-inputs.yml) |
+| Printed update workflow caller | [starter/github/update-workflow.yml](../../starter/github/update-workflow.yml) |
