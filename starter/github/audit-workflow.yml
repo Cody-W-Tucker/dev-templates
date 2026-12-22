@@ -1,0 +1,15 @@
+name: Repository protection
+on:
+  schedule:
+    - cron: "23 6 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    uses: Cody-W-Tucker/dev-templates/.github/workflows/protection.yml@__SHA__
+    with:
+      revision: __SHA__
+      team: false
+    secrets:
+      PROTECTION_READ_TOKEN: ${{ secrets.PROTECTION_READ_TOKEN }}

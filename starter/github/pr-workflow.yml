@@ -1,0 +1,16 @@
+name: Playbook PR
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize, ready_for_review]
+permissions:
+  contents: read
+  pull-requests: read
+jobs:
+  pr-gate:
+    name: Playbook PR gate
+    uses: Cody-W-Tucker/dev-templates/.github/workflows/pr-gate.yml@__SHA__
+  verify:
+    name: Playbook CI
+    permissions:
+      contents: read
+    uses: Cody-W-Tucker/dev-templates/.github/workflows/verify.yml@__SHA__

@@ -26,6 +26,7 @@ script {
       builtins.attrNames (builtins.removeAttrs templates [ "default" ])
     );
     PROJECT_GUIDES = playbook.skills.playbook-ship;
+    PROJECT_WORKFLOWS = "${playbook.source [ ../../starter/github ]}/starter/github";
     PROJECT_PROTECT_DESIRED = "${./project-protect-desired.jq}";
     PROJECT_PROTECT_MERGE = "${./project-protect-merge.jq}";
     PROJECT_PROTECT_EFFECTIVE = "${./project-protect-effective.jq}";

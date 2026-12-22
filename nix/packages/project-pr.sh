@@ -442,27 +442,16 @@ project_status() {
   fi
 }
 
+project_workflow() {
+  local template
+  template=$(cat "$PROJECT_WORKFLOWS/$1")
+  printf '%s\n' "${template//__SHA__/$2}"
+}
+
 project_pr_workflow() {
   [ "$#" -eq 1 ] && [[ "$1" =~ ^[0-9a-f]{40}$ ]] ||
     project_error "$(project_usage pr-workflow)"
-  cat <<EOF
-name: Playbook PR
-on:
-  pull_request:
-    types: [opened, edited, reopened, synchronize, ready_for_review]
-permissions:
-  contents: read
-  pull-requests: read
-jobs:
-  pr-gate:
-    name: Playbook PR gate
-    uses: Cody-W-Tucker/dev-templates/.github/workflows/pr-gate.yml@$1
-  verify:
-    name: Playbook CI
-    permissions:
-      contents: read
-    uses: Cody-W-Tucker/dev-templates/.github/workflows/verify.yml@$1
-EOF
+  project_workflow pr-workflow.yml "$1"
 }
 
 project_audit_workflow() {
@@ -474,68 +463,23 @@ project_audit_workflow() {
   fi
   [[ "$1" =~ ^[0-9a-f]{40}$ ]] ||
     project_error "$(project_usage audit-workflow)"
-  cat <<EOF
-name: Repository protection
-on:
-  schedule:
-    - cron: "23 6 * * *"
-  workflow_dispatch:
-permissions:
-  contents: read
-jobs:
-  audit:
-    uses: Cody-W-Tucker/dev-templates/.github/workflows/protection.yml@$1
-    with:
-      revision: $1
-      team: $team
-    secrets:
-      PROTECTION_READ_TOKEN: \${{ secrets.PROTECTION_READ_TOKEN }}
-EOF
+  if [ "$team" = true ]; then
+    project_workflow audit-workflow-team.yml "$1"
+  else
+    project_workflow audit-workflow.yml "$1"
+  fi
 }
 
 project_update_workflow() {
   [ "$#" -eq 1 ] && [[ "$1" =~ ^[0-9a-f]{40}$ ]] ||
     project_error "$(project_usage update-workflow)"
-  cat <<EOF
-name: Update flake inputs
-on:
-  workflow_dispatch:
-  schedule:
-    - cron: "0 0 * * 0"
-permissions:
-  contents: read
-jobs:
-  update:
-    name: Update flake inputs
-    uses: Cody-W-Tucker/dev-templates/.github/workflows/update-inputs.yml@$1
-    secrets:
-      UPDATE_PR_TOKEN: \${{ secrets.UPDATE_PR_TOKEN }}
-EOF
+  project_workflow update-workflow.yml "$1"
 }
 
 project_docs_workflow() {
   [ "$#" -eq 1 ] && [[ "$1" =~ ^[0-9a-f]{40}$ ]] ||
     project_error "$(project_usage docs-workflow)"
-  cat <<EOF
-name: Docs
-on:
-  push:
-    branches: [main]
-    paths: ["docs/**", ".github/workflows/docs.yml"]
-  pull_request:
-    paths: ["docs/**", ".github/workflows/docs.yml"]
-  workflow_dispatch:
-permissions:
-  contents: read
-  pages: write
-  id-token: write
-jobs:
-  docs:
-    name: Docs
-    uses: Cody-W-Tucker/dev-templates/.github/workflows/docs.yml@$1
-    with:
-      publish: \${{ github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
-EOF
+  project_workflow docs-workflow.yml "$1"
 }
 
 project_protect() {
