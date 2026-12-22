@@ -17,11 +17,76 @@ if [ -n "$(ls -A . 2>/dev/null)" ]; then
 
   (cd "$TEMP_DIR" && "${create_astro[@]}")
 
-  shopt -s dotglob
-  mv "$TEMP_DIR"/* .
-  shopt -u dotglob
+  conflicts=()
+  while IFS= read -r -d '' generated; do
+    rel=${generated#"$TEMP_DIR"/}
+    case "$rel" in
+      AGENTS.md | .gitignore)
+        if { [ -e "$rel" ] || [ -L "$rel" ]; } && [ ! -f "$rel" ] && { [ ! -L "$rel" ] || [ -e "$rel" ]; }; then
+          conflicts+=("$rel")
+        fi
+        continue
+        ;;
+    esac
+    if [ -e "$rel" ] || [ -L "$rel" ]; then
+      conflicts+=("$rel")
+    else
+      ancestor="$rel"
+      while true; do
+        case "$ancestor" in
+          */*) ancestor=${ancestor%/*} ;;
+          *) break ;;
+        esac
+        if { [ -e "$ancestor" ] || [ -L "$ancestor" ]; } && [ ! -d "$ancestor" ]; then
+          conflicts+=("$rel")
+          break
+        fi
+      done
+    fi
+  done < <(find "$TEMP_DIR" \( -type f -o -type l \) -print0 | sort -z)
 
-  rmdir "$TEMP_DIR"
+  if [ "${#conflicts[@]}" -gt 0 ]; then
+    rm -rf "$TEMP_DIR"
+    echo "astro-init stopped without changing anything: these files already exist and Astro would replace them:" >&2
+    printf '  %s\n' "${conflicts[@]}" >&2
+    echo "Move or remove them, then run astro-init again." >&2
+    exit 1
+  fi
+
+  if { [ -e AGENTS.md ] || [ -L AGENTS.md ]; } && [ -e "$TEMP_DIR/AGENTS.md" ]; then
+    printf '\n' >> AGENTS.md
+    cat "$TEMP_DIR/AGENTS.md" >> AGENTS.md
+    rm "$TEMP_DIR/AGENTS.md"
+  fi
+
+  if { [ -e .gitignore ] || [ -L .gitignore ]; } && [ -e "$TEMP_DIR/.gitignore" ]; then
+    if [ -s .gitignore ] && [ -n "$(tail -c1 .gitignore)" ]; then
+      printf '\n' >> .gitignore
+    fi
+    while IFS= read -r line || [ -n "$line" ]; do
+      if [ -n "$line" ] && ! grep -qxF -- "$line" .gitignore; then
+        printf '%s\n' "$line" >> .gitignore
+      fi
+    done < "$TEMP_DIR/.gitignore"
+    rm "$TEMP_DIR/.gitignore"
+  fi
+
+  while IFS= read -r -d '' generated; do
+    rel=${generated#"$TEMP_DIR"/}
+    mkdir -p "$(dirname "$rel")"
+    mv "$generated" "$rel"
+  done < <(find "$TEMP_DIR" \( -type f -o -type l \) -print0)
+  rm -rf "$TEMP_DIR"
+
+  PROJECT_NAME=$(basename "$PWD") node -e '
+const fs = require("fs");
+let name = process.env.PROJECT_NAME.toLowerCase().replace(/[^a-z0-9._~-]+/g, "-").replace(/^[._-]+|-+$/g, "") || "astro-site";
+name = name.slice(0, 214).replace(/[-._]+$/, "") || "astro-site";
+if (name === "node_modules" || name === "favicon.ico") name += "-site";
+const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+pkg.name = name;
+fs.writeFileSync("package.json", JSON.stringify(pkg, null, 2) + "\n");
+'
 else
   "${create_astro[@]}"
 fi
@@ -149,7 +214,7 @@ export default [
     },
     rules: systomicRules,
   },
-  { ignores: ['dist/', 'node_modules/', '.astro/'] },
+  { ignores: ['dist/', 'node_modules/', '.astro/', '.agents/', '.claude/'] },
 ];
 EOF
 
@@ -168,6 +233,8 @@ cat > .prettierignore << 'EOF'
 dist/
 node_modules/
 .astro/
+.agents/
+.claude/
 *.lock
 EOF
 
