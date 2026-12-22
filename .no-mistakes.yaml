@@ -27,3 +27,6 @@ test:
   instructions: |
     To verify template flake evaluation, run `nix develop . --command check` from the run worktree root.
     Do not load or approve .envrc. If Nix cannot start the dev shell, report setup failure rather than a template check result.
+
+ci:
+  rebase_behind: true

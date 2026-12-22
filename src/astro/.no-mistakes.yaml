@@ -9,3 +9,6 @@ test:
     Build the site with `sh scripts/with-check-tools.sh npm run build`.
     Serve it with `sh scripts/with-check-tools.sh npm run preview` and use every changed page in a real browser at 1440 and 390 pixel widths, with keyboard focus and reduced motion.
     Report what was driven live and what was only read.
+
+ci:
+  rebase_behind: true

@@ -17,3 +17,6 @@ test:
     Build every changed host with `nix build --no-link .#nixosConfigurations.<name>.config.system.build.toplevel`.
     Never run vps-deploy; deploying changes a live server and waits for the person.
     Report what was built and what still needs a one-time try on the server.
+
+ci:
+  rebase_behind: true
