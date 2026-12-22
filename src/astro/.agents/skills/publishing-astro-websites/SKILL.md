@@ -1233,7 +1233,7 @@ npm install @astrojs/rss
 
 ## Agent-Readable Sites
 
-`astro-init` wires this; `npm run check:agents` builds the site and runs `playbook-agent-ready dist`, which fails when `llms.txt`, `llms-full.txt`, a page's Markdown copy, `robots.txt` with `Sitemap:` and `Content-Signal:`, the sitemap, or valid JSON-LD is missing.
+`astro-init` wires this; `npm run check:agents` builds the site and runs `playbook-agent-ready dist`, which fails when `llms.txt`, `llms-full.txt`, a page's Markdown copy, `robots.txt` with a valid `Sitemap:` line and the approved `Content-Signal:`, the sitemap, or a placeholder example host is missing, or when a page has invalid JSON-LD.
 
 - `astro-agent-markdown` writes a `.md` copy of every page from the built HTML, `llms.txt`, `llms-full.txt` and `<link rel="alternate" type="text/markdown">`. `@astrojs/sitemap` writes the sitemap. Both need `site` set to the real URL.
 - `src/pages/robots.txt.ts` states the policy: `Content-Signal: search=yes, ai-input=yes, ai-train=no`. Keep `contentSignal` in the integration options the same.
