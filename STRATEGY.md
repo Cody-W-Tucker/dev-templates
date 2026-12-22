@@ -49,7 +49,7 @@ Operator-invoked skills (`playbook-bootstrap`, `playbook-update`, `playbook-veri
 ### Scope and optional integrations
 
 The playbook targets Git repositories built with Nix flakes and NixOS/Home Manager systems, with floating `nix run` support for repositories without a `playbook` input.
-Optional integrations in `integrations/` (such as `langfuse` for querying harness traces, `ghost` for website brand guidance, and `tear` for stateful model testing) package outside tools with applicability rules and skills so projects can opt into only what they need.
+Optional integrations in `integrations/<name>/` (such as `langfuse` for querying harness traces, `ghost` for website brand guidance, and `tear` for stateful model testing) package outside tools with applicability rules and skills so projects can opt into only what they need.
 The playbook holds itself to its own checks: its templates, rules, scripts, skills, and documentation pass its own lint and flake checks.
 
 A change aligns when it turns a recurring lesson into a deterministic check or template improvement, delivers updates cleanly through the flake lock, verifies changes against real user scenarios and `no-mistakes` gates, or keeps agent instructions concise and mechanism-backed.

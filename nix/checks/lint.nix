@@ -11,6 +11,7 @@ let
     "checks"
     "tools"
     "vendor"
+    "integrations"
     "skills"
     "src/astro"
     "src/bun"
