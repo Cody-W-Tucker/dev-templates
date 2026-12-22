@@ -27,3 +27,4 @@ The `main` branch publishes the book. Merged pages appear there. GitHub Pages se
 | Shared writing standard | [starter/docs-writing.md](../../starter/docs-writing.md) |
 | Project instructions | [docs/AGENTS.md](../AGENTS.md) |
 | Seed and check commands | [scripts/docs.sh](../../scripts/docs.sh) |
+| Printed docs workflow caller | [starter/github/docs-workflow.yml](../../starter/github/docs-workflow.yml) |
