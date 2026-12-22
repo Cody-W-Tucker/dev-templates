@@ -133,7 +133,6 @@ in
             Type = "simple";
             OOMPolicy = "continue";
             ExecStart = "${lib.getExe agents.no-mistakes} daemon run --root ${noMistakesRoot}";
-            WorkingDirectory = noMistakesRoot;
             Environment = [
               "PATH=${
                 lib.concatStringsSep ":" (
