@@ -127,6 +127,7 @@ test "$(git -C "$abort_worktree" config --local --get branch.feat/abort.projectS
 grep -q "Restacking feat/abort onto feat/test conflicts" "$temp/abort.err"
 git -C "$abort_worktree" rebase --abort
 test "$(git -C "$abort_worktree" config --local --get branch.feat/abort.projectStackBase)" = "$base"
+refuse git -C "$abort_worktree" config --get branch.feat/abort.projectStackParent
 test "$(git -C "$abort_worktree" rev-parse HEAD~1)" = "$base"
 (cd "$abort_worktree" && refuse project stack restack feat/test 2>"$temp/abort.err")
 git -C "$abort_worktree" rebase --abort
@@ -139,6 +140,20 @@ git -C "$abort_worktree" commit -qm abort
 (cd "$abort_worktree" && project stack restack feat/test)
 test "$(git -C "$abort_worktree" rev-parse HEAD~1)" = "$(git -C "$worktree" rev-parse HEAD)"
 test "$(git -C "$abort_worktree" config --local --get branch.feat/abort.projectStackBase)" = "$(git -C "$worktree" rev-parse HEAD)"
+test "$(git -C "$abort_worktree" config --local --get branch.feat/abort.projectStackParent)" = feat/test
+repo_trunk=$(git -C "$temp/repo" rev-parse HEAD)
+printf 'trunk abort\n' >"$temp/repo/abort.txt"
+git -C "$temp/repo" add abort.txt
+git -C "$temp/repo" commit -qm "trunk abort"
+git -C "$temp/repo" push -q origin trunk
+git -C "$temp/repo" reset -q --hard "$repo_trunk"
+(cd "$abort_worktree" && refuse project stack restack trunk 2>"$temp/abort.err")
+grep -q "Restacking feat/abort onto trunk conflicts" "$temp/abort.err"
+git -C "$abort_worktree" rebase --abort
+test "$(git -C "$abort_worktree" config --local --get branch.feat/abort.projectStackParent)" = feat/test
+test "$(git -C "$abort_worktree" config --local --get branch.feat/abort.projectStackBase)" = "$(git -C "$worktree" rev-parse HEAD)"
+test "$(git -C "$abort_worktree" rev-parse HEAD~1)" = "$(git -C "$worktree" rev-parse HEAD)"
+git -C "$temp/repo" push -q -f origin "$base:trunk"
 wt -C "$temp/repo" remove --foreground --no-hooks --yes -D feat/abort
 project start feat/side
 side_worktree="$temp/repo.worktrees/feat/side"
@@ -170,10 +185,12 @@ test ! -e "$PROJECT_TEST_RUN"
 refuse git -C "$base_user_worktree" config --get branch.feat/base-user.projectStackParent
 (cd "$base_user_worktree" && refuse project ship --base feat/unpushed "base user intent" 2>"$temp/base-ship.err")
 grep -q "Ship feat/unpushed first" "$temp/base-ship.err"
+refuse git -C "$base_user_worktree" config --get branch.feat/base-user.projectStackParent
 test ! -e "$PROJECT_TEST_RUN"
 wt -C "$temp/repo" remove --foreground --no-hooks --yes -D feat/unpushed
 (cd "$base_user_worktree" && project ship --base feat/test "base user intent")
 test "$(git -C "$base_user_worktree" rev-parse HEAD~1)" = "$(git -C "$worktree" rev-parse HEAD)"
+test "$(git -C "$base_user_worktree" config --local --get branch.feat/base-user.projectStackParent)" = feat/test
 printf 'axi\nrun\n--base-branch\nfeat/test\n--intent\nbase user intent\n' >"$temp/expected"
 cmp "$temp/expected" "$PROJECT_TEST_RUN"
 rm "$PROJECT_TEST_RUN"

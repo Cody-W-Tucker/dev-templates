@@ -114,27 +114,36 @@ project_stack_tip() {
   fi
 }
 
+project_stack_record_parent() {
+  local branch=$1 parent=$2 default=$3
+  if [ "$parent" = "$default" ]; then
+    git config --local --unset-all "branch.$branch.projectStackParent" 2>/dev/null || true
+  else
+    git config --local "branch.$branch.projectStackParent" "$parent"
+  fi
+}
+
 project_stack_onto() {
   local branch=$1 parent=$2 default=$3 base target
   if [ "$parent" = "$default" ]; then
     target=$(project_stack_remote "$default")
     [ -n "$target" ] || project_error "origin has no $default branch."
-    git config --local --unset-all "branch.$branch.projectStackParent" 2>/dev/null || true
   else
     target=$(project_stack_tip "$parent")
-    git config --local "branch.$branch.projectStackParent" "$parent"
   fi
   base=$(git config --local --get "branch.$branch.projectStackBase" 2>/dev/null || true)
   if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null || ! git merge-base --is-ancestor "$base" HEAD; then
     base=$(git merge-base HEAD "$target") || project_error "$branch shares no history with $parent."
   fi
   if [ "$base" = "$target" ]; then
+    project_stack_record_parent "$branch" "$parent" "$default"
     git config --local "branch.$branch.projectStackBase" "$target"
     return 0
   fi
   if ! git rebase -q --onto "$target" "$base" >&2; then
     project_error "Restacking $branch onto $parent conflicts. Resolve the conflicts here, run git rebase --continue, then run project stack restack again; git rebase --abort puts $branch back."
   fi
+  project_stack_record_parent "$branch" "$parent" "$default"
   git config --local "branch.$branch.projectStackBase" "$target"
   printf 'Restacked %s onto %s.\n' "$branch" "$parent" >&2
 }
@@ -193,9 +202,10 @@ project_ship_restack() {
       project_stack_onto "$branch" "$default" "$default"
       return 0
     fi
-    git config --local "branch.$branch.projectStackParent" "$requested"
+    parent=$requested
+  else
+    parent=$(project_stack_parent_of "$branch")
   fi
-  parent=$(project_stack_parent_of "$branch")
   [ -n "$parent" ] || return 0
   default=${default:-$(project_default_branch)}
   remote=$(project_stack_remote "$parent")
