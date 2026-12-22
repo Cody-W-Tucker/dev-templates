@@ -303,7 +303,11 @@ gh() {
     *'repos/owner/demo/pulls?state=open&base='*)
       if [ -n "${PROJECT_TEST_CHILD_QUERY_FAILS-}" ]; then return 1; fi
       if [ -z "$jq_filter" ]; then jq_filter='.'; fi
-      printf '[]\n' | jq -r "$jq_filter"
+      if [ -f "$PROJECT_TEST_TEMP/stack-child" ]; then
+        jq -c --argjson merged "$([ -f "$PROJECT_TEST_TEMP/stack-merged" ] && printf true || printf false)" '."12" + {number: 12, merged: $merged}' "$PROJECT_TEST_TEMP/stack-prs.json" | jq -c '{state: "open", draft: false, merged, base: {ref: .base, repo: {default_branch: "trunk"}}, head: {sha: .sha, ref: .ref, repo: {full_name: "owner/demo"}}, number}' | jq -c '[.]' | jq -r "$jq_filter"
+      else
+        printf '[]\n' | jq -r "$jq_filter"
+      fi
       ;;
     *'repos/owner/demo/pulls/10')
       jq -c --argjson merged "$([ -f "$PROJECT_TEST_TEMP/stack-merged" ] && printf true || printf false)" '."10" + {number: 10, merged: $merged}' "$PROJECT_TEST_TEMP/stack-prs.json" | jq -c '{state: "open", draft: false, merged, base: {ref: .base, repo: {default_branch: "trunk"}}, head: {sha: .sha, ref: .ref, repo: {full_name: "owner/demo"}}, number}'
@@ -1005,7 +1009,7 @@ layer_b=$(git commit-tree "$layer_a^{tree}" -p "$layer_a" -m upper)
 git branch feat/layer-a "$layer_a"
 git branch feat/layer-b "$layer_b"
 git config --local branch.feat/layer-b.projectStackParent feat/layer-a
-jq -n --arg a "$layer_a" --arg b "$layer_b" '{"10": {sha: $a, ref: "feat/layer-a", base: "trunk"}, "11": {sha: $b, ref: "feat/layer-b", base: "feat/layer-a"}}' >"$PROJECT_TEST_TEMP/stack-prs.json"
+jq -n --arg a "$layer_a" --arg b "$layer_b" '{"10": {sha: $a, ref: "feat/layer-a", base: "trunk"}, "11": {sha: $b, ref: "feat/layer-b", base: "feat/layer-a"}, "12": {sha: $b, ref: "feat/layer-c", base: "feat/layer-b"}}' >"$PROJECT_TEST_TEMP/stack-prs.json"
 : >"$PROJECT_TEST_STACK_LOG"
 project status 10 >"$temp/status.out"
 grep -qx 'The layers above stay open; run project status in the top layer for the command that merges the whole stack.' "$temp/status.out"
@@ -1031,6 +1035,14 @@ refuse project finish 10 "$layer_a" 11 "$layer_b" >"$temp/finish.out" 2>"$temp/f
 grep -q "must have passed on $layer_b" "$temp/finish.err"
 test ! -s "$PROJECT_TEST_STACK_LOG"
 rm "$PROJECT_TEST_TEMP/checks-$layer_b.json"
+touch "$PROJECT_TEST_TEMP/stack-child"
+: >"$PROJECT_TEST_STACK_LOG"
+refuse project finish 10 "$layer_a" 11 "$layer_b" >"$temp/finish.out" 2>"$temp/finish.err"
+grep -q 'layer above' "$temp/finish.err"
+test ! -s "$PROJECT_TEST_STACK_LOG"
+refuse project finish 9 "$PROJECT_TEST_HEAD" >"$temp/finish.out" 2>"$temp/finish.err"
+grep -q 'layer above' "$temp/finish.err"
+rm "$PROJECT_TEST_TEMP/stack-child"
 project finish 10 "$layer_a" 11 "$layer_b" >"$temp/finish.out" 2>"$temp/finish.err"
 printf 'owner/demo link --base trunk 10 11\nowner/demo merge 11 --yes --squash\n' >"$temp/expected"
 cmp "$temp/expected" "$PROJECT_TEST_STACK_LOG"

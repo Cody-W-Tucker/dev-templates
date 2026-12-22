@@ -196,7 +196,7 @@ project_repo() {
 
 project_finish() {
   [ "$#" -ge 2 ] && [ $(($# % 2)) -eq 0 ] || project_error "$(project_usage finish)"
-  local numbers=() shas=() heads=() repo pr base expected head primary result worktree i n
+  local numbers=() shas=() heads=() repo pr base expected head primary result worktree i n top_child
   while [ "$#" -gt 0 ]; do
     [[ "$1" =~ ^[1-9][0-9]*$ && "$2" =~ ^[0-9a-f]{40}$ ]] || project_error "$(project_usage finish)"
     for n in ${numbers[@]+"${numbers[@]}"}; do
@@ -235,6 +235,12 @@ project_finish() {
     for i in "${!shas[@]}"; do
       project_protect_head_passed "$repo" "${shas[i]}"
     done
+  fi
+  if [ -n "${heads[-1]}" ]; then
+    top_child=$(gh api --hostname github.com "repos/$repo/pulls?state=open&base=$(jq -rn --arg v "${heads[-1]}" '$v | @uri')&per_page=100" --jq '.[0].number // empty')
+    if [ -n "$top_child" ] || [ -n "$(project_stack_children "${heads[-1]}")" ]; then
+      project_error "PR #${numbers[-1]} has a layer above it; merge the whole stack from its top layer, so nothing was merged."
+    fi
   fi
   if [ "${#numbers[@]}" -eq 1 ]; then
     result=$(gh api --hostname github.com --method PUT "repos/$repo/pulls/${numbers[0]}/merge" -f merge_method=squash -f "sha=${shas[0]}")
