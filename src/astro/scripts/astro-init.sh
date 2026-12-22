@@ -18,10 +18,54 @@ if [ -n "$(ls -A . 2>/dev/null)" ]; then
   (cd "$TEMP_DIR" && "${create_astro[@]}")
 
   shopt -s dotglob
+  conflicts=()
+  for generated in "$TEMP_DIR"/*; do
+    name=$(basename "$generated")
+    case "$name" in
+      AGENTS.md | .gitignore) ;;
+      *) if [ -e "$name" ]; then conflicts+=("$name"); fi ;;
+    esac
+  done
+
+  if [ "${#conflicts[@]}" -gt 0 ]; then
+    shopt -u dotglob
+    rm -rf "$TEMP_DIR"
+    echo "astro-init stopped without changing anything: these files already exist and Astro would replace them:" >&2
+    printf '  %s\n' "${conflicts[@]}" >&2
+    echo "Move or remove them, then run astro-init again." >&2
+    exit 1
+  fi
+
+  if [ -e AGENTS.md ] && [ -e "$TEMP_DIR/AGENTS.md" ]; then
+    printf '\n' >> AGENTS.md
+    cat "$TEMP_DIR/AGENTS.md" >> AGENTS.md
+    rm "$TEMP_DIR/AGENTS.md"
+  fi
+
+  if [ -e .gitignore ] && [ -e "$TEMP_DIR/.gitignore" ]; then
+    if [ -s .gitignore ] && [ -n "$(tail -c1 .gitignore)" ]; then
+      printf '\n' >> .gitignore
+    fi
+    while IFS= read -r line || [ -n "$line" ]; do
+      if [ -n "$line" ] && ! grep -qxF -- "$line" .gitignore; then
+        printf '%s\n' "$line" >> .gitignore
+      fi
+    done < "$TEMP_DIR/.gitignore"
+    rm "$TEMP_DIR/.gitignore"
+  fi
+
   mv "$TEMP_DIR"/* .
   shopt -u dotglob
 
   rmdir "$TEMP_DIR"
+
+  PROJECT_NAME=$(basename "$PWD") node -e '
+const fs = require("fs");
+const name = process.env.PROJECT_NAME.toLowerCase().replace(/[^a-z0-9._~-]+/g, "-").replace(/^[._-]+|-+$/g, "") || "astro-site";
+const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+pkg.name = name;
+fs.writeFileSync("package.json", JSON.stringify(pkg, null, 2) + "\n");
+'
 else
   "${create_astro[@]}"
 fi
@@ -149,7 +193,7 @@ export default [
     },
     rules: systomicRules,
   },
-  { ignores: ['dist/', 'node_modules/', '.astro/'] },
+  { ignores: ['dist/', 'node_modules/', '.astro/', '.agents/', '.claude/'] },
 ];
 EOF
 
@@ -168,6 +212,8 @@ cat > .prettierignore << 'EOF'
 dist/
 node_modules/
 .astro/
+.agents/
+.claude/
 *.lock
 EOF
 
