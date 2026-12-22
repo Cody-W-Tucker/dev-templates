@@ -40,7 +40,9 @@ A repository that cannot meet one protection requirement can declare a reasoned 
 
 ## Parallel work as stacked pull requests
 
-When work splits into pieces, each piece is its own pull request stacked on the piece below it. You approve the ordered layers when a plan is requested. Each layer starts in its own worktree and builds only on the layers below it. Layers can be built in parallel and put in their place later.
+When work splits into pieces, each piece is its own pull request stacked on the piece below it. You approve the ordered layers when a plan is requested. Each layer starts in its own worktree and builds only on the layers below it. Layers can be built in parallel and put in their place later. A layer built before the layer below existed takes its place with `project ship --base <layer-below>`. The layer below must already be shipped. Shipping the upper layer does not push the lower one.
+
+`project stack` lists every layer's open pull request, draft state, base and head, bottom to top. A failed GitHub query marks that layer `PR unknown` instead of reporting no open pull request.
 
 You ship bottom to top, one layer at a time. Each layer ships after the layer below it is pushed, and its pull request shows only that layer's diff. If the layer below lacks pushed commits, `project ship` refuses and names it. A layer with recorded pending dependent work also refuses. Pass `--force` to ship that layer despite the pending record.
 
