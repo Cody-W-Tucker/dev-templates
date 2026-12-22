@@ -132,9 +132,9 @@ in
           Service = {
             Type = "simple";
             OOMPolicy = "continue";
-            ExecStart = "${lib.getExe agents.no-mistakes} daemon run --root ${noMistakesRoot}";
+            ExecStart = "${lib.getExe agents.no-mistakes} daemon run --root \"${noMistakesRoot}\"";
             Environment = [
-              "PATH=${
+              "PATH=\"${
                 lib.concatStringsSep ":" (
                   lib.unique [
                     "${config.home.homeDirectory}/.local/bin"
@@ -146,7 +146,7 @@ in
                     "/nix/var/nix/profiles/default/bin"
                   ]
                 )
-              }"
+              }\""
               "NO_PROXY=127.0.0.1,localhost,::1"
               "no_proxy=127.0.0.1,localhost,::1"
             ];
@@ -159,7 +159,7 @@ in
           lib.hm.dag.entryBefore [ "linkGeneration" "reloadSystemd" ]
             ''
               for unit in "${config.xdg.configHome}"/systemd/user/no-mistakes-daemon*.service; do
-                if [ -f "$unit" ] && [ ! -L "$unit" ] && grep -q ' daemon run ' "$unit" && grep -Eq -- "--root [\"']?${noMistakesRoot}[\"']?([[:space:]]|$)" "$unit"; then
+                if [ -f "$unit" ] && [ ! -L "$unit" ] && grep -q ' daemon run ' "$unit" && grep -Eq -- "--root [\"']?${lib.escapeRegex noMistakesRoot}[\"']?([[:space:]]|$)" "$unit"; then
                   run ${pkgs.systemd}/bin/systemctl --user disable --now "$(basename "$unit")" || true
                   run rm -f "$unit"
                 fi
