@@ -20,6 +20,8 @@ A failure shows a short excerpt on stderr, not the whole log. The excerpt holds 
 
 Green means the checks pass. It does not merge the change. Your approval covers the exact reviewed head.
 
+When another pull request merges first, your green pull request can fall `BEHIND` and become unmergeable. No Mistakes rebases it onto the new default branch, runs its checks again, and pushes it again. You do not rebase or reship it by hand. [Green pull requests rebase when they fall behind](../../updates/2026-12-22-rebase-behind.md) gives the adoption steps for an existing project.
+
 When a pull request changes after review, the merge refuses. You review the new head before it merges. In a stack, your approval covers every layer's exact reviewed head. `project status` in the top layer shows the head and the merge command for every layer, bottom to top. In a lower layer, status points you to the top layer and prints no merge command. `project finish` merges a stack together, one squashed commit per layer. It prints the `wt remove` commands that clear each worktree and branch.
 
 ## Seeing every worktree
@@ -66,6 +68,7 @@ The shared pull request checks and repository protection stay one-time opt-ins. 
 | Daily protection audit | [.github/workflows/protection.yml](../../.github/workflows/protection.yml) |
 | Printed protection audit callers | [starter/github/audit-workflow.yml](../../starter/github/audit-workflow.yml), [starter/github/audit-workflow-team.yml](../../starter/github/audit-workflow-team.yml) |
 | Finish protection check | [tools/project/project-pr.sh](../../tools/project/project-pr.sh) |
+| Rebase a behind pull request | [.no-mistakes.yaml](../../.no-mistakes.yaml), [templates](../../src/) |
 | Worktree overview | [tools/project/project-pr.sh](../../tools/project/project-pr.sh) |
 | Start a stack layer | [tools/project/project-pr.sh](../../tools/project/project-pr.sh) |
 | Stack layers, restack and ship guards | [tools/project/project-stack.sh](../../tools/project/project-stack.sh) |
