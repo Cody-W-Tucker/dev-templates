@@ -6,19 +6,21 @@ show_help() {
   echo "Commands:"
   echo "  init <template>       Initialize a flake template in the current directory"
   echo "  new <template> <dir>  Create a new project with the specified template"
-  echo "  guide [topic]         Show just-in-time workflow guides (route, goal, ship)"
-  echo "  start <branch> [--from <base>] [dir]  Create a worktree from origin's default branch or a local branch"
-  echo "  integrate <branch>    Merge a worker branch into the current goal branch and remove its worktree"
-  echo "  goal pending <note> | clear | status  Record, clear or show goal membership and pending work"
+  echo "  guide [topic]         Show just-in-time workflow guides (route, stack, ship)"
+  echo "  start <branch> [--from <layer>] [dir]  Create a worktree from origin's default branch or on a stack layer"
+  echo "  stack [status]        Show the layers below and above the current branch"
+  echo "  stack restack [<layer>]  Rebase the current layer onto the layer below it, or onto a new one"
+  echo "  stack pending <note> | clear  Record or clear dependent work that blocks shipping"
   echo "  eval [args...]        Run the pinned iets eval with its native arguments"
   echo "  check -- <command> [args...]  Keep a private log and report the check's exit status"
   echo "  check --flake <name>  Build a local flake check, reusing its Nix result"
   echo "  ship '<what the user asked for>'  Submit committed work to No Mistakes"
   echo "  ship --intent-file <path>          Submit it with a longer intent written to a file"
+  echo "  ship --base <layer> '<intent>'     Place the branch on that layer, then submit it as a stack layer"
   echo "  ship                  Reattach to the branch's run after a wait expires"
   echo "  status [pr]           Show a PR's head, what the local branch lacks, and the finish command"
   echo "  status --all [dirs...]  Show worktrees, starter, integration, open PRs and check progress"
-  echo "  finish <pr> <sha>     Squash-merge the reviewed PR head, run after-merge, print cleanup"
+  echo "  finish <pr> <sha> [<pr> <sha>...]  Squash-merge the reviewed PR or stack heads, run after-merge, print cleanup"
   echo "  pr-workflow <sha>     Print a caller for the PR gate and independent CI"
   echo "  audit-workflow <sha> [--team]  Print a daily GitHub protection audit"
   echo "  update-workflow <sha> Print a caller for the pinned weekly input update"
@@ -61,7 +63,7 @@ case "$1" in
     echo "Created $2 project in $3"
     echo "Run: cd $3 && direnv allow"
     ;;
-  guide | start | integrate | goal | check | ship | status | finish | pr-workflow | audit-workflow | update-workflow | docs-workflow | protect)
+  guide | start | stack | check | ship | status | finish | pr-workflow | audit-workflow | update-workflow | docs-workflow | protect)
     command_name=$1
     shift
     case "${1-}" in

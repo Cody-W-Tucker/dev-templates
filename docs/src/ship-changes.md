@@ -20,15 +20,15 @@ A failure shows a short excerpt on stderr, not the whole log. The excerpt holds 
 
 Green means the checks pass. It does not merge the change. Your approval covers the exact reviewed head.
 
-When the pull request changes after review, the merge refuses. You review the new head before it merges. `project status` for one pull request shows the head and the matching merge command. `project finish` prints the `wt remove` command that clears the worktree and branch.
+When a pull request changes after review, the merge refuses. You review the new head before it merges. In a stack, your approval covers every layer's exact reviewed head. `project status` in the top layer shows the head and the merge command for every layer, bottom to top. In a lower layer, status points you to the top layer and prints no merge command. `project finish` merges a stack together, one squashed commit per layer. It prints the `wt remove` commands that clear each worktree and branch.
 
 ## Seeing every worktree
 
 `project status --all [dirs...]` lists the worktrees in each directory you name. Without a directory, it lists the current one.
 
-Each row shows the branch, goal, file state, integration state, path, and any matching open pull request. The starter column shows who started the branch when `project start` recorded it. It does not show who works in the worktree now.
+Each row shows the branch, stack, file state, integration state, path, and any matching open pull request. The starter column shows who started the branch when `project start` recorded it. It does not show who works in the worktree now.
 
-The goal column shows a worker branch's goal, a goal's workers, and pending work recorded for a branch. A branch with none shows `-`. `project status` for one pull request shows the same goal information when recorded.
+The stack column shows the layer below a branch, the layers above it, and pending work recorded for it. A branch with none shows `-`. `project status` for one pull request shows the same stack and pending information when recorded.
 
 A branch started before recording shows `-` as its starter. Without a matching open pull request, the pull request and checks columns also show `-`.
 
@@ -36,17 +36,17 @@ For a matching pull request, the checks column counts ok, pending, and failed or
 
 `project finish` also rechecks live GitHub protection before it merges. Unverified or weakened protection blocks the merge, even when the checks are green. `project ship` warns in that case, but still submits your change.
 
-A repository that cannot meet one protection requirement can declare a reasoned exception on its default branch. The status then reports protection as effective with that exception. When GitHub cannot enforce rulesets, `project finish` instead requires the latest run of each required check to have passed on the reviewed head.
+A repository that cannot meet one protection requirement can declare a reasoned exception on its default branch. The status then reports protection as effective with that exception. In a stack, `project finish` always requires the latest run of each required check to have passed on every layer's reviewed head. When GitHub cannot enforce rulesets, the same requirement applies to a single pull request.
 
-## Parallel work on one goal branch
+## Parallel work as stacked pull requests
 
-When a goal splits into pieces, parallel work on one goal branch is the default. You approve the split when a plan is requested. Each piece starts from the goal branch in its own worktree. The agent reviews each finished piece as it integrates and merges it into the goal branch locally.
+When work splits into pieces, each piece is its own pull request stacked on the piece below it. You approve the ordered layers when a plan is requested. Each layer starts in its own worktree and builds only on the layers below it. Layers can be built in parallel and put in their place later. A layer built before the layer below existed takes its place with `project ship --base <layer-below>`. The layer below must already be shipped. Shipping the upper layer does not push the lower one.
 
-A worker branch does not ship directly. `project ship` refuses it and names where to integrate it. A goal with unintegrated workers or recorded pending work also refuses. Pass `--force` to ship the branch directly despite either refusal.
+`project stack` lists every layer's open pull request, draft state, base and head, bottom to top. A failed GitHub query marks that layer `PR unknown` instead of reporting no open pull request.
 
-The pipeline runs once, when the goal is done. `project ship` on the goal branch produces one pull request and one merge.
+You ship bottom to top, one layer at a time. Each layer ships after the layer below it is pushed, and its pull request shows only that layer's diff. If the layer below lacks pushed commits, `project ship` refuses and names it. A layer with recorded pending dependent work also refuses. Pass `--force` to ship that layer despite the pending record.
 
-Problems from the pieces surface in that final run, not piece by piece. Reviewing each piece as it lands catches them earlier. Keep a goal to sprint-goal size, because review quality drops on very large diffs.
+The pipeline reviews each layer on its own, so problems surface piece by piece. `project finish` from the top layer merges every layer together. Keep each layer small enough to review on its own, because review quality drops on very large diffs.
 
 ## What your approval covers
 
@@ -65,6 +65,6 @@ The shared pull request checks and repository protection stay one-time opt-ins. 
 | Daily protection audit | [.github/workflows/protection.yml](../../.github/workflows/protection.yml) |
 | Finish protection check | [nix/packages/project-pr.sh](../../nix/packages/project-pr.sh) |
 | Worktree overview | [nix/packages/project-pr.sh](../../nix/packages/project-pr.sh) |
-| Goal branch start and integrate | [nix/packages/project-pr.sh](../../nix/packages/project-pr.sh) |
-| Goal membership and ship guards | [nix/packages/project-goal.sh](../../nix/packages/project-goal.sh) |
+| Start a stack layer | [nix/packages/project-pr.sh](../../nix/packages/project-pr.sh) |
+| Stack layers, restack and ship guards | [nix/packages/project-stack.sh](../../nix/packages/project-stack.sh) |
 | Shared update caller | [.github/workflows/update-inputs.yml](../../.github/workflows/update-inputs.yml) |

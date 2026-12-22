@@ -5,14 +5,13 @@ project_error() {
 
 project_usage() {
   case "$1" in
-    guide) echo "Usage: project guide [route|goal|ship]" ;;
-    start) echo "Usage: project start <branch> [--from <base-branch>] [directory]" ;;
-    integrate) echo "Usage: project integrate <worker-branch>" ;;
-    goal) echo "Usage: project goal pending <note> | project goal clear | project goal status" ;;
+    guide) echo "Usage: project guide [route|stack|ship]" ;;
+    start) echo "Usage: project start <branch> [--from <layer-below>] [directory]" ;;
+    stack) echo "Usage: project stack [status] | project stack restack [<layer-below>] | project stack pending <note> | project stack clear" ;;
     check) echo "Usage: project check -- <command> [args...] | project check --flake <name>" ;;
-    ship) echo "Usage: project ship [--force] [--] '<what the user asked for>' | project ship [--force] --intent-file <path> | project ship (reattach to the branch's run)" ;;
+    ship) echo "Usage: project ship [--force] [--base <layer-below>] [--] '<what the user asked for>' | project ship [--force] [--base <layer-below>] --intent-file <path> | project ship (reattach to the branch's run)" ;;
     status) echo "Usage: project status [PR number] | project status --all [dirs...]" ;;
-    finish) echo "Usage: project finish <PR number> <full reviewed head SHA>" ;;
+    finish) echo "Usage: project finish <PR number> <full reviewed head SHA> [<PR number> <full reviewed head SHA>...] (stack layers bottom to top)" ;;
     pr-workflow) echo "Usage: project pr-workflow <full dev-templates commit SHA>" ;;
     audit-workflow) echo "Usage: project audit-workflow <full dev-templates commit SHA> [--team]" ;;
     update-workflow) echo "Usage: project update-workflow <full dev-templates commit SHA>" ;;
@@ -52,7 +51,7 @@ project_start() {
     shift
   done
   [ "${#positional[@]}" -ge 1 ] && [ "${#positional[@]}" -le 2 ] || project_error "$(project_usage start)"
-  local branch=${positional[0]} remote_head base path_args=()
+  local branch=${positional[0]} base path_args=()
   if [[ "$branch" == -* ]] || ! git check-ref-format "refs/heads/$branch"; then
     project_error "Use a valid branch name."
   fi
@@ -64,24 +63,21 @@ project_start() {
     if [[ "$from" == -* ]] || ! git check-ref-format "refs/heads/$from"; then
       project_error "Use a valid base branch name."
     fi
-    [ "$from" != "$branch" ] || project_error "Use a worker branch name distinct from $from."
+    [ "$from" != "$branch" ] || project_error "Use a layer branch name distinct from $from."
     git show-ref --verify --quiet "refs/heads/$from" ||
       project_error "Local branch $from does not exist."
     wt switch --create --no-cd --no-hooks --yes --base "$from" ${path_args[@]+"${path_args[@]}"} "$branch"
     project_record_owner "$branch"
-    project_record_goal "$branch" "$from"
+    git config --local "branch.$branch.projectStackParent" "$from"
+    git config --local "branch.$branch.projectStackBase" "$(git rev-parse "refs/heads/$from")"
     return
   fi
-  remote_head=$(git ls-remote --symref origin HEAD)
-  if [[ "$remote_head" =~ ^ref:\ (refs/heads/[^[:space:]]+)[[:space:]]+HEAD$'\n' ]]; then
-    base=${BASH_REMATCH[1]}
-  else
-    project_error "origin has no default branch. Push the initial project before starting work."
-  fi
-  [ "$base" != "refs/heads/$branch" ] || project_error "Use a feature branch, not origin's default branch."
-  git fetch origin "$base:refs/remotes/origin/${base#refs/heads/}"
-  wt switch --create --no-cd --no-hooks --yes --base "origin/${base#refs/heads/}" ${path_args[@]+"${path_args[@]}"} "$branch"
+  base=$(project_default_branch)
+  [ "$base" != "$branch" ] || project_error "Use a feature branch, not origin's default branch."
+  git fetch origin "refs/heads/$base:refs/remotes/origin/$base"
+  wt switch --create --no-cd --no-hooks --yes --base "origin/$base" ${path_args[@]+"${path_args[@]}"} "$branch"
   project_record_owner "$branch"
+  git config --local "branch.$branch.projectStackBase" "$(git rev-parse "refs/remotes/origin/$base")"
 }
 
 project_record_owner() {
@@ -100,39 +96,6 @@ project_record_owner() {
   git config --local "branch.$1.projectStarter" "$owner"
 }
 
-project_integrate() {
-  [ "$#" -eq 1 ] || project_error "$(project_usage integrate)"
-  local worker=$1 root primary current worker_worktree changes
-  if [[ "$worker" == -* ]] || ! git check-ref-format "refs/heads/$worker"; then
-    project_error "Use a valid worker branch name."
-  fi
-  root=$(git rev-parse --show-toplevel)
-  primary=$(project_primary)
-  [ "$root" != "$primary" ] || project_error "Run project integrate from the goal branch worktree, not the primary checkout."
-  current=$(git symbolic-ref --short --quiet HEAD) || project_error "Run project integrate on a named goal branch."
-  [ "$worker" != "$current" ] || project_error "Cannot integrate $worker into itself."
-  git show-ref --verify --quiet "refs/heads/$worker" ||
-    project_error "Local branch $worker does not exist."
-  changes=$(git status --porcelain)
-  [ -z "$changes" ] || project_error "Commit or clean changes in $current before integrating $worker."
-  worker_worktree=$(git -C "$primary" worktree list --porcelain |
-    awk -v ref="branch refs/heads/$worker" '/^worktree /{path=substr($0, 10)} $0 == ref {print path}')
-  [ "$worker_worktree" != "$primary" ] ||
-    project_error "Cannot integrate $worker from the primary checkout."
-  if [ -n "$worker_worktree" ]; then
-    changes=$(git -C "$worker_worktree" status --porcelain)
-    [ -z "$changes" ] || project_error "Commit or clean changes in $worker_worktree before integrating $worker."
-  fi
-  if ! git merge --no-edit "refs/heads/$worker"; then
-    project_error "Merge conflicts while integrating $worker into $current. Resolve them here and finish the merge; $worker and its worktree were kept."
-  fi
-  if [ -n "$worker_worktree" ]; then
-    wt -C "$primary" remove --foreground --no-hooks --yes -D "$worker"
-  else
-    git branch -d "$worker"
-  fi
-}
-
 project_protect_team_requested() {
   local root workflow
   root=$(git rev-parse --show-toplevel 2>/dev/null) || return 1
@@ -147,13 +110,18 @@ project_protect_team_requested() {
 }
 
 project_ship() {
-  local intent=() root primary changes branch status force=false
+  local intent=() root primary changes branch status force=false parent base_args=() requested_base=""
   if [ "${1-}" = --force ]; then
     force=true
     shift
   fi
+  if [ "${1-}" = --base ]; then
+    [ "$#" -ge 2 ] && [ -n "$2" ] || project_error "$(project_usage ship)"
+    requested_base=$2
+    shift 2
+  fi
   if [ "$#" -eq 0 ]; then
-    [ "$force" = false ] || project_error "$(project_usage ship)"
+    [ "$force" = false ] && [ -z "$requested_base" ] || project_error "$(project_usage ship)"
   elif [ "${1-}" = --intent-file ]; then
     [ "$#" -eq 2 ] || project_error "$(project_usage ship)"
     [ -f "$2" ] && [ -r "$2" ] || project_error "No readable intent file at $2."
@@ -177,10 +145,16 @@ project_ship() {
   if [ "${#intent[@]}" -eq 0 ]; then
     printf 'Reattaching to the No Mistakes run for %s\n' "$branch" >&2
   else
-    project_ship_goal_guard "$branch" "$force"
+    project_ship_pending_guard "$branch" "$force"
     changes=$(git status --porcelain)
     [ -z "$changes" ] || project_error "Commit your work before submitting it."
     project_catch_up "$branch"
+    project_ship_restack "$branch" "$requested_base"
+    parent=$(project_stack_parent_of "$branch")
+    if [ -n "$parent" ]; then
+      base_args=(--base-branch "$parent")
+      printf 'Shipping %s as a stack layer on %s.\n' "$branch" "$parent" >&2
+    fi
     if (project_repo) >/dev/null 2>&1; then
       "$0" protect --status >&2 ||
         printf 'WARNING: GitHub protection is unverified. You can submit a repair PR, but project finish requires protection.\n' >&2
@@ -192,7 +166,7 @@ project_ship() {
     fi
   fi
   status=0
-  no-mistakes axi run "${intent[@]}" || status=$?
+  no-mistakes axi run ${base_args[@]+"${base_args[@]}"} ${intent[@]+"${intent[@]}"} || status=$?
   no-mistakes axi sync >/dev/null 2>&1 || true
   return "$status"
 }
@@ -226,39 +200,86 @@ project_repo() {
 }
 
 project_finish() {
-  [ "$#" -eq 2 ] && [[ "$1" =~ ^[1-9][0-9]*$ && "$2" =~ ^[0-9a-f]{40}$ ]] ||
-    project_error "$(project_usage finish)"
-  local repo pr base head primary result worktree
+  [ "$#" -ge 2 ] && [ $(($# % 2)) -eq 0 ] || project_error "$(project_usage finish)"
+  local numbers=() shas=() heads=() repo pr base expected head primary result worktree i n top_child
+  while [ "$#" -gt 0 ]; do
+    [[ "$1" =~ ^[1-9][0-9]*$ && "$2" =~ ^[0-9a-f]{40}$ ]] || project_error "$(project_usage finish)"
+    for n in ${numbers[@]+"${numbers[@]}"}; do
+      [ "$n" != "$1" ] || project_error "PR #$1 is listed twice."
+    done
+    numbers+=("$1")
+    shas+=("$2")
+    shift 2
+  done
   repo=$(project_repo)
-  pr=$(gh api --hostname github.com "repos/$repo/pulls/$1")
-  base=$(jq -er '.base.repo.default_branch' <<<"$pr")
-  jq -e --arg base "$base" --arg sha "$2" \
-    '.state == "open" and (.draft | not) and .base.ref == $base and .head.sha == $sha' <<<"$pr" >/dev/null ||
-    project_error "The PR must be open, ready for review, aimed at the default branch, and still at the reviewed SHA."
-  head=$(jq -er --arg repo "$repo" 'select((.head.repo.full_name | ascii_downcase) == ($repo | ascii_downcase)) | .head.ref' <<<"$pr") ||
-    head=""
+  base=""
+  for i in "${!numbers[@]}"; do
+    pr=$(gh api --hostname github.com "repos/$repo/pulls/${numbers[i]}")
+    if [ "$i" -eq 0 ]; then
+      base=$(jq -er '.base.repo.default_branch' <<<"$pr")
+      expected=$base
+    fi
+    if ! jq -e --arg base "$expected" --arg sha "${shas[i]}" \
+      '.state == "open" and (.draft | not) and .base.ref == $base and .head.sha == $sha' <<<"$pr" >/dev/null; then
+      if [ "${#numbers[@]}" -eq 1 ]; then
+        project_error "The PR must be open, ready for review, aimed at the default branch, and still at the reviewed SHA."
+      fi
+      project_error "PR #${numbers[i]} must be open, ready for review, aimed at $expected, and still at the reviewed SHA."
+    fi
+    head=$(jq -er --arg repo "$repo" 'select((.head.repo.full_name | ascii_downcase) == ($repo | ascii_downcase)) | .head.ref' <<<"$pr") ||
+      head=""
+    if [ -z "$head" ] && [ "${#numbers[@]}" -gt 1 ]; then
+      project_error "PR #${numbers[i]} comes from another repository; a stack needs every layer in $repo."
+    fi
+    heads+=("$head")
+    expected=$head
+  done
   primary=$(project_primary)
   project_protect --status
-  if [ "$PROTECT_RULESETS_WAIVED" = true ]; then
-    project_protect_head_passed "$repo" "$2"
+  if [ "$PROTECT_RULESETS_WAIVED" = true ] || [ "${#numbers[@]}" -gt 1 ]; then
+    for i in "${!shas[@]}"; do
+      project_protect_head_passed "$repo" "${shas[i]}"
+    done
   fi
-  result=$(gh api --hostname github.com --method PUT "repos/$repo/pulls/$1/merge" -f merge_method=squash -f "sha=$2")
-  jq -e '.merged == true' <<<"$result" >/dev/null || project_error "GitHub did not merge the PR."
-  printf 'Merged https://github.com/%s/pull/%s\n' "$repo" "$1"
+  if [ -n "${heads[-1]}" ]; then
+    top_child=$(gh api --hostname github.com "repos/$repo/pulls?state=open&base=$(jq -rn --arg v "${heads[-1]}" '$v | @uri')&per_page=100" --jq '.[0].number // empty')
+    if [ -n "$top_child" ] || [ -n "$(project_stack_children "${heads[-1]}")" ]; then
+      project_error "PR #${numbers[-1]} has a layer above it; merge the whole stack from its top layer, so nothing was merged."
+    fi
+  fi
+  if [ "${#numbers[@]}" -eq 1 ]; then
+    result=$(gh api --hostname github.com --method PUT "repos/$repo/pulls/${numbers[0]}/merge" -f merge_method=squash -f "sha=${shas[0]}")
+    jq -e '.merged == true' <<<"$result" >/dev/null || project_error "GitHub did not merge the PR."
+  else
+    GH_REPO=$repo gh-stack link --base "$base" "${numbers[@]}" >&2 ||
+      project_error "Could not link PRs ${numbers[*]} into a stack on GitHub, so nothing was merged."
+    GH_REPO=$repo gh-stack merge "${numbers[-1]}" --yes --squash >&2 ||
+      project_error "GitHub did not merge the stack, so nothing was merged. If stacked pull requests are not enabled for $repo, enable them in its settings and run this again."
+    for i in "${!numbers[@]}"; do
+      pr=$(gh api --hostname github.com "repos/$repo/pulls/${numbers[i]}")
+      jq -e '.merged == true' <<<"$pr" >/dev/null ||
+        project_error "GitHub did not merge PR #${numbers[i]}; check the stack on GitHub."
+      jq -e --arg sha "${shas[i]}" '.head.sha == $sha' <<<"$pr" >/dev/null ||
+        project_error "PR #${numbers[i]} merged at $(jq -r '.head.sha' <<<"$pr"), not the reviewed ${shas[i]}; review what landed on $base."
+    done
+  fi
+  for n in "${numbers[@]}"; do
+    printf 'Merged https://github.com/%s/pull/%s\n' "$repo" "$n"
+  done
   if project_update_primary "$primary" "$base"; then
     project_after_merge "$primary"
   elif [ -f "$primary/flake.nix" ]; then
     printf 'Any after-merge package did not run. Once the main checkout has the merge, run cd %q && nix run .#after-merge if the flake has one.\n' "$primary" >&2
   fi
-  worktree=""
-  if [ -n "$head" ]; then
+  for head in "${heads[@]}"; do
+    [ -n "$head" ] || continue
     worktree=$(git -C "$primary" worktree list --porcelain |
       awk -v ref="branch refs/heads/$head" '/^worktree /{path=substr($0, 10)} $0 == ref {print path}')
-  fi
-  if [ -n "$worktree" ]; then
-    printf 'The work for this PR is still in %s on %s. Remove both with wt -C %q remove --foreground --no-hooks --yes -D %q once it holds nothing the PR lacks; if it does, ask the person.\n' \
-      "$worktree" "$head" "$primary" "$head"
-  fi
+    if [ -n "$worktree" ]; then
+      printf 'The work for this PR is still in %s on %s. Remove both with wt -C %q remove --foreground --no-hooks --yes -D %q once it holds nothing the PR lacks; if it does, ask the person.\n' \
+        "$worktree" "$head" "$primary" "$head"
+    fi
+  done
 }
 
 project_update_primary() {
@@ -291,9 +312,9 @@ project_after_merge() {
 project_status() {
   if [ "${1-}" = --all ]; then
     shift
-    local dir failed=0 trees prs owners goals pendings repo attempted
+    local dir failed=0 trees prs owners parents pendings repo attempted
     [ "$#" -gt 0 ] || set -- .
-    printf 'REPOSITORY\tBRANCH\tGOAL\tFILES\tINTEGRATION\tSTARTED_BY\tPR\tCHECKS\tPATH\n'
+    printf 'REPOSITORY\tBRANCH\tSTACK\tFILES\tINTEGRATION\tSTARTED_BY\tPR\tCHECKS\tPATH\n'
     for dir in "$@"; do
       trees=$(wt -C "$dir" list --format=json) || { failed=1; continue; }
       jq -e 'if type != "object" then false elif .schema != 2 then false else ((if .repo == null then {} else .repo end) | if type == "object" then ((if .forge == null then {} else .forge end) | type == "object") else false end) end' <<<"$trees" >/dev/null || { failed=1; continue; }
@@ -306,9 +327,9 @@ project_status() {
           --json number,isDraft,isCrossRepository,headRefName,headRefOid,statusCheckRollup,mergeStateStatus) || prs=null
       fi
       owners=$(git -C "$dir" config --local --get-regexp '^branch\..*\.projectstarter$' || true)
-      goals=$(git -C "$dir" config --local --get-regexp '^branch\..*\.projectgoal$' || true)
+      parents=$(git -C "$dir" config --local --get-regexp '^branch\..*\.projectstackparent$' || true)
       pendings=$(git -C "$dir" config --local --get-regexp '^branch\..*\.projectpending$' || true)
-      jq -r --arg owners "$owners" --arg goals "$goals" --arg pendings "$pendings" --argjson attempted "$attempted" --slurpfile pulls <(printf '%s\n' "$prs") '
+      jq -r --arg owners "$owners" --arg parents "$parents" --arg pendings "$pendings" --argjson attempted "$attempted" --slurpfile pulls <(printf '%s\n' "$prs") '
         def progress:
           [.statusCheckRollup[]? | (.conclusion | select(. != "")) // .state // .status] as $checks |
           if ($checks | length) == 0 then "none"
@@ -317,20 +338,20 @@ project_status() {
             "\($ok)/\($checks|length) ok, \($pending) pending, \(($checks|length)-$ok-$pending) failed/other"
           end;
         ($owners | split("\n") | map(capture("^branch\\.(?<key>.+)\\.projectstarter (?<value>[a-zA-Z0-9_.@-]+)$")) | from_entries) as $started |
-        ($goals | split("\n") | map(capture("^branch\\.(?<key>.+)\\.projectgoal (?<value>.+)$")) | from_entries) as $goal_map |
+        ($parents | split("\n") | map(capture("^branch\\.(?<key>.+)\\.projectstackparent (?<value>.+)$")) | from_entries) as $parent_map |
         ($pendings | split("\n") | map(capture("^branch\\.(?<key>.+)\\.projectpending (?<value>.+)$")) | from_entries) as $pending_map |
-        ($goal_map | to_entries | sort_by(.value) | group_by(.value) | map({key: .[0].value, value: map(.key)}) | from_entries) as $workers_map |
+        ($parent_map | to_entries | sort_by(.value) | group_by(.value) | map({key: .[0].value, value: map(.key)}) | from_entries) as $children_map |
         (((if .repo.forge.owner and .repo.forge.name then "\(.repo.forge.owner)/\(.repo.forge.name)" elif .repo.forge.name then .repo.forge.name else null end) // (.items | map(select(.worktree.main))[0].worktree.path) // "?")) as $repo |
         .items[] | select(.worktree) |
         . as $tree |
         (.branch // "") as $b |
         ([
-          (if $goal_map[$b] then "<- \($goal_map[$b])" else empty end),
-          (if ($workers_map[$b] // [] | length) > 0 then "workers: \($workers_map[$b] | join(","))" else empty end),
+          (if $parent_map[$b] then "on \($parent_map[$b])" else empty end),
+          (if ($children_map[$b] // [] | length) > 0 then "above: \($children_map[$b] | join(","))" else empty end),
           (if $pending_map[$b] then "pending: \($pending_map[$b])" else empty end)
-        ] | if length > 0 then join("; ") else "-" end) as $goal_col |
+        ] | if length > 0 then join("; ") else "-" end) as $stack_col |
         ([$pulls[0][]? | select(.isCrossRepository == false and .headRefName == $tree.branch)][0]) as $pr |
-        [$repo, (.branch // .head.short_sha), $goal_col,
+        [$repo, (.branch // .head.short_sha), $stack_col,
          (if .worktree.prunable then "prunable"
           elif .worktree.changes == null then "unknown"
           elif .worktree.changes.conflicted then "conflicts"
@@ -346,7 +367,7 @@ project_status() {
     return "$failed"
   fi
   [ "$#" -le 1 ] && [[ "${1-}" =~ ^([1-9][0-9]*)?$ ]] || project_error "$(project_usage status)"
-  local repo branch number pr sha ref tip missing
+  local repo branch number pr sha ref tip missing child_pr
   repo=$(project_repo)
   if [ -n "${1-}" ]; then
     number=$1
@@ -361,7 +382,7 @@ project_status() {
   printf 'PR:    https://github.com/%s/pull/%s (%s)\n' "$repo" "$number" \
     "$(jq -r 'if .merged then "merged" elif .state != "open" then .state elif .draft then "draft" else "open" end' <<<"$pr")"
   printf 'Head:  %s\n' "$sha"
-  project_goal_print_status "$ref"
+  project_stack_print_status "$ref"
   if tip=$(git rev-parse --verify --quiet "refs/heads/$ref^{commit}"); then
     if ! git cat-file -e "$sha^{commit}" 2>/dev/null &&
       ! git fetch -q origin "refs/pull/$number/head" 2>/dev/null; then
@@ -377,10 +398,47 @@ project_status() {
       fi
     fi
   fi
-  if jq -e '.state == "open" and (.draft | not) and .base.ref == .base.repo.default_branch' <<<"$pr" >/dev/null; then
-    printf 'Once the person approves this head: project finish %s %s\n' "$number" "$sha"
+  child_pr=$(gh api --hostname github.com "repos/$repo/pulls?state=open&base=$(jq -rn --arg v "$ref" '$v | @uri')&per_page=100" --jq '.[0].number // empty')
+  if [ -n "$(project_stack_children "$ref")" ] || [ -n "$child_pr" ]; then
+    printf 'The layers above stay open; run project status in the top layer for the command that merges the whole stack.\n'
+    return
+  fi
+  if jq -e '.base.ref == .base.repo.default_branch' <<<"$pr" >/dev/null; then
+    if jq -e '.state == "open" and (.draft | not)' <<<"$pr" >/dev/null; then
+      printf 'Once the person approves this head: project finish %s %s\n' "$number" "$sha"
+    else
+      printf 'Not ready to finish: the PR must be open, ready for review and aimed at the default branch.\n'
+    fi
+    return
+  fi
+  local layers=() layer below seen default reason=""
+  default=$(jq -er '.base.repo.default_branch' <<<"$pr")
+  jq -e '.state == "open" and (.draft | not)' <<<"$pr" >/dev/null || reason="this PR must be open and ready for review"
+  layer=$(jq -er '.base.ref' <<<"$pr")
+  seen=" $ref "
+  while [ -z "$reason" ] && [ "$layer" != "$default" ]; do
+    case "$seen" in
+      *" $layer "*)
+        reason="the layers below loop back to $layer"
+        break
+        ;;
+    esac
+    seen+="$layer "
+    below=$(gh api --hostname github.com "repos/$repo/pulls?state=open&head=${repo%%/*}:$layer" --jq '.[0] // empty')
+    if [ -z "$below" ]; then
+      reason="layer $layer has no open PR; ship it first"
+    elif ! jq -e '.draft | not' <<<"$below" >/dev/null; then
+      reason="the PR for layer $layer must be ready for review"
+    else
+      layers=("$(jq -r '.number' <<<"$below")" "$(jq -r '.head.sha' <<<"$below")" ${layers[@]+"${layers[@]}"})
+      layer=$(jq -er '.base.ref' <<<"$below")
+    fi
+  done
+  if [ -n "$reason" ]; then
+    printf 'Not ready to finish the stack: %s.\n' "$reason"
   else
-    printf 'Not ready to finish: the PR must be open, ready for review and aimed at the default branch.\n'
+    printf 'Stack of %s PRs on %s, bottom to top.\n' $((${#layers[@]} / 2 + 1)) "$default"
+    printf 'Once the person approves every layer'\''s head: project finish %s %s %s\n' "${layers[*]}" "$number" "$sha"
   fi
 }
 

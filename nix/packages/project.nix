@@ -11,6 +11,7 @@ script {
     pkgs.coreutils
     pkgs.gawk
     pkgs.gh
+    pkgs.gh-stack
     pkgs.git
     pkgs.gnugrep
     pkgs.jq
@@ -23,13 +24,14 @@ script {
     PROJECT_TEMPLATES = pkgs.lib.concatStringsSep ", " (
       builtins.attrNames (builtins.removeAttrs templates [ "default" ])
     );
+    PROJECT_GUIDES = "${./project-guide}";
     PROJECT_PROTECT_DESIRED = "${./project-protect-desired.jq}";
     PROJECT_PROTECT_MERGE = "${./project-protect-merge.jq}";
     PROJECT_PROTECT_EFFECTIVE = "${./project-protect-effective.jq}";
   };
   files = [
     ./project-protect.sh
-    ./project-goal.sh
+    ./project-stack.sh
     ./project-pr.sh
     ./project-check.sh
     ./project-guide.sh
