@@ -110,7 +110,7 @@ for (const html of files.filter((file) => file.endsWith(".html"))) {
   const skipped = /<(html|body)\b[^>]*\sdata-markdown-ignore\b/i.test(source) || /<meta\b[^>]*http-equiv=["']?refresh/i.test(source);
   const candidates = markdownFor(html);
   if (!skipped && !candidates.some(has)) {
-    problems.push(`${page} has no Markdown copy (${candidates.join(" or ")}). Agents read the Markdown copy instead of parsing layout; check astro-agent-markdown's include and exclude options.`);
+    problems.push(`${page} has no Markdown copy (${candidates.join(" or ")}). Agents read the Markdown copy instead of parsing layout; mark pages agents should not read with data-markdown-ignore on <body>.`);
   }
   for (const [tag] of source.matchAll(/<link\b[^>]*>/gi)) {
     if (!/\brel=["']?[^"'\s>]*\bcanonical\b/i.test(tag)) continue;

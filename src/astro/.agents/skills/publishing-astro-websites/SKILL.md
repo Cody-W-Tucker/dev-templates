@@ -1238,7 +1238,7 @@ npm install @astrojs/rss
 - `astro-agent-markdown` writes a `.md` copy of every page from the built HTML, `llms.txt`, `llms-full.txt` and `<link rel="alternate" type="text/markdown">`. `@astrojs/sitemap` writes the sitemap. Both need `site` set to the real URL.
 - `src/pages/robots.txt.ts` states the policy: `Content-Signal: search=yes, ai-input=yes, ai-train=no`. Keep `contentSignal` in the integration options the same.
 - Agents list pages by their `<meta name="description">`, so give every page one sentence that says what it answers.
-- Leave out pages that help no reader: account, auth callback, search result, preview and duplicate tag pages. Add them to `exclude`, or mark a page `data-markdown-ignore` on `<body>`. Put legal pages in `llmsTxt.optional`.
+- Leave out pages that help no reader: account, auth callback, search result, preview and duplicate tag pages. Mark them `data-markdown-ignore` on `<body>`; adding them to `exclude` alone does not exempt them from `check:agents`. Put legal pages in `llmsTxt.optional`.
 - Wrap the article in `<main>` or mark it `data-markdown-content`; mark share bars, newsletter boxes and other chrome `data-markdown-ignore`.
 - Add JSON-LD with `src/components/JsonLd.astro` for the page's real type, such as `Organization`, `Article`, `Product` or `BreadcrumbList`.
 - Browser agents read the accessibility tree: use landmarks, real `<a>` and `<button>` elements, and labelled form controls. Keep content in the HTML rather than rendering it only with client JavaScript.
