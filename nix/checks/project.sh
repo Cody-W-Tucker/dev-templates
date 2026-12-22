@@ -117,6 +117,29 @@ git -C "$worktree" commit -qm lower
 (cd "$worker_worktree" && project stack restack)
 test -f "$worker_worktree/lower.txt"
 test "$(git -C "$worker_worktree" rev-parse HEAD~1)" = "$(git -C "$worktree" rev-parse HEAD)"
+project start feat/abort
+abort_worktree="$temp/repo.worktrees/feat/abort"
+printf 'conflicting lower\n' >"$abort_worktree/lower.txt"
+git -C "$abort_worktree" add lower.txt
+git -C "$abort_worktree" commit -qm conflicting
+test "$(git -C "$abort_worktree" config --local --get branch.feat/abort.projectStackBase)" = "$base"
+(cd "$abort_worktree" && refuse project stack restack feat/test 2>"$temp/abort.err")
+grep -q "Restacking feat/abort onto feat/test conflicts" "$temp/abort.err"
+git -C "$abort_worktree" rebase --abort
+test "$(git -C "$abort_worktree" config --local --get branch.feat/abort.projectStackBase)" = "$base"
+test "$(git -C "$abort_worktree" rev-parse HEAD~1)" = "$base"
+(cd "$abort_worktree" && refuse project stack restack feat/test 2>"$temp/abort.err")
+git -C "$abort_worktree" rebase --abort
+git -C "$abort_worktree" reset -q --soft HEAD~1
+git -C "$abort_worktree" rm -q --cached lower.txt
+rm "$abort_worktree/lower.txt"
+printf 'abort\n' >"$abort_worktree/abort.txt"
+git -C "$abort_worktree" add abort.txt
+git -C "$abort_worktree" commit -qm abort
+(cd "$abort_worktree" && project stack restack feat/test)
+test "$(git -C "$abort_worktree" rev-parse HEAD~1)" = "$(git -C "$worktree" rev-parse HEAD)"
+test "$(git -C "$abort_worktree" config --local --get branch.feat/abort.projectStackBase)" = "$(git -C "$worktree" rev-parse HEAD)"
+wt -C "$temp/repo" remove --foreground --no-hooks --yes -D feat/abort
 project start feat/side
 side_worktree="$temp/repo.worktrees/feat/side"
 printf 'side\n' >"$side_worktree/side.txt"
@@ -132,6 +155,29 @@ test ! -e "$side_worktree/lower.txt"
 test -f "$side_worktree/side.txt"
 wt -C "$temp/repo" remove --foreground --no-hooks --yes -D feat/side
 git -C "$worktree" push -q origin feat/test
+project start feat/unpushed
+unpushed_worktree="$temp/repo.worktrees/feat/unpushed"
+printf 'unpushed\n' >"$unpushed_worktree/unpushed.txt"
+git -C "$unpushed_worktree" add unpushed.txt
+git -C "$unpushed_worktree" commit -qm unpushed
+project start feat/base-user
+base_user_worktree="$temp/repo.worktrees/feat/base-user"
+printf 'base user\n' >"$base_user_worktree/base-user.txt"
+git -C "$base_user_worktree" add base-user.txt
+git -C "$base_user_worktree" commit -qm "base user"
+(cd "$base_user_worktree" && refuse project ship --base feat/test 2>"$temp/base-ship.err")
+test ! -e "$PROJECT_TEST_RUN"
+refuse git -C "$base_user_worktree" config --get branch.feat/base-user.projectStackParent
+(cd "$base_user_worktree" && refuse project ship --base feat/unpushed "base user intent" 2>"$temp/base-ship.err")
+grep -q "Ship feat/unpushed first" "$temp/base-ship.err"
+test ! -e "$PROJECT_TEST_RUN"
+wt -C "$temp/repo" remove --foreground --no-hooks --yes -D feat/unpushed
+(cd "$base_user_worktree" && project ship --base feat/test "base user intent")
+test "$(git -C "$base_user_worktree" rev-parse HEAD~1)" = "$(git -C "$worktree" rev-parse HEAD)"
+printf 'axi\nrun\n--base-branch\nfeat/test\n--intent\nbase user intent\n' >"$temp/expected"
+cmp "$temp/expected" "$PROJECT_TEST_RUN"
+rm "$PROJECT_TEST_RUN"
+wt -C "$temp/repo" remove --foreground --no-hooks --yes -D feat/base-user
 (cd "$worker_worktree" && project ship "worker intent")
 printf 'axi\nrun\n--base-branch\nfeat/test\n--intent\nworker intent\n' >"$temp/expected"
 cmp "$temp/expected" "$PROJECT_TEST_RUN"
@@ -295,6 +341,15 @@ gh() {
     *'repos/owner/demo/pulls?state=open&head=owner:feat/layer-a'*)
       if [ -z "$jq_filter" ]; then jq_filter='.'; fi
       jq -c --argjson merged "$([ -f "$PROJECT_TEST_TEMP/stack-merged" ] && printf true || printf false)" '."10" + {number: 10, merged: $merged}' "$PROJECT_TEST_TEMP/stack-prs.json" | jq -c '{state: "open", draft: false, merged, base: {ref: .base, repo: {default_branch: "trunk"}}, head: {sha: .sha, ref: .ref, repo: {full_name: "owner/demo"}}, number}' | jq -c '[.]' | jq -r "$jq_filter"
+      ;;
+    *'repos/owner/demo/pulls?state=open&head=owner:feat/layer-b'*)
+      if [ "${PROJECT_TEST_STACK_PR_FAIL_LAYER-}" = feat/layer-b ]; then return 1; fi
+      if [ -z "$jq_filter" ]; then jq_filter='.'; fi
+      jq -c --argjson merged "$([ -f "$PROJECT_TEST_TEMP/stack-merged" ] && printf true || printf false)" '."11" + {number: 11, merged: $merged}' "$PROJECT_TEST_TEMP/stack-prs.json" | jq -c '{state: "open", draft: false, merged, base: {ref: .base, repo: {default_branch: "trunk"}}, head: {sha: .sha, ref: .ref, repo: {full_name: "owner/demo"}}, number}' | jq -c '[.]' | jq -r "$jq_filter"
+      ;;
+    *'repos/owner/demo/pulls?state=open&head=owner:feat/layer-c'*)
+      if [ -z "$jq_filter" ]; then jq_filter='.'; fi
+      jq -c --argjson merged "$([ -f "$PROJECT_TEST_TEMP/stack-merged" ] && printf true || printf false)" '."12" + {number: 12, merged: $merged}' "$PROJECT_TEST_TEMP/stack-prs.json" | jq -c '{state: "open", draft: false, merged, base: {ref: .base, repo: {default_branch: "trunk"}}, head: {sha: .sha, ref: .ref, repo: {full_name: "owner/demo"}}, number}' | jq -c '[.]' | jq -r "$jq_filter"
       ;;
     *'repos/owner/demo/pulls?state=open&base=feat%2Flayer-a'* | *'repos/owner/demo/pulls?state=open&base=feat/layer-a'*)
       if [ -n "${PROJECT_TEST_CHILD_QUERY_FAILS-}" ]; then return 1; fi
@@ -1051,3 +1106,20 @@ grep -qx "Merged https://github.com/owner/demo/pull/10" "$temp/finish.out"
 grep -qx "Merged https://github.com/owner/demo/pull/11" "$temp/finish.out"
 cd "$temp/repo"
 test "$(git rev-parse HEAD)" = "$(git --git-dir="$temp/origin.git" rev-parse trunk)"
+git branch -f feat/layer-b "$layer_b"
+git branch -f feat/layer-c "$layer_b"
+git config --local branch.feat/layer-b.projectStackParent feat/layer-a
+git config --local branch.feat/layer-c.projectStackParent feat/layer-b
+layer_a_worktree="$temp/layer-a-worktree"
+git worktree add -q "$layer_a_worktree" feat/layer-a
+(cd "$layer_a_worktree" && project stack) >"$temp/stack.out"
+grep -qx "  feat/layer-a: #10 ready, on trunk, head $layer_a" "$temp/stack.out"
+grep -qx "  feat/layer-b: #11 ready, on feat/layer-a, head $layer_b" "$temp/stack.out"
+grep -qx "  feat/layer-c: #12 ready, on feat/layer-b, head $layer_b" "$temp/stack.out"
+export PROJECT_TEST_STACK_PR_FAIL_LAYER=feat/layer-b
+(cd "$layer_a_worktree" && project stack) >"$temp/stack.out"
+unset PROJECT_TEST_STACK_PR_FAIL_LAYER
+grep -qx '  feat/layer-b: PR unknown (GitHub query failed)' "$temp/stack.out"
+grep -qx "  feat/layer-c: #12 ready, on feat/layer-b, head $layer_b" "$temp/stack.out"
+git worktree remove --force "$layer_a_worktree"
+git branch -D feat/layer-b feat/layer-c

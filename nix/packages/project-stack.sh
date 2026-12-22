@@ -38,6 +38,23 @@ project_stack_below() {
   [ "${#chain[@]}" -eq 0 ] || printf '%s\n' "${chain[@]}"
 }
 
+project_stack_above() {
+  local branch=$1 dir=${2-.}
+  local seen=" $branch " current child i=0
+  local -a queue=("$branch")
+  while [ "$i" -lt "${#queue[@]}" ]; do
+    current=${queue[i]}
+    i=$((i + 1))
+    while IFS= read -r child; do
+      [ -n "$child" ] || continue
+      case "$seen" in *" $child "*) continue ;; esac
+      seen+="$child "
+      queue+=("$child")
+      printf '%s\n' "$child"
+    done < <(project_stack_children "$current" "$dir")
+  done
+}
+
 project_stack_join() {
   jq -r -R -s 'split("\n") | map(select(length > 0)) | join(", ")'
 }
@@ -46,7 +63,7 @@ project_stack_print_status() {
   local branch=$1 dir=${2-.} parent pending children
   parent=$(project_stack_parent_of "$branch" "$dir")
   pending=$(project_stack_pending_of "$branch" "$dir")
-  children=$(project_stack_children "$branch" "$dir")
+  children=$(project_stack_above "$branch" "$dir")
   if [ -n "$parent" ]; then
     printf 'Below: %s\n' "$parent"
   fi
@@ -111,11 +128,14 @@ project_stack_onto() {
   if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null || ! git merge-base --is-ancestor "$base" HEAD; then
     base=$(git merge-base HEAD "$target") || project_error "$branch shares no history with $parent."
   fi
-  git config --local "branch.$branch.projectStackBase" "$target"
-  [ "$base" != "$target" ] || return 0
+  if [ "$base" = "$target" ]; then
+    git config --local "branch.$branch.projectStackBase" "$target"
+    return 0
+  fi
   if ! git rebase -q --onto "$target" "$base" >&2; then
     project_error "Restacking $branch onto $parent conflicts. Resolve the conflicts here, run git rebase --continue, then run project stack restack again; git rebase --abort puts $branch back."
   fi
+  git config --local "branch.$branch.projectStackBase" "$target"
   printf 'Restacked %s onto %s.\n' "$branch" "$parent" >&2
 }
 
@@ -201,7 +221,7 @@ project_stack_print_prs() {
     else
       jq -r --arg layer "$layer" '"  \($layer): #\(.number) \(if .draft then "draft" else "ready" end), on \(.base.ref), head \(.head.sha)"' <<<"$pr"
     fi
-  done < <(printf '%s\n' "$below" "$branch"; project_stack_children "$branch")
+  done < <(printf '%s\n' "$below" "$branch"; project_stack_above "$branch")
 }
 
 project_stack() {
