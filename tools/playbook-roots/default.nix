@@ -19,7 +19,7 @@ script {
     PLAYBOOK_NEEDS_TREE = "${./needs-tree.jq}";
   };
   files = [
-    ../../tools/lib/roots.sh
+    ../lib/roots.sh
     ./roots.sh
   ];
 }

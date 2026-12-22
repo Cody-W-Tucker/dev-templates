@@ -15,7 +15,7 @@ script (
       yq-go
     ];
     files = astGrep.files ++ [
-      ../../tools/lib/frontmatter.sh
+      ../lib/frontmatter.sh
       ./lint.sh
     ];
   }
