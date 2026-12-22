@@ -155,14 +155,16 @@ in
           };
           Install.WantedBy = [ "default.target" ];
         };
-        home.activation.noMistakesSelfManagedDaemon = lib.hm.dag.entryBefore [ "reloadSystemd" ] ''
-          for unit in "${config.xdg.configHome}"/systemd/user/no-mistakes-daemon-*.service; do
-            if [ -f "$unit" ] && [ ! -L "$unit" ] && grep -q ' daemon run ' "$unit"; then
-              run ${pkgs.systemd}/bin/systemctl --user disable --now "$(basename "$unit")" || true
-              run rm -f "$unit"
-            fi
-          done
-        '';
+        home.activation.noMistakesSelfManagedDaemon =
+          lib.hm.dag.entryBefore [ "linkGeneration" "reloadSystemd" ]
+            ''
+              for unit in "${config.xdg.configHome}"/systemd/user/no-mistakes-daemon*.service; do
+                if [ -f "$unit" ] && [ ! -L "$unit" ] && grep -q ' daemon run ' "$unit"; then
+                  run ${pkgs.systemd}/bin/systemctl --user disable --now "$(basename "$unit")" || true
+                  run rm -f "$unit"
+                fi
+              done
+            '';
       })
       (lib.optionalAttrs (has "claude-code") {
         programs.claude-code = lib.mkIf (enabled "claude-code") {
