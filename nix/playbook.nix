@@ -47,6 +47,7 @@ in
   modelInvocableSkills = [
     "playbook-report-issue"
     "playbook-request-feature"
+    "playbook-ship"
     "playbook-workarounds"
   ];
   integrations = source [ ../integrations ] + "/integrations";

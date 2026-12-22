@@ -2,6 +2,7 @@
   pkgs,
   iets,
   templates,
+  playbook,
   script,
   ...
 }:
@@ -24,7 +25,7 @@ script {
     PROJECT_TEMPLATES = pkgs.lib.concatStringsSep ", " (
       builtins.attrNames (builtins.removeAttrs templates [ "default" ])
     );
-    PROJECT_GUIDES = "${./project-guide}";
+    PROJECT_GUIDES = playbook.skills.playbook-ship;
     PROJECT_PROTECT_DESIRED = "${./project-protect-desired.jq}";
     PROJECT_PROTECT_MERGE = "${./project-protect-merge.jq}";
     PROJECT_PROTECT_EFFECTIVE = "${./project-protect-effective.jq}";

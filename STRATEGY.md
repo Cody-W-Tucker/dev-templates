@@ -38,9 +38,10 @@ The agent that writes a change never approves it, and public copy, spending, and
 
 ### Project-level skills
 
-Working agents can load three model-invocable project skills whenever a task calls for them:
+Working agents can load four model-invocable project skills whenever a task calls for them:
 - `playbook-report-issue`: offers to file a bug report when a playbook check, skill, or tool behaves incorrectly, sending only after the person agrees.
 - `playbook-request-feature`: proposes upstreaming a new cross-project rule, check improvement, or lesson discovered in a project back to the playbook once the person approves.
+- `playbook-ship`: chooses the route before writing a repository file, splits multi-part work into stacked pull requests, and submits, monitors, and finishes a change through `project ship`.
 - `playbook-workarounds`: guides declaring dated workarounds in `nix/workarounds.nix` and resolving warnings when a workaround becomes obsolete or past review.
 
 Operator-invoked skills (`playbook-bootstrap`, `playbook-update`, `playbook-verify`) handle onboarding, upgrades, and verification setup.
