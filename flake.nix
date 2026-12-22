@@ -35,7 +35,7 @@
           };
           call = lib.callPackageWith (pkgs // scope // packages);
           load = import ./nix/import-dir.nix { inherit lib call; };
-          packages = load ./nix/packages;
+          packages = load ./tools // load ./vendor // load ./nix/packages;
         in
         {
           packages = packages // {

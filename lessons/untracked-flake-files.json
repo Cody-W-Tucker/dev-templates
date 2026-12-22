@@ -10,6 +10,6 @@
   "signals": 2,
   "reviewed": "2026-12-05",
   "mechanism": [
-    "scripts/turn-check.sh"
+    "tools/playbook-turn-check/turn-check.sh"
   ]
 }

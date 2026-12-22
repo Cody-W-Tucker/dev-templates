@@ -6,7 +6,7 @@
 let
   inventory = script {
     name = "playbook-inventory";
-    files = [ ../../scripts/inventory.sh ];
+    files = [ ./inventory.sh ];
   };
   shell = script {
     name = "bash";
@@ -46,7 +46,7 @@ let
         ]
       );
     };
-    files = [ ../../scripts/agent-shell.sh ];
+    files = [ ./agent-shell.sh ];
   };
 in
 pkgs.runCommandLocal "playbook-agent-shell"

@@ -19,7 +19,7 @@
     gnused
   ];
   files = [
-    ../scripts/lib/rules.sh
-    ../scripts/lib/sgconfig.sh
+    ../tools/lib/rules.sh
+    ../tools/lib/sgconfig.sh
   ];
 }

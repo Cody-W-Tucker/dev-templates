@@ -19,7 +19,7 @@ buildNpmPackage rec {
   npmDepsHash = "sha256-DPVnG61tS+B3o8G5RR6kyr16VaFWHOiRTEpL6X9jgNY=";
 
   postPatch = ''
-    cp ${./lavish-axi-package-lock.json} package-lock.json
+    cp ${./package-lock.json} package-lock.json
   '';
 
   dontNpmBuild = true;

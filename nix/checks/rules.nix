@@ -14,7 +14,7 @@ let
     ];
     env.PLAYBOOK_CHECKS = "${../../checks}";
     files = [
-      ../../scripts/lib/rules.sh
+      ../../tools/lib/rules.sh
       ./rules.sh
     ];
   };

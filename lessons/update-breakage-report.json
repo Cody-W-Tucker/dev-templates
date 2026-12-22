@@ -10,6 +10,6 @@
   "signals": 14,
   "reviewed": "2026-12-06",
   "mechanism": [
-    "nix/packages/project-pr.sh"
+    "tools/project/project-pr.sh"
   ]
 }

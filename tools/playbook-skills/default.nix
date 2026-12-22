@@ -15,5 +15,5 @@ script {
     PLAYBOOK_SKILLS = playbook.skillDirs;
     PLAYBOOK_INTEGRATION_SKILLS = playbook.integrationSkills;
   };
-  files = [ ../../scripts/skills.sh ];
+  files = [ ./skills.sh ];
 }

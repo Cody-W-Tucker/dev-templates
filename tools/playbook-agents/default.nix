@@ -18,5 +18,5 @@ script {
     PLAYBOOK_AGENTS_POINTER = "${../../starter/agents/pointer.md}";
     PLAYBOOK_URL = playbook.url;
   };
-  files = [ ../../scripts/agents.sh ];
+  files = [ ./agents.sh ];
 }

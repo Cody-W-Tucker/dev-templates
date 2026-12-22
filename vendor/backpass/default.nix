@@ -21,7 +21,7 @@ buildNpmPackage rec {
   npmDepsHash = "sha256-/V4rn7nKzIbBnpm1WpEuVkXFC32cKAPDFI68rcozSN8=";
 
   postPatch = ''
-    cp ${./backpass-package-lock.json} package-lock.json
+    cp ${./package-lock.json} package-lock.json
   '';
 
   dontNpmBuild = true;

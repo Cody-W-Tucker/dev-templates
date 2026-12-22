@@ -36,4 +36,4 @@ The Python template's lint requires type annotations on function parameters and 
 | --- | --- |
 | Template list | [nix/templates.nix](../../nix/templates.nix) |
 | Template shell contents | [src/go/flake.nix](../../src/go/flake.nix) |
-| Markdown formatter | [nix/packages/prettier.nix](../../nix/packages/prettier.nix) |
+| Markdown formatter | [vendor/prettier/default.nix](../../vendor/prettier/default.nix) |
