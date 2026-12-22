@@ -156,7 +156,7 @@ in
           Install.WantedBy = [ "default.target" ];
         };
         home.activation.noMistakesSelfManagedDaemon =
-          lib.hm.dag.entryBefore [ "linkGeneration" "reloadSystemd" ]
+          lib.hm.dag.entryBefore [ "checkFilesChanged" "linkGeneration" "reloadSystemd" ]
             ''
               for unit in "${config.xdg.configHome}"/systemd/user/no-mistakes-daemon*.service; do
                 if [ -f "$unit" ] && [ ! -L "$unit" ] && grep -q ' daemon run ' "$unit" && grep -Eq -- "--root [\"']?${lib.escapeRegex noMistakesRoot}[\"']?([[:space:]]|$)" "$unit"; then
