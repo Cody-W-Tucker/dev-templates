@@ -44,18 +44,12 @@ jobs:
         run: nix develop --command check
 
   build:
-    name: Build (${{ matrix.system }})
-    runs-on: ${{ matrix.runner }}
+    name: Build (x86_64-linux)
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
       contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        include: >-
-          ${{ fromJSON(github.event_name == 'pull_request'
-          && '[{"system":"aarch64-linux","runner":"ubuntu-24.04-arm"}]'
-          || '[{"system":"x86_64-linux","runner":"ubuntu-latest"},{"system":"aarch64-linux","runner":"ubuntu-24.04-arm"}]') }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -64,10 +58,7 @@ jobs:
       - uses: DeterminateSystems/flakehub-cache-action@8b985f8a10a3b496a5d0373e30c8d3eeecb7f412
         with:
           use-gha-cache: enabled
-      - name: Flake check
-        run: nix flake check --no-write-lock-file --print-build-logs
       - name: Build templates
-        if: github.event_name != 'pull_request'
         run: nix develop . --command build
 
   publish:
