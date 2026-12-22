@@ -141,7 +141,7 @@ project_stack_onto() {
     return 0
   fi
   if ! git rebase -q --onto "$target" "$base" >&2; then
-    project_error "Restacking $branch onto $parent conflicts. Resolve the conflicts here, run git rebase --continue, then run project stack restack again; git rebase --abort puts $branch back."
+    project_error "Restacking $branch onto $parent conflicts. Resolve the conflicts here, run git rebase --continue, then re-run this same command with the same arguments (project stack restack $parent, or project ship --base $parent '<intent>'); git rebase --abort puts $branch back on its old base."
   fi
   project_stack_record_parent "$branch" "$parent" "$default"
   git config --local "branch.$branch.projectStackBase" "$target"
@@ -219,9 +219,40 @@ project_ship_restack() {
 }
 
 project_stack_print_prs() {
-  local branch=$1 below=$2 repo layer pr
+  local branch=$1 below=$2 repo layer pr current child base default_branch seen=" " down=""
+  local -a queue=()
+  local i=0
   repo=$( (project_repo) 2>/dev/null) || return 0
   printf 'Pull requests, bottom to top:\n'
+  while IFS= read -r layer; do
+    [ -n "$layer" ] || continue
+    case "$seen" in *" $layer "*) continue ;; esac
+    seen+="$layer "
+    queue+=("$layer")
+  done < <(printf '%s\n' "$below" "$branch"; project_stack_above "$branch")
+  while [ "$i" -lt "${#queue[@]}" ]; do
+    current=${queue[i]}
+    i=$((i + 1))
+    child=$(gh api --hostname github.com "repos/$repo/pulls?state=open&base=$(jq -rn --arg v "$current" '$v | @uri')&per_page=100" --jq '.[0].head.ref // empty' 2>/dev/null) || child=""
+    [ -n "$child" ] || continue
+    case "$seen" in *" $child "*) continue ;; esac
+    seen+="$child "
+    queue+=("$child")
+  done
+  current=${queue[0]}
+  while :; do
+    pr=$(gh api --hostname github.com "repos/$repo/pulls?state=open&head=${repo%%/*}:$current" --jq '.[0] // empty' 2>/dev/null) || break
+    [ -n "$pr" ] || break
+    base=$(jq -r '.base.ref // empty' <<<"$pr" 2>/dev/null) || base=""
+    default_branch=$(jq -r '.base.repo.default_branch // empty' <<<"$pr" 2>/dev/null) || default_branch=""
+    if [ -z "$base" ] || [ "$base" = "$default_branch" ]; then
+      break
+    fi
+    case "$seen" in *" $base "*) break ;; esac
+    seen+="$base "
+    down="$base"$'\n'"$down"
+    current=$base
+  done
   while IFS= read -r layer; do
     [ -n "$layer" ] || continue
     if ! pr=$(gh api --hostname github.com "repos/$repo/pulls?state=open&head=${repo%%/*}:$layer" --jq '.[0] // empty' 2>/dev/null); then
@@ -231,7 +262,7 @@ project_stack_print_prs() {
     else
       jq -r --arg layer "$layer" '"  \($layer): #\(.number) \(if .draft then "draft" else "ready" end), on \(.base.ref), head \(.head.sha)"' <<<"$pr"
     fi
-  done < <(printf '%s\n' "$below" "$branch"; project_stack_above "$branch")
+  done < <(printf '%s' "$down"; printf '%s\n' "${queue[@]}")
 }
 
 project_stack() {

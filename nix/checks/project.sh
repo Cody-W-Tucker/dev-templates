@@ -155,6 +155,27 @@ test "$(git -C "$abort_worktree" config --local --get branch.feat/abort.projectS
 test "$(git -C "$abort_worktree" rev-parse HEAD~1)" = "$(git -C "$worktree" rev-parse HEAD)"
 git -C "$temp/repo" push -q -f origin "$base:trunk"
 wt -C "$temp/repo" remove --foreground --no-hooks --yes -D feat/abort
+test_tip=$(git -C "$worktree" rev-parse HEAD)
+project start feat/continue --from feat/test
+continue_worktree="$temp/repo.worktrees/feat/continue"
+printf 'continue lower\n' >"$continue_worktree/lower.txt"
+git -C "$continue_worktree" add lower.txt
+git -C "$continue_worktree" commit -qm continuing
+printf 'test newer\n' >"$worktree/lower.txt"
+git -C "$worktree" add lower.txt
+git -C "$worktree" commit -qm "test newer"
+(cd "$continue_worktree" && refuse project stack restack feat/test 2>"$temp/continue.err")
+grep -q "re-run this same command with the same arguments" "$temp/continue.err"
+printf 'merged lower\n' >"$continue_worktree/lower.txt"
+git -C "$continue_worktree" add lower.txt
+GIT_EDITOR=true git -C "$continue_worktree" rebase --continue
+grep -qx 'merged lower' "$continue_worktree/lower.txt"
+(cd "$continue_worktree" && project stack restack feat/test)
+test "$(git -C "$continue_worktree" config --local --get branch.feat/continue.projectStackParent)" = feat/test
+test "$(git -C "$continue_worktree" rev-parse HEAD~1)" = "$(git -C "$worktree" rev-parse HEAD)"
+grep -qx 'merged lower' "$continue_worktree/lower.txt"
+git -C "$worktree" reset -q --hard "$test_tip"
+wt -C "$temp/repo" remove --foreground --no-hooks --yes -D feat/continue
 project start feat/side
 side_worktree="$temp/repo.worktrees/feat/side"
 printf 'side\n' >"$side_worktree/side.txt"
@@ -1138,5 +1159,22 @@ export PROJECT_TEST_STACK_PR_FAIL_LAYER=feat/layer-b
 unset PROJECT_TEST_STACK_PR_FAIL_LAYER
 grep -qx '  feat/layer-b: PR unknown (GitHub query failed)' "$temp/stack.out"
 grep -qx "  feat/layer-c: #12 ready, on feat/layer-b, head $layer_b" "$temp/stack.out"
-git worktree remove --force "$layer_a_worktree"
+git config --local --unset-all branch.feat/layer-b.projectStackParent
+git config --local --unset-all branch.feat/layer-c.projectStackParent
 git branch -D feat/layer-b feat/layer-c
+touch "$PROJECT_TEST_TEMP/stack-child"
+(cd "$layer_a_worktree" && project stack) >"$temp/stack.out"
+grep -qx "  feat/layer-a: #10 ready, on trunk, head $layer_a" "$temp/stack.out"
+grep -qx "  feat/layer-b: #11 ready, on feat/layer-a, head $layer_b" "$temp/stack.out"
+grep -qx "  feat/layer-c: #12 ready, on feat/layer-b, head $layer_b" "$temp/stack.out"
+git branch feat/layer-b "$layer_b"
+layer_b_worktree="$temp/layer-b-worktree"
+git worktree add -q "$layer_b_worktree" feat/layer-b
+(cd "$layer_b_worktree" && project stack) >"$temp/stack.out"
+grep -qx "  feat/layer-a: #10 ready, on trunk, head $layer_a" "$temp/stack.out"
+grep -qx "  feat/layer-b: #11 ready, on feat/layer-a, head $layer_b" "$temp/stack.out"
+grep -qx "  feat/layer-c: #12 ready, on feat/layer-b, head $layer_b" "$temp/stack.out"
+rm "$PROJECT_TEST_TEMP/stack-child"
+git worktree remove --force "$layer_b_worktree"
+git worktree remove --force "$layer_a_worktree"
+git branch -D feat/layer-b
