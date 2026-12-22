@@ -56,6 +56,10 @@ Your approval covers the request in your words and the decisions made along the 
 
 The shared pull request checks and repository protection stay one-time opt-ins. Your pull request then shows the required checks, normally two: the PR gate and independent CI. A declared `verify` exception leaves only the gate. [Protect a repository on GitHub](../../updates/2026-12-19-repository-protection.md) gives the adoption steps.
 
+## When an update restarts the daemon
+
+With the playbook enabled in Home Manager on Linux, Home Manager runs the No Mistakes daemon. A switch that installs a new No Mistakes version restarts the daemon on that version. The restart interrupts a pipeline run in progress.
+
 ## Changing it
 
 | To change | File |
@@ -69,6 +73,7 @@ The shared pull request checks and repository protection stay one-time opt-ins. 
 | Printed protection audit callers | [starter/github/audit-workflow.yml](../../starter/github/audit-workflow.yml), [starter/github/audit-workflow-team.yml](../../starter/github/audit-workflow-team.yml) |
 | Finish protection check | [tools/project/project-pr.sh](../../tools/project/project-pr.sh) |
 | Rebase a behind pull request | [.no-mistakes.yaml](../../.no-mistakes.yaml), [templates](../../src/) |
+| No Mistakes daemon service | [nix/home-manager/default.nix](../../nix/home-manager/default.nix) |
 | Worktree overview | [tools/project/project-pr.sh](../../tools/project/project-pr.sh) |
 | Start a stack layer | [tools/project/project-pr.sh](../../tools/project/project-pr.sh) |
 | Stack layers, restack and ship guards | [tools/project/project-stack.sh](../../tools/project/project-stack.sh) |
