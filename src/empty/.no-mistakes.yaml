@@ -1,2 +1,5 @@
 commands:
   lint: nix flake check
+
+ci:
+  rebase_behind: true
