@@ -21,9 +21,28 @@ if [ -n "$(ls -A . 2>/dev/null)" ]; then
   while IFS= read -r -d '' generated; do
     rel=${generated#"$TEMP_DIR"/}
     case "$rel" in
-      AGENTS.md | .gitignore) continue ;;
+      AGENTS.md | .gitignore)
+        if { [ -e "$rel" ] || [ -L "$rel" ]; } && [ ! -f "$rel" ] && { [ ! -L "$rel" ] || [ -e "$rel" ]; }; then
+          conflicts+=("$rel")
+        fi
+        continue
+        ;;
     esac
-    if [ -e "$rel" ] || [ -L "$rel" ]; then conflicts+=("$rel"); fi
+    if [ -e "$rel" ] || [ -L "$rel" ]; then
+      conflicts+=("$rel")
+    else
+      ancestor="$rel"
+      while true; do
+        case "$ancestor" in
+          */*) ancestor=${ancestor%/*} ;;
+          *) break ;;
+        esac
+        if { [ -e "$ancestor" ] || [ -L "$ancestor" ]; } && [ ! -d "$ancestor" ]; then
+          conflicts+=("$rel")
+          break
+        fi
+      done
+    fi
   done < <(find "$TEMP_DIR" \( -type f -o -type l \) -print0 | sort -z)
 
   if [ "${#conflicts[@]}" -gt 0 ]; then
@@ -52,7 +71,11 @@ if [ -n "$(ls -A . 2>/dev/null)" ]; then
     rm "$TEMP_DIR/.gitignore"
   fi
 
-  cp -a "$TEMP_DIR"/. ./
+  while IFS= read -r -d '' generated; do
+    rel=${generated#"$TEMP_DIR"/}
+    mkdir -p "$(dirname "$rel")"
+    mv "$generated" "$rel"
+  done < <(find "$TEMP_DIR" \( -type f -o -type l \) -print0)
   rm -rf "$TEMP_DIR"
 
   PROJECT_NAME=$(basename "$PWD") node -e '
