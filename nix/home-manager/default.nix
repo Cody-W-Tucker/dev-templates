@@ -159,7 +159,7 @@ in
           lib.hm.dag.entryBefore [ "linkGeneration" "reloadSystemd" ]
             ''
               for unit in "${config.xdg.configHome}"/systemd/user/no-mistakes-daemon*.service; do
-                if [ -f "$unit" ] && [ ! -L "$unit" ] && grep -q ' daemon run ' "$unit"; then
+                if [ -f "$unit" ] && [ ! -L "$unit" ] && grep -q ' daemon run ' "$unit" && grep -Eq -- "--root [\"']?${noMistakesRoot}[\"']?([[:space:]]|$)" "$unit"; then
                   run ${pkgs.systemd}/bin/systemctl --user disable --now "$(basename "$unit")" || true
                   run rm -f "$unit"
                 fi
