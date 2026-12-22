@@ -17,18 +17,16 @@ if [ -n "$(ls -A . 2>/dev/null)" ]; then
 
   (cd "$TEMP_DIR" && "${create_astro[@]}")
 
-  shopt -s dotglob
   conflicts=()
-  for generated in "$TEMP_DIR"/*; do
-    name=$(basename "$generated")
-    case "$name" in
-      AGENTS.md | .gitignore) ;;
-      *) if [ -e "$name" ]; then conflicts+=("$name"); fi ;;
+  while IFS= read -r -d '' generated; do
+    rel=${generated#"$TEMP_DIR"/}
+    case "$rel" in
+      AGENTS.md | .gitignore) continue ;;
     esac
-  done
+    if [ -e "$rel" ] || [ -L "$rel" ]; then conflicts+=("$rel"); fi
+  done < <(find "$TEMP_DIR" \( -type f -o -type l \) -print0 | sort -z)
 
   if [ "${#conflicts[@]}" -gt 0 ]; then
-    shopt -u dotglob
     rm -rf "$TEMP_DIR"
     echo "astro-init stopped without changing anything: these files already exist and Astro would replace them:" >&2
     printf '  %s\n' "${conflicts[@]}" >&2
@@ -36,13 +34,13 @@ if [ -n "$(ls -A . 2>/dev/null)" ]; then
     exit 1
   fi
 
-  if [ -e AGENTS.md ] && [ -e "$TEMP_DIR/AGENTS.md" ]; then
+  if { [ -e AGENTS.md ] || [ -L AGENTS.md ]; } && [ -e "$TEMP_DIR/AGENTS.md" ]; then
     printf '\n' >> AGENTS.md
     cat "$TEMP_DIR/AGENTS.md" >> AGENTS.md
     rm "$TEMP_DIR/AGENTS.md"
   fi
 
-  if [ -e .gitignore ] && [ -e "$TEMP_DIR/.gitignore" ]; then
+  if { [ -e .gitignore ] || [ -L .gitignore ]; } && [ -e "$TEMP_DIR/.gitignore" ]; then
     if [ -s .gitignore ] && [ -n "$(tail -c1 .gitignore)" ]; then
       printf '\n' >> .gitignore
     fi
@@ -54,14 +52,14 @@ if [ -n "$(ls -A . 2>/dev/null)" ]; then
     rm "$TEMP_DIR/.gitignore"
   fi
 
-  mv "$TEMP_DIR"/* .
-  shopt -u dotglob
-
-  rmdir "$TEMP_DIR"
+  cp -a "$TEMP_DIR"/. ./
+  rm -rf "$TEMP_DIR"
 
   PROJECT_NAME=$(basename "$PWD") node -e '
 const fs = require("fs");
-const name = process.env.PROJECT_NAME.toLowerCase().replace(/[^a-z0-9._~-]+/g, "-").replace(/^[._-]+|-+$/g, "") || "astro-site";
+let name = process.env.PROJECT_NAME.toLowerCase().replace(/[^a-z0-9._~-]+/g, "-").replace(/^[._-]+|-+$/g, "") || "astro-site";
+name = name.slice(0, 214).replace(/[-._]+$/, "") || "astro-site";
+if (name === "node_modules" || name === "favicon.ico") name += "-site";
 const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
 pkg.name = name;
 fs.writeFileSync("package.json", JSON.stringify(pkg, null, 2) + "\n");
