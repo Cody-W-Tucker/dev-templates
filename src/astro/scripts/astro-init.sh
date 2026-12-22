@@ -30,11 +30,39 @@ npm exec -- astro add tailwind --yes
 
 npm install -D @tailwindcss/typography
 
+npm exec -- astro add sitemap astro-agent-markdown --yes
+
 node <<'EOF'
 const fs = require("fs");
 const configPath = fs.existsSync("astro.config.mjs") ? "astro.config.mjs" : "astro.config.ts";
 const config = fs.readFileSync(configPath, "utf8");
-fs.writeFileSync(configPath, config.replace(/^[ \t]*\/\/ https:\/\/astro\.build\/config\/?[ \t]*\r?\n/gm, ""));
+fs.writeFileSync(
+  configPath,
+  config
+    .replace(/^[ \t]*\/\/ https:\/\/astro\.build\/config\/?[ \t]*\r?\n/gm, "")
+    .replace("defineConfig({", "defineConfig({\n  site: 'https://example.com',")
+    .replace(
+      "agentMarkdown()",
+      "agentMarkdown({ llmsTxt: { full: true }, contentSignal: { search: true, aiInput: true, aiTrain: false } })"
+    )
+);
+
+const indexPath = "src/pages/index.astro";
+
+if (fs.existsSync(indexPath)) {
+  const index = fs.readFileSync(indexPath, "utf8");
+  if (!index.includes("JsonLd")) {
+    fs.writeFileSync(
+      indexPath,
+      index
+        .replace(/^---\r?\n/, "---\nimport JsonLd from '../components/JsonLd.astro';\n")
+        .replace(
+          "</head>",
+          "\t<meta name=\"description\" content=\"Describe this site in one sentence.\" />\n\t\t<link rel=\"canonical\" href={new URL(Astro.url.pathname, Astro.site)} />\n\t\t<JsonLd data={{ '@context': 'https://schema.org', '@type': 'WebSite', name: 'Astro', url: Astro.site?.href }} />\n\t</head>"
+        )
+    );
+  }
+}
 
 const globalCssPath = "src/styles/global.css";
 
@@ -46,6 +74,30 @@ if (fs.existsSync(globalCssPath)) {
     fs.writeFileSync(globalCssPath, `${css.trimEnd()}\n${pluginLine}\n`);
   }
 }
+EOF
+
+mkdir -p src/components
+
+cat > src/components/JsonLd.astro << 'EOF'
+---
+interface Props {
+  data: Record<string, unknown>;
+}
+
+const json = JSON.stringify(Astro.props.data).replace(/</g, '\\u003c');
+---
+
+<script type="application/ld+json" is:inline set:html={json} />
+EOF
+
+cat > src/pages/robots.txt.ts << 'EOF'
+import type { APIRoute } from 'astro';
+
+export const GET: APIRoute = ({ site }) => {
+  const lines = ['User-agent: *', 'Content-Signal: search=yes, ai-input=yes, ai-train=no', 'Allow: /'];
+  if (site) lines.push('', `Sitemap: ${new URL('sitemap-index.xml', site).href}`);
+  return new Response(`${lines.join('\n')}\n`, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+};
 EOF
 
 npm install -D @astrojs/check typescript eslint @eslint/js typescript-eslint eslint-plugin-astro prettier prettier-plugin-astro husky lint-staged systomic stylelint postcss-html
@@ -125,6 +177,7 @@ const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
 pkg.scripts = pkg.scripts || {};
 pkg.scripts.lint = "eslint . && stylelint \"src/**/*.{css,astro}\" --allow-empty-input";
 pkg.scripts.typecheck = "astro check";
+pkg.scripts["check:agents"] = "astro build && playbook-agent-ready dist";
 pkg.scripts["lint:fix"] = "eslint . --fix && stylelint \"src/**/*.{css,astro}\" --allow-empty-input --fix";
 pkg.scripts.format = "prettier --write .";
 pkg.scripts["format:check"] = "prettier --check .";
@@ -157,11 +210,12 @@ if [ -f package.json ] && [ ! -d node_modules ]; then
 fi
 
 if [ -f astro.config.mjs ] || [ -f astro.config.ts ]; then
-  echo "Astro ready: dev | build | preview | lint | typecheck | format"
+  echo "Astro ready: dev | build | preview | lint | typecheck | check:agents | format"
 fi
 EOF
 fi
 
 npx -y skills add Nutlope/hallmark --skill hallmark -y || echo "warning: hallmark skill install failed; retry with: npx -y skills add Nutlope/hallmark --skill hallmark -y"
 
-echo "Astro project ready with Tailwind CSS, the playbook checks, and the hallmark design skill"
+echo "Astro project ready with Tailwind CSS, agent-readable output, the playbook checks, and the hallmark design skill"
+echo "Set site in astro.config.mjs to the real URL and replace the placeholder description and site name in src/pages/index.astro."

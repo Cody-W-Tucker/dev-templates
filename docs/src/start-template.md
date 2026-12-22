@@ -30,6 +30,10 @@ The linked directory shows what its shell carries. The identifier names the temp
 
 The Python template's lint requires type annotations on function parameters and return values.
 
+The Astro template builds a site that agents can read. Its readable pages have a Markdown copy. The site serves `llms.txt`, `llms-full.txt`, a sitemap and a `robots.txt` policy. That policy allows search and AI input, and denies training. The lint runs `npm run check:agents`. It fails when any of these outputs is missing or uses a placeholder host.
+
+An existing Astro project follows [agent-readable Astro sites](../../updates/2026-12-22-agent-readable-astro.md) to get the same result.
+
 ## Changing it
 
 | To change | File |

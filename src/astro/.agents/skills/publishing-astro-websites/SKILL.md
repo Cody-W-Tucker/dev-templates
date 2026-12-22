@@ -50,6 +50,7 @@ Build fast, content-driven static websites with Astro's zero-runtime SSG approac
 - [Deployment](#deployment) — Firebase URL Config, GitHub Pages
 - [Pre-Deploy Checklist](#pre-deploy-checklist)
 - [Testing & Quality](#testing--quality) — Vitest, Playwright, Link Checking
+- [Agent-Readable Sites](#agent-readable-sites) — llms.txt, Markdown copies, Content-Signal
 - [Troubleshooting](#troubleshooting)
 
 ## Quick Start
@@ -998,6 +999,7 @@ Before deploying, verify:
 - [ ] `trailingSlash` setting matches hosting platform expectations
 - [ ] RSS feed working (`/rss.xml`)
 - [ ] Sitemap generated (`/sitemap-index.xml`)
+- [ ] `npm run check:agents` passes
 - [ ] Lighthouse score > 90
 - [ ] Component tests pass (`npm run test`)
 - [ ] E2E tests pass (`npm run test:e2e`)
@@ -1228,6 +1230,19 @@ npx astro add sitemap    # Auto-generate sitemap
 # RSS feed
 npm install @astrojs/rss
 ```
+
+## Agent-Readable Sites
+
+`astro-init` wires this; `npm run check:agents` builds the site and runs `playbook-agent-ready dist`, which fails when `llms.txt`, `llms-full.txt`, a page's Markdown copy, `robots.txt` with a valid `Sitemap:` line and the approved `Content-Signal:`, the sitemap, or a placeholder example host is missing, or when a page has invalid JSON-LD.
+
+- `astro-agent-markdown` writes a `.md` copy of every page from the built HTML, `llms.txt`, `llms-full.txt` and `<link rel="alternate" type="text/markdown">`. `@astrojs/sitemap` writes the sitemap. Both need `site` set to the real URL.
+- `src/pages/robots.txt.ts` states the policy: `Content-Signal: search=yes, ai-input=yes, ai-train=no`. Keep `contentSignal` in the integration options the same.
+- Agents list pages by their `<meta name="description">`, so give every page one sentence that says what it answers.
+- Leave out pages that help no reader: account, auth callback, search result, preview and duplicate tag pages. Mark them `data-markdown-ignore` on `<body>`; adding them to `exclude` alone does not exempt them from `check:agents`. Put legal pages in `llmsTxt.optional`.
+- Wrap the article in `<main>` or mark it `data-markdown-content`; mark share bars, newsletter boxes and other chrome `data-markdown-ignore`.
+- Add JSON-LD with `src/components/JsonLd.astro` for the page's real type, such as `Organization`, `Article`, `Product` or `BreadcrumbList`.
+- Browser agents read the accessibility tree: use landmarks, real `<a>` and `<button>` elements, and labelled form controls. Keep content in the HTML rather than rendering it only with client JavaScript.
+- Serving Markdown at the page URL for `Accept: text/markdown` needs a server adapter or a host rewrite; on Cloudflare set `cloudflare: true`. Static `.md` URLs work everywhere without it.
 
 ## Troubleshooting
 
