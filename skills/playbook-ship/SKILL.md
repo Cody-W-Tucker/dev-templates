@@ -1,6 +1,6 @@
 ---
 name: playbook-ship
-description: Use before writing any repository file to choose the delivery route, whenever work splits into stacked pull requests, and when submitting, monitoring or finishing a change through project ship.
+description: Use before writing any repository file (including in a worktree or as a subagent) to choose the delivery route, before any commit, merge or push, whenever work is multi-part or cross-repo and splits into stacked pull requests, and when submitting, monitoring or finishing a change through project ship.
 disable-model-invocation: false
 ---
 

@@ -3,7 +3,7 @@
 ## Making changes
 
 1. **Understand the outcome and decompose.** For any multi-part or cross-repo goal, default to a stack of small pull requests that merge together: propose the ordered layers if a plan is requested, or execute directly if asked to implement.
-2. **Route before the first write.** Use the `playbook-ship` skill before writing any repository file, with `project guide route` as the fallback when it is unavailable, and for stack and ship guidance just in time. Never edit the primary checkout without explicit direct-to-main authorization.
+2. **Route before the first write.** Use the `playbook-ship` skill before writing any repository file or merging, also in a worktree or as a subagent, with `project guide route` as the fallback when it is unavailable, and for stack and ship guidance just in time. Never edit the primary checkout without explicit direct-to-main authorization.
 3. **Docs.** If the project uses the playbook manual, the No Mistakes `document` step writes `docs/src/`. Read pages for expected behavior. For a docs request, pass the user's intent through `project ship`; edit pages yourself only when the person explicitly tells you to. Document and Review must run `nix run --inputs-from . playbook#playbook-docs -- rules` for the full writing instructions.
 
 ## Reporting
