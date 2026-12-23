@@ -6,12 +6,12 @@ disable-model-invocation: false
 
 # Ship
 
-Choose the route before the first write, split multi-part work into stacked pull requests, and carry each change through review and merge.
+Choose the route before the first write, commit, push or merge, split multi-part work into stacked pull requests, and carry each change through review and merge.
 `project guide [route|stack|ship]` prints these guides from this skill.
 
 ## Route
 
-Read [route](./references/route.md) before writing any repository file.
+Read [route](./references/route.md) before writing any repository file, committing, pushing or merging, including in a worktree or as a subagent.
 Never edit the primary checkout without explicit direct-to-main authorization.
 
 ## Stack
