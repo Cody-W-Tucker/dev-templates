@@ -6,6 +6,8 @@ Your change travels in a worktree through review to a merge you approve.
 
 Review pauses when it meets a choice instead of a mistake. The agent brings the question to you in conversation, potentially before a pull request exists. The run waits for your answer.
 
+One test warning does not pause for your answer. When the test gate only reports no live surface to drive locally and static checks passed, the agent approves it. The run continues without your answer.
+
 An expired wait looks like a fault but is intended. You reattach with `project ship` and no arguments. The run continues without losing your change.
 
 ## Running a check
@@ -79,3 +81,4 @@ With the playbook enabled in Home Manager on Linux, Home Manager runs the No Mis
 | Stack layers, restack and ship guards | [tools/project/project-stack.sh](../../tools/project/project-stack.sh) |
 | Shared update caller | [.github/workflows/update-inputs.yml](../../.github/workflows/update-inputs.yml) |
 | Printed update workflow caller | [starter/github/update-workflow.yml](../../starter/github/update-workflow.yml) |
+| Test gate pause exception | [Starter agent instructions](../../starter/agents/AGENTS.md), [Ship skill reference](../../skills/playbook-ship/references/ship.md) |

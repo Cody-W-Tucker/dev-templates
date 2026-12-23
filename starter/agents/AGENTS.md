@@ -15,6 +15,7 @@
 ## Checks
 
 - Do not add automated tests or fixtures. Exercise the affected user workflow directly and report what you observed and what you could not verify.
+- Approve a No Mistakes `test` gate `ask-user` warning automatically when it only reports that the change has no live-validatable surface locally (for example, CI workflow or documentation-only changes) and the static checks passed.
 
 - For Nix values, `project eval` passes arguments directly to the pinned `iets eval`. Use `nix eval` if needed.
 - Run `playbook-inventory` in the agent shell at the project root to see common tools, Python YAML support and locked inputs. For a listed flake input, find its source with `nix flake metadata --inputs-from . --json NAME | jq -r .path` (replace `NAME` with the input name).
