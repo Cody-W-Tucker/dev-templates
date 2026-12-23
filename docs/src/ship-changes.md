@@ -69,7 +69,7 @@ With the playbook enabled in Home Manager on Linux, Home Manager runs the No Mis
 | Shared PR gate caller | [.github/workflows/pr-gate.yml](../../.github/workflows/pr-gate.yml) |
 | Pull request checks caller | [.github/workflows/playbook-pr.yml](../../.github/workflows/playbook-pr.yml) |
 | Printed pull request workflow caller | [starter/github/pr-workflow.yml](../../starter/github/pr-workflow.yml) |
-| Daily protection audit | [.github/workflows/protection.yml](../../.github/workflows/protection.yml) |
+| Reusable protection audit | [.github/workflows/protection.yml](../../.github/workflows/protection.yml) |
 | Printed protection audit callers | [starter/github/audit-workflow.yml](../../starter/github/audit-workflow.yml), [starter/github/audit-workflow-team.yml](../../starter/github/audit-workflow-team.yml) |
 | Finish protection check | [tools/project/project-pr.sh](../../tools/project/project-pr.sh) |
 | Rebase a behind pull request | [.no-mistakes.yaml](../../.no-mistakes.yaml), [templates](../../src/) |
