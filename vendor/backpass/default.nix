@@ -9,16 +9,16 @@
 
 buildNpmPackage rec {
   pname = "backpass";
-  version = "0.1.31";
+  version = "0.1.47";
 
   nodejs = nodejs_24;
 
   src = fetchzip {
     url = "https://registry.npmjs.org/backpass/-/backpass-${version}.tgz";
-    hash = "sha256-1UiBQ9Ktj+TQMaL8rVhGLqsaXN6DoDc3sEFeKrNf7gg=";
+    hash = "sha256-QKNPyqHl53rpFK31WGCf4AbBXiO0vJMQPjFgVx8IH1Q=";
   };
 
-  npmDepsHash = "sha256-/V4rn7nKzIbBnpm1WpEuVkXFC32cKAPDFI68rcozSN8=";
+  npmDepsHash = "sha256-jN7u4K+AdfoVbCgxiYTbok5UBkZWCKmxLooD8TKIAIg=";
 
   postPatch = ''
     cp ${./package-lock.json} package-lock.json
