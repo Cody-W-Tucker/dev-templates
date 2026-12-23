@@ -81,4 +81,4 @@ With the playbook enabled in Home Manager on Linux, Home Manager runs the No Mis
 | Stack layers, restack and ship guards | [tools/project/project-stack.sh](../../tools/project/project-stack.sh) |
 | Shared update caller | [.github/workflows/update-inputs.yml](../../.github/workflows/update-inputs.yml) |
 | Printed update workflow caller | [starter/github/update-workflow.yml](../../starter/github/update-workflow.yml) |
-| Test gate pause exception | [Starter agent instructions](../../starter/agents/AGENTS.md) |
+| Test gate pause exception | [Starter agent instructions](../../starter/agents/AGENTS.md), [Ship skill reference](../../skills/playbook-ship/references/ship.md) |
