@@ -1,7 +1,5 @@
 name: Repository protection
 on:
-  schedule:
-    - cron: "23 6 * * *"
   workflow_dispatch:
   workflow_call:
     inputs:
