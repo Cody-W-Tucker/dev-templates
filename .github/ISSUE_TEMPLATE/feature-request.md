@@ -25,7 +25,7 @@ Use the bug report template when the playbook got something wrong.
 The rule and its tests, the skill, or the script, rewritten so nothing private survives.
 Leave out code that reads your project's layout or its framework's internals; describe the contract that adapter plugs into.
 For a change to a playbook rule: the changed lines against the playbook's version, and what the change catches or stops catching.
-For a rule your project switched off: its reason from checks/playbook.yml.
+For a rule your project switched off: its reason from checks/playbook.yml; a reason that holds everywhere is a case for changing or retiring the rule.
 -->
 
 ## Where it belongs
