@@ -1,6 +1,6 @@
 # Feed lessons back upstream
 
-Playbook improves across every adopting project by turning real friction into deterministic checks and delivering them through one flake lock update.
+Playbook improves across every adopting project by turning real friction into deterministic checks and delivering them through one flake lock update. You can also file directly on GitHub, where bug report and feature request forms ask for the same sections your agent would fill.
 
 ## Reporting a playbook bug
 
@@ -20,6 +20,7 @@ Before merge, guidance linting (`ratchet`) checks agent instructions and skills 
 
 - [Report-issue skill](../../skills/playbook-report-issue/)
 - [Request-feature skill](../../skills/playbook-request-feature/)
+- [GitHub issue templates](../../.github/ISSUE_TEMPLATE/)
 - [Rule lessons and checker](../../checks/lessons/)
 - [Lessons CLI](../../tools/playbook-lessons/)
 - [Guidance linter](../../vendor/ratchet/)
