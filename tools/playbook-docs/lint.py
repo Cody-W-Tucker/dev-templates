@@ -12,7 +12,7 @@ LINK_RE = re.compile(r"!?\[([^\]]*)\]\(([^)]+)\)")
 INLINE_CODE_RE = re.compile(r"`([^`]+)`")
 URL_RE = re.compile(r"https?://[^\s`)\]>]+")
 FENCE_RE = re.compile(r"^(\s*)(`{3,}|~{3,})(.*)$")
-NUMBERED_LIST_RE = re.compile(r"^\s*\d+\.\s+")
+NUMBERED_LIST_RE = re.compile(r"^\s*\d+[.)](?:\s+|$)")
 BULLET_RE = re.compile(r"^(\s*)[-*+]\s+(.*)$")
 H2_RE = re.compile(r"^##\s+(.+?)\s*$")
 TABLE_SEP_RE = re.compile(r"^\s*\|?(?:\s*:?-{3,}:?\s*\|)+\s*$")
@@ -21,10 +21,15 @@ WORD_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9'_-]*")
 OPERATOR_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("systemctl", re.compile(r"\bsystemctl\b")),
     ("journalctl", re.compile(r"\bjournalctl\b")),
-    ("sops edit", re.compile(r"\bsops\s+edit\b")),
-    ("git revert", re.compile(r"\bgit\s+revert\b")),
-    ("curl http", re.compile(r"\bcurl\s+https?://")),
+    ("sops edit", re.compile(r"\bsops\b(?:\s+-\S+(?:\s+\S+)?)*\s+edit\b")),
+    ("git revert", re.compile(r"\bgit\b(?:\s+-\S+(?:\s+\S+)?)*\s+revert\b")),
+    ("curl http", re.compile(r"\bcurl\b(?:\s+-\S+(?:\s+\S+)?)*\s+https?://")),
 )
+
+
+def strip_blockquote(line: str) -> tuple[str, bool]:
+    stripped = re.sub(r"^\s*(?:> ?)+", "", line)
+    return stripped, stripped != line
 
 
 def count_words(text: str) -> int:
@@ -35,24 +40,25 @@ def count_words(text: str) -> int:
 
 
 ABBR_ALWAYS = (
-    r"e\.g|i\.e|dr|mr|mrs|ms|prof|sr|jr|st|vs|cf|viz|"
-    r"approx|dept|inc|ltd|corp"
+    r"e\.g|i\.e|dr|mr|mrs|ms|prof|sr|jr|st|vs|cf|viz|approx|dept"
 )
-ABBR_CONDITIONAL = r"etc|fig|al"
+ABBR_CONDITIONAL = r"etc|fig|al|inc|ltd|corp"
 
 
 def _protect_abbreviations(text: str) -> str:
     placeholder = "\x00"
 
-    def following_is_lower(s: str, end: int) -> bool:
+    def following_continues(s: str, end: int) -> bool:
         rest = s[end:].lstrip()
-        return bool(rest) and (rest[0].islower() or rest[0].isdigit())
+        return bool(rest) and (
+            rest[0].islower() or rest[0].isdigit() or rest[0] in "(["
+        )
 
     def always_repl(m: re.Match[str]) -> str:
         return m.group(0).replace(".", placeholder)
 
     def conditional_repl(m: re.Match[str]) -> str:
-        if following_is_lower(m.string, m.end()):
+        if following_continues(m.string, m.end()):
             return m.group(0).replace(".", placeholder)
         return m.group(0)
 
@@ -64,14 +70,15 @@ def _protect_abbreviations(text: str) -> str:
     )
 
     def acronym_repl(m: re.Match[str]) -> str:
-        if following_is_lower(m.string, m.end()):
-            return m.group(0).replace(".", placeholder)
-        return m.group(0)
+        return m.group(0).replace(".", placeholder)
 
     text = re.sub(r"(?:\b[A-Za-z]\.){2,}", acronym_repl, text)
 
     def initial_repl(m: re.Match[str]) -> str:
-        return m.group(1) + placeholder
+        rest = m.string[m.end() :].lstrip()
+        if m.group(1).isupper() and rest[:1].isupper():
+            return m.group(1) + placeholder
+        return m.group(0)
 
     text = re.sub(r"\b([A-Za-z])\.", initial_repl, text)
     return text
@@ -189,7 +196,8 @@ def extract_repo_links(rel: str, lines: list[str]) -> list[str]:
     in_fence = False
     fence_char = ""
     fence_len = 0
-    for line in lines:
+    for raw_line in lines:
+        line, _ = strip_blockquote(raw_line)
         fence_match = FENCE_RE.match(line)
         if fence_match:
             marker = fence_match.group(2)
@@ -268,9 +276,11 @@ def check_page(rel: str, path: Path, errors: list[str]) -> None:
     bullet_lines: list[str] = []
     bullet_start = 0
     bullet_indent = 0
+    bullet_after_blank = False
     h2_sections: list[tuple[str, int]] = []
 
-    for idx, line in enumerate(lines, start=1):
+    for idx, raw_line in enumerate(lines, start=1):
+        line, is_blockquote = strip_blockquote(raw_line)
         fence_match = FENCE_RE.match(line)
         if fence_match:
             marker = fence_match.group(2)
@@ -299,17 +309,19 @@ def check_page(rel: str, path: Path, errors: list[str]) -> None:
         if in_fence:
             continue
 
-        is_blockquote = bool(re.match(r"^\s*>", line))
-        if is_blockquote:
-            line = re.sub(r"^\s*(?:> ?)+", "", line)
-
         stripped = line.strip()
         if not stripped:
             flush_paragraph(rel, para_start, para_lines, errors)
-            flush_bullet(rel, bullet_start, bullet_lines, errors)
             para_lines = []
-            bullet_lines = []
+            if bullet_lines:
+                bullet_after_blank = True
             continue
+
+        if bullet_after_blank:
+            bullet_after_blank = False
+            if not line.startswith((" ", "\t")):
+                flush_bullet(rel, bullet_start, bullet_lines, errors)
+                bullet_lines = []
 
         for label, pattern in OPERATOR_PATTERNS:
             if pattern.search(line):
@@ -362,6 +374,7 @@ def check_page(rel: str, path: Path, errors: list[str]) -> None:
             bullet_start = idx
             bullet_indent = indent
             bullet_lines = [bullet_match.group(2)]
+            bullet_after_blank = False
             continue
 
         if bullet_lines and not stripped.startswith("|"):
