@@ -12,6 +12,15 @@ let
     in
     if result.success then result.value else fallback;
 
+  toKeySet =
+    items:
+    builtins.listToAttrs (
+      map (name: {
+        inherit name;
+        value = true;
+      }) items
+    );
+
   unwrap =
     value:
     if lib.isAttrs value && value ? _type then
@@ -59,14 +68,9 @@ let
   named =
     path: option:
     let
-      foreign = builtins.listToAttrs (
-        map (name: {
-          inherit name;
-          value = true;
-        }) (
-          lib.concatMap (d: if lib.isAttrs d.value then lib.attrNames d.value else [ ]) (
-            builtins.filter (d: !ours (toString d.file)) (definitions option)
-          )
+      foreign = toKeySet (
+        lib.concatMap (d: if lib.isAttrs d.value then lib.attrNames d.value else [ ]) (
+          builtins.filter (d: !ours (toString d.file)) (definitions option)
         )
       );
       own = builtins.filter (d: lib.isAttrs d.value) (values option);
@@ -153,15 +157,6 @@ let
       lib.mapAttrsToList (
         user: meta: declared "home-manager.users.${user}" (meta.configuration.config.playbook.needs or { })
       ) users
-    );
-
-  toKeySet =
-    items:
-    builtins.listToAttrs (
-      map (name: {
-        inherit name;
-        value = true;
-      }) items
     );
 
   roots = hostRoots ++ userRoots;

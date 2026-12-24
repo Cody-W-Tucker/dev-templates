@@ -12,6 +12,22 @@ let
     in
     if inRepo == null then toString file else builtins.head inRepo;
 
+  orderedUnique =
+    list:
+    let
+      indexed =
+        let
+          go = i: xs: if xs == [ ] then [ ] else [{ index = i; file = builtins.head xs; }] ++ go (i + 1) (builtins.tail xs);
+        in
+        go 0 list;
+      first = builtins.zipAttrsWith (_: builtins.head) (
+        map (entry: { ${entry.file} = entry.index; }) indexed
+      );
+    in
+    map (entry: entry.file) (
+      builtins.filter (entry: entry.index == first.${entry.file}) indexed
+    );
+
   sites =
     {
       files ? [ ],
@@ -25,14 +41,9 @@ let
           value = true;
         }) declaredIn
       );
-      extra = builtins.listToAttrs (
-        map (file: {
-          name = file;
-          value = true;
-        }) (builtins.filter (file: !(declared ? ${file})) (map repoPath files))
-      );
+      extra = builtins.filter (file: !(declared ? ${file})) (map repoPath files);
     in
-    builtins.attrNames declared ++ builtins.attrNames extra;
+    orderedUnique (declaredIn ++ extra);
 
   messages =
     needs: name: w: where:
