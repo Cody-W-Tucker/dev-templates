@@ -25,7 +25,7 @@ Upgrades run through `nix flake update playbook` and `playbook-update`, which re
 
 Agents work freely and hear from a rule only when their code triggers it, with a message that explains why the pattern is wrong here so the agent fixes the cause instead of working around the check.
 - `playbook-lint` and `playbook-lsp` enforce ast-grep baseline rules per language (`checks/rules/<language>/`), refuse `ast-grep-ignore`, and block local rules that shadow playbook rule IDs; language- and framework-specific diagnostics stay with each language's own linter in the pipeline.
-- `playbook-turn-check` and `homeManagerModules.default` (`playbook-harness`, plus `playbook-agent-shell`) check at the end of every agent turn whether Nix expressions and `nixosConfigurations` still evaluate and list untracked `.nix` files.
+- `playbook-turn-check` and `homeManagerModules.default` (`playbook-harness`, plus `playbook-agent-shell`) check at the end of every agent turn whether Nix expressions and `nixosConfigurations` still evaluate and list untracked `.nix` files. They format changed `.nix` files with the flake's `formatter`, so formatting never costs a No Mistakes lint fix round.
 - `nix/workarounds.nix` tracks dated NixOS, Home Manager, and flake workarounds with removal steps, affected files, and optional `probe` checks so obsolete workarounds warn on every build and are removed once upstream fixes land.
 - `playbook-roots` and `nix/needs.nix` identify external entry points (`roots`) not yet explained by a user-facing need so unverified entry points surface in review.
 

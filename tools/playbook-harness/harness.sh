@@ -107,6 +107,8 @@ turn() {
   work=$(mktemp -d)
   status=0
   (cd "$root" && timeout --kill-after=10 "$limit" nix run --option warn-dirty false "$root#turn-check") >"$work/out" 2>"$work/err" </dev/null || status=$?
+  manifest=$(nix_manifest "$root")
+  printf '%s' "$manifest" >"$state/nix-manifest"
   exec {lock}>&-
 
   problem=0

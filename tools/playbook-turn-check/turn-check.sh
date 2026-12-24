@@ -38,6 +38,32 @@ last_error() {
   ' | sed -n '1,40p'
 }
 
+format_changed() {
+  local files before err formatted
+  mapfile -t files < <({
+    git diff --name-only --diff-filter=d HEAD -- '*.nix' 2>/dev/null || true
+    git ls-files --others --exclude-standard -- '*.nix' 2>/dev/null || true
+  } | sort -u)
+  [ "${#files[@]}" -gt 0 ] || return 0
+  before=$(sha256sum -- "${files[@]}")
+  err=$(mktemp)
+  if ! nix fmt --option warn-dirty false -- "${files[@]}" >/dev/null 2>"$err"; then
+    if ! grep -q "does not provide attribute" "$err"; then
+      section "The project's formatter (nix fmt) failed on the changed .nix files:"
+      clean <"$err" | tail -n 20 | sed 's/^/  /'
+    fi
+    rm -f "$err"
+    return 0
+  fi
+  rm -f "$err"
+  formatted=$(sha256sum --check --quiet <<<"$before" 2>/dev/null | sed -n 's/: FAILED$//p' || true)
+  if [ -n "$formatted" ]; then
+    gap
+    echo "Formatted with the project's formatter (nix fmt):"
+    printf '%s\n' "$formatted" | sed 's/^/  /' | capped 40 "  ... and %d more."
+  fi
+}
+
 evaluate() {
   if [ -n "${PLAYBOOK_IETS-}" ] && "$PLAYBOOK_IETS" eval --raw "$root#$1" >/dev/null 2>&1; then
     return 0
@@ -78,6 +104,7 @@ check_hosts() {
 }
 
 if [ -f flake.nix ]; then
+  format_changed
   check_hosts
 fi
 exit "$status"
