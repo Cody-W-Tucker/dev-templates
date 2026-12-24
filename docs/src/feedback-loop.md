@@ -16,8 +16,6 @@ Every shared rule in the playbook links back to a recorded lesson capturing the 
 
 Before merge, guidance linting (`ratchet`) checks agent instructions and skills for conflicts, stale references and unchecked claims — failing lint when instructions contradict themselves or point at missing pieces.
 
-`backpass` analyzes past session transcripts outside the merge gate and proposes `AGENTS.md` improvements.
-
 ## How it's built
 
 - [Report-issue skill](../../skills/playbook-report-issue/)
@@ -25,4 +23,3 @@ Before merge, guidance linting (`ratchet`) checks agent instructions and skills 
 - [Rule lessons and checker](../../checks/lessons/)
 - [Lessons CLI](../../tools/playbook-lessons/)
 - [Guidance linter](../../vendor/ratchet/)
-- [Session transcript auditor](../../vendor/backpass/)
