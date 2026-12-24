@@ -8,7 +8,7 @@ Instead of waiting for a pull request to fail, checks surface directly in the se
 
 - **Editor diagnostics:** Claude Code, OpenCode, Pi and optionally Grok receive live ast-grep diagnostics from your locked playbook rules and local `checks/rules/` as code is edited.
 - **Pre-call guardrails:** Ratchet checks each tool call in Claude Code, Codex and Antigravity CLI — and each shell command in OpenCode — against rules compiled from your project's Markdown guidance. It blocks forbidden actions before they run or holds them for your approval.
-- **End-of-turn checks:** In Claude Code, Codex, OpenCode, Pi and Antigravity CLI, the turn check runs automatically when `.nix` files or `flake.lock` changed since the previous turn. It reports untracked `.nix` files and hosts that stopped evaluating, stays silent when nothing changed, and skips runs inside a No Mistakes pipeline.
+- **End-of-turn checks:** When `.nix` files or `flake.lock` changed since the previous turn, the check runs automatically. It formats changed `.nix` files with your flake's formatter and lists them, reports untracked files and hosts that stopped evaluating, stays silent when nothing changed, and skips runs inside a No Mistakes pipeline. If formatting fails, your agent must fix it; without a formatter, files stay untouched.
 
 ## Consistent agent shell
 
