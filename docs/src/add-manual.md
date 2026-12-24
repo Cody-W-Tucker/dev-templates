@@ -1,30 +1,28 @@
 # Opt into a manual
 
-A manual gives your project's users a published book. No template seeds one.
+A manual gives your project a shareable human-experience book published on GitHub Pages. No template seeds one automatically, so projects opt in when they want it.
 
-## When your request becomes a page
+## How a change reaches the book
 
-Your request becomes a page in the `document` step. Other agents read the pages for expected behavior and leave the writing to that step. When you tell your agent to edit a page itself, it does, by the same rules.
+During shipping, the No Mistakes `document` step updates `docs/src/` whenever what a human sees, chooses or expects changed, or when you ask for a manual update directly. Other agents read the book for expected behavior and leave edits to that step unless you ask them to edit pages directly.
 
-Only a change your users will notice, or an explicit request for docs, needs a page. You describe what your users will see and do. The page records that experience. Procedures stay in skills, not in the book.
+Pages describe what a person experiences, never how the code works. Procedures, CLI flags and disaster-recovery runbooks stay in skills. Every feature page ends with `## How it's built`, linking a handful of top-level repository files so an agent pointed at the page can inspect or recreate the system from source.
 
-A `docs/` directory that already holds pages stays untouched by seeding.
+Seeding a manual never overwrites an existing `docs/` directory.
 
-## What you can read before the merge
+## What checks run before merge
 
-A pull request that touches the book builds it to check the links. A dead link fails the check before it merges. You read the changed Markdown in the pull request itself. No built preview ships with the run; the published book updates after the merge.
+Every pull request runs `playbook-docs check` in lint, right after the `document` step commits. The check builds the book and verifies every page and repository link. It also enforces the human-experience rules: only Mermaid code blocks, no numbered procedures or operator commands, compact `## How it's built` links, and concise prose and `README.md`.
 
-The writing standard lives in the locked playbook. Your project instructions live in `docs/AGENTS.md`.
+You read changed Markdown directly in the pull request; no temporary preview site deploys before merge.
 
 ## When the published book changes
 
-The `main` branch publishes the book. Merged pages appear there. GitHub Pages serves the new pages after the publish run.
+Pushing to `main` builds and publishes the updated book to GitHub Pages.
 
-## Changing it
+## How it's built
 
-| To change | File |
-| --- | --- |
-| Shared writing standard | [starter/docs-writing.md](../../starter/docs-writing.md) |
-| Project instructions | [docs/AGENTS.md](../AGENTS.md) |
-| Seed and check commands | [tools/playbook-docs/docs.sh](../../tools/playbook-docs/docs.sh) |
-| Printed docs workflow caller | [starter/github/docs-workflow.yml](../../starter/github/docs-workflow.yml) |
+- [Shared writing standard](../../starter/docs-writing.md)
+- [Manual CLI & linter](../../tools/playbook-docs/)
+- [Pipeline instructions](../../starter/no-mistakes-docs.yaml)
+- [Published docs workflow](../../starter/github/docs-workflow.yml)

@@ -1,21 +1,24 @@
 # Dev templates and the playbook
 
+Write for a developer working with coding agents in Nix flake repositories.
+
 ## What each page owes the reader
 
-- `start-template.md`: What do I get with my choice of template? Which tools and checks do I see in the new project?
-- `adopt-playbook.md`: What changes in an existing project? Which findings need a decision, and which offers can I decline?
-- `ship-changes.md`: When does review pause for my answer? Why is a green pull request still open, and what does my approval cover?
-- `add-manual.md`: When does my request become a page? What can I read before the merge, and when does the published book change?
+- `index.md`: Why does the playbook exist? How does the feedback loop work, and what principles hold it together?
+- `start-template.md`: What do I get when I pick a template? What makes templates like Python or Astro different?
+- `adopt-playbook.md`: What changes in an existing project? Which findings ask for my decision, and which offers can I decline?
+- `ship-changes.md`: How do changes move from worktree to merge? When does review pause, why does a green pull request stay open, and how do stacked pull requests work?
+- `add-manual.md`: How does a project keep a human-experience manual accurate, and when does the published book update?
 
-Keep the README, introduction and summary aligned with the reader's questions. Leave command examples and walkthroughs to skills.
+Keep `README.md`, `index.md` and `SUMMARY.md` aligned with these questions. Leave CLI flags, commands and walkthroughs to skills and `--help`.
 
-## Where to verify the experience
+## Where to verify claims
 
-- Check template coverage against `nix/templates.nix` and the actual `src/*/flake.nix` shells. Template names are not shell names.
-- Check adoption against `skills/playbook-bootstrap` and `tools/playbook-doctor/doctor.sh`. Distinguish optional integration offers from findings. Do not promise that declining silences future reports.
-- Check delivery against the root `AGENTS.md`. The agent relays review questions in conversation, potentially before a PR exists. An expired wait requires reattachment.
-- Check publication against both docs workflows. Distinguish readable Markdown in a PR from a deployed preview. Only changes that affect the user or explicit docs requests need page edits.
+- Check templates against `nix/templates.nix` and `src/*/flake.nix`. Template identifiers are not shell names.
+- Check adoption against `skills/playbook-bootstrap` and `tools/playbook-doctor/doctor.sh`. Distinguish optional integration offers from findings; declining an integration does not silence future offers.
+- Check delivery against `starter/agents/AGENTS.md` and `skills/playbook-ship/references/ship.md`.
+- Check manuals against `tools/playbook-docs/docs.sh`, `tools/playbook-docs/lint.py` and `.github/workflows/docs.yml`.
 
 ## Local validation
 
-Run `nix run .#playbook-docs -- check` here. The `Playbook manual` workflow publishes from `main`.
+`nix build --no-link .#checks.x86_64-linux.docs` runs `playbook-docs check`. The `Playbook manual` workflow publishes from `main`.
