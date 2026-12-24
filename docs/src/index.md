@@ -30,7 +30,6 @@ flowchart LR
 
 Read the manual by what you are doing:
 
-- [Start a project from a template](start-template.md) — pick a language template and see what comes wired in.
-- [Adopt the playbook checks](adopt-playbook.md) — bring an existing project onto the shared baseline.
-- [Check and ship a change](ship-changes.md) — understand review pauses, stacked pull requests and merge approval.
-- [Opt into a manual](add-manual.md) — publish and lint a human-experience manual for your project.
+- **Getting started:** [templates](start-template.md), [adoption and updates](adopt-playbook.md), [coding harnesses](harness-feedback.md).
+- **Day-to-day workflow:** [checking and shipping](ship-changes.md), [verifying user workflows](verify-changes.md), [workarounds and roots](workarounds-and-roots.md), [manuals](add-manual.md).
+- **Growing the system:** [optional integrations](integrations.md), [feeding lessons upstream](feedback-loop.md).

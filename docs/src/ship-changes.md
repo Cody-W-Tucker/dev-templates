@@ -22,13 +22,19 @@ When a change splits into pieces, each layer travels as its own small pull reque
 
 Layers can be built in parallel and shipped bottom to top so every pull request shows only its own diff. Review catches issues piece by piece, and finishing from the top layer merges every layer together, one squashed commit per layer.
 
+## What runs without you
+
+Shared GitHub workflows are one-time opt-ins for each repository:
+
+| Automation | What happens |
+| --- | --- |
+| Pull request checks | Every pull request runs the PR gate and independent CI; your merge approval requires green runs on the exact reviewed head. |
+| Repository protection | GitHub branch rulesets enforce pull requests, squash merges and required checks; a repository that cannot meet one requirement records a reasoned exception on its default branch. |
+| Scheduled input updates | An opt-in workflow updates `flake.lock` on a schedule or manual dispatch, runs your flake checks and opens a pull request when inputs change. |
+
 ## What your approval covers
 
 Your approval covers the request in your words and any decisions made along the way. Before shipping, your agent skips checks the pipeline already owns and reports what the pipeline ran and passed.
-
-Shared pull request checks and GitHub branch protection are one-time opt-ins. A repository that cannot meet one protection requirement can record a reasoned exception on its default branch; otherwise unverified or weakened protection blocks the merge even when checks are green.
-
-On Linux with Home Manager enabled, upgrading No Mistakes restarts its daemon automatically, which interrupts any pipeline run currently in flight.
 
 ## How it's built
 
@@ -36,4 +42,4 @@ On Linux with Home Manager enabled, upgrading No Mistakes restarts its daemon au
 - [Ship skill](../../skills/playbook-ship/)
 - [Reusable GitHub workflows](../../.github/workflows/)
 - [Starter workflow callers](../../starter/github/)
-- [No Mistakes daemon service](../../nix/home-manager/default.nix)
+- [Home Manager daemon wiring](../../nix/home-manager/default.nix)
