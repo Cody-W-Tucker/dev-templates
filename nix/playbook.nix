@@ -8,8 +8,9 @@ let
       fileset = lib.fileset.unions files;
     };
   prose = lib.fileset.fileFilter (file: file.hasExt "md") root;
-  skillNames = lib.attrNames (
-    lib.filterAttrs (_: type: type == "directory") (builtins.readDir ../skills)
+  skillEntries = builtins.readDir ../skills;
+  skillNames = builtins.filter (name: skillEntries.${name} == "directory") (
+    builtins.attrNames skillEntries
   );
   skills = lib.genAttrs skillNames (
     name:
@@ -36,12 +37,12 @@ let
     in
     map (lib.path.append root) (builtins.filter lib.path.subpath.isValid paths)
   ) (builtins.attrNames lessonFiles);
-  integrationNames = lib.attrNames (
-    lib.filterAttrs (
-      name: type:
-      type == "directory" && builtins.pathExists (../integrations + "/${name}/integration.json")
-    ) (builtins.readDir ../integrations)
-  );
+  integrationEntries = builtins.readDir ../integrations;
+  integrationNames = builtins.filter (
+    name:
+    integrationEntries.${name} == "directory"
+    && builtins.pathExists (../integrations + "/${name}/integration.json")
+  ) (builtins.attrNames integrationEntries);
 in
 {
   inherit

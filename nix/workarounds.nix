@@ -19,9 +19,20 @@ let
     }:
     declaredIn:
     let
-      all = declaredIn ++ map repoPath files;
+      declared = builtins.listToAttrs (
+        map (file: {
+          name = file;
+          value = true;
+        }) declaredIn
+      );
+      extra = builtins.listToAttrs (
+        map (file: {
+          name = file;
+          value = true;
+        }) (builtins.filter (file: !(declared ? ${file})) (map repoPath files))
+      );
     in
-    builtins.foldl' (acc: file: if builtins.elem file acc then acc else acc ++ [ file ]) [ ] all;
+    builtins.attrNames declared ++ builtins.attrNames extra;
 
   messages =
     needs: name: w: where:
@@ -153,13 +164,13 @@ let
       ...
     }:
     let
-      locations = lib.foldl' (
-        acc: def:
-        acc
-        // lib.optionalAttrs (lib.isAttrs def.value && !(def.value ? _type)) (
-          lib.genAttrs (lib.attrNames def.value) (name: (acc.${name} or [ ]) ++ [ (repoPath def.file) ])
+      locations = builtins.zipAttrsWith (_: lib.concatLists) (
+        map (def: builtins.mapAttrs (_: _: [ (repoPath def.file) ]) def.value) (
+          builtins.filter (
+            def: lib.isAttrs def.value && !(def.value ? _type)
+          ) options.playbook.workarounds.definitionsWithLocations
         )
-      ) { } options.playbook.workarounds.definitionsWithLocations;
+      );
     in
     {
       imports = [ ./needs.nix ];
@@ -233,18 +244,6 @@ let
   workaroundProbes =
     configurations:
     let
-      mergeChecks =
-        acc: set:
-        builtins.foldl' (
-          a: name:
-          if builtins.hasAttr name a then
-            if a.${name}.probe == set.${name}.probe then
-              a
-            else
-              throw "workaround `${name}` is declared with different probes; give each workaround a unique name per host and user"
-          else
-            a // { ${name} = set.${name}; }
-        ) acc (builtins.attrNames set);
       declared =
         host:
         let
@@ -261,9 +260,16 @@ let
         ++ map (user: scoped (user.playbook or { })) (
           builtins.attrValues (config.home-manager.users or { })
         );
-      withProbes = builtins.foldl' mergeChecks { } (
-        builtins.concatMap declared (builtins.attrValues configurations)
-      );
+      withProbes = builtins.zipAttrsWith (
+        name: entries:
+        let
+          first = builtins.head entries;
+        in
+        if builtins.all (entry: entry.probe == first.probe) entries then
+          first
+        else
+          throw "workaround `${name}` is declared with different probes; give each workaround a unique name per host and user"
+      ) (builtins.concatMap declared (builtins.attrValues configurations));
     in
     builtins.listToAttrs (
       map (name: {
