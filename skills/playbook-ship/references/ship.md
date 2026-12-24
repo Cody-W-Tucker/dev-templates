@@ -1,6 +1,6 @@
 Ship workflow:
 
-1. Submit the committed branch with `project ship "<what the person asked for>"`, or `project ship --intent-file <path>` when the intent needs a paragraph (the request in the person's words plus decisions made along the way). In a stack, each layer ships with the intent for that layer.
+1. Submit the committed branch with `project ship "<what the person asked for>"`, or `project ship --intent-file <path>` when the intent needs a paragraph (the request in the person's words plus decisions made along the way). Name each part the change deliberately adds beyond the literal request, such as a command, option, flag, file, fallback or guard, with the reason for it, so Review does not ask whether it is needed. In a stack, each layer ships with the intent for that layer.
 2. No Mistakes owns the review, checks, and PR. An expired wait is not a failure: reattach with `project ship` and no arguments.
 3. Bring every `ask-user` finding back to the person, except a `test` gate warning that only reports no live-validatable surface locally when static checks passed, and share the PR link at `checks-passed`. For a stack, share every layer's PR link.
 4. Check state with `project status` (PR head, stack layers, pipeline commits, finish command) or `project status --all` (worktrees, stack, starter, integration, open PRs, check progress).
