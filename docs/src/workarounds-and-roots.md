@@ -6,7 +6,7 @@ Temporary upstream fixes and forgotten external entry points quietly accumulate 
 
 When you pin an older package, patch around an upstream bug or force an option, you declare a dated workaround entry beside the code it changes. Each entry records why it exists, when to review it, how to undo it and optionally a probe that reproduces the upstream failure.
 
-While the workaround is still needed and before its review date, builds stay completely quiet. Once the review date passes or the probe stops reproducing the breakage, every build warns with the affected files and exact removal steps so you decide when cleanup is safe.
+While the workaround is still needed and before its review date, builds stay completely quiet. Past the review date, every build warns with the affected files and exact removal steps. When a probe stops reproducing the breakage, its check fails with those same steps instead.
 
 ```mermaid
 flowchart LR
