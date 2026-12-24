@@ -15,11 +15,9 @@ let
   orderedUnique =
     list:
     let
-      indexed =
-        let
-          go = i: xs: if xs == [ ] then [ ] else [{ index = i; file = builtins.head xs; }] ++ go (i + 1) (builtins.tail xs);
-        in
-        go 0 list;
+      indexed = builtins.genList (
+        i: { index = i; file = builtins.elemAt list i; }
+      ) (builtins.length list);
       first = builtins.zipAttrsWith (_: builtins.head) (
         map (entry: { ${entry.file} = entry.index; }) indexed
       );
@@ -34,16 +32,7 @@ let
       ...
     }:
     declaredIn:
-    let
-      declared = builtins.listToAttrs (
-        map (file: {
-          name = file;
-          value = true;
-        }) declaredIn
-      );
-      extra = builtins.filter (file: !(declared ? ${file})) (map repoPath files);
-    in
-    orderedUnique (declaredIn ++ extra);
+    orderedUnique (declaredIn ++ map repoPath files);
 
   messages =
     needs: name: w: where:
