@@ -23,6 +23,9 @@
       playbook = import ./nix/playbook.nix { inherit lib; };
       templates = import ./nix/templates.nix;
       workarounds = import ./nix/workarounds.nix;
+      mkScript = import ./nix/script.nix;
+      mkAstGrep = import ./nix/ast-grep.nix;
+      mkLoad = import ./nix/import-dir.nix;
       perSystem = lib.genAttrs supportedSystems (
         system:
         let
@@ -30,11 +33,11 @@
           scope = {
             inherit pkgs playbook templates;
             iets = iets.packages.${system}.default;
-            script = import ./nix/script.nix { inherit pkgs; };
-            astGrep = import ./nix/ast-grep.nix { inherit pkgs playbook; };
+            script = mkScript { inherit pkgs; };
+            astGrep = mkAstGrep { inherit pkgs playbook; };
           };
           call = lib.callPackageWith (pkgs // scope // packages);
-          load = import ./nix/import-dir.nix { inherit lib call; };
+          load = mkLoad { inherit lib call; };
           packages = load ./tools // load ./vendor // load ./integrations;
         in
         {

@@ -13,28 +13,20 @@
     { self, ... }@inputs:
 
     let
+      inherit (inputs.nixpkgs) lib;
       supportedSystems = [
         "x86_64-linux"
         "aarch64-linux"
       ];
-      forEachSupportedSystem =
-        f:
-        inputs.nixpkgs.lib.genAttrs supportedSystems (
-          system:
-          f {
-            inherit system;
-            pkgs = import inputs.nixpkgs { inherit system; };
-          }
-        );
-
       version = "3.13";
-
       scriptDir = ./scripts;
-    in
-    {
-      packages = forEachSupportedSystem (
-        { pkgs, system }:
+      loadWorkarounds =
+        if builtins.pathExists ./workarounds.nix then import ./workarounds.nix else _: { };
+      needs = if builtins.pathExists ./needs.nix then import ./needs.nix else { };
+      perSystem = lib.genAttrs supportedSystems (
+        system:
         let
+          pkgs = inputs.nixpkgs.legacyPackages.${system};
           lint = pkgs.writeShellApplication {
             name = "lint";
             runtimeInputs = [
@@ -47,35 +39,6 @@
             ];
             text = builtins.readFile (scriptDir + "/lint.sh");
           };
-        in
-        {
-          inherit lint;
-          turn-check = inputs.playbook.packages.${system}.playbook-turn-check;
-          skills = inputs.playbook.packages.${system}.playbook-skills;
-        }
-      );
-
-      checks = forEachSupportedSystem (
-        { pkgs, system }:
-        {
-          playbook = pkgs.runCommandLocal "playbook-lint" { } ''
-            cd ${self}
-            ${inputs.playbook.packages.${system}.playbook-lint}/bin/playbook-lint
-            touch $out
-          '';
-        }
-        // inputs.playbook.lib.workaroundChecks {
-          inherit pkgs;
-          today = self.lastModifiedDate;
-          workarounds =
-            if builtins.pathExists ./workarounds.nix then import ./workarounds.nix { inherit pkgs; } else { };
-          needs = if builtins.pathExists ./needs.nix then import ./needs.nix else { };
-        }
-      );
-
-      devShells = forEachSupportedSystem (
-        { pkgs, system }:
-        let
           concatMajorMinor =
             v:
             pkgs.lib.pipe v [
@@ -83,11 +46,29 @@
               (pkgs.lib.sublist 0 2)
               pkgs.lib.concatStrings
             ];
-
           python = pkgs."python${concatMajorMinor version}";
         in
         {
-          default = pkgs.mkShellNoCC {
+          packages = {
+            inherit lint;
+            turn-check = inputs.playbook.packages.${system}.playbook-turn-check;
+            skills = inputs.playbook.packages.${system}.playbook-skills;
+          };
+
+          checks = {
+            playbook = pkgs.runCommandLocal "playbook-lint" { } ''
+              cd ${self}
+              ${inputs.playbook.packages.${system}.playbook-lint}/bin/playbook-lint
+              touch $out
+            '';
+          }
+          // inputs.playbook.lib.workaroundChecks {
+            inherit pkgs needs;
+            today = self.lastModifiedDate;
+            workarounds = loadWorkarounds { inherit pkgs; };
+          };
+
+          devShells.default = pkgs.mkShellNoCC {
             venvDir = ".venv";
 
             postShellHook = ''
@@ -107,18 +88,22 @@
               venvVersionWarn
             '';
 
-            packages = with python.pkgs; [
+            packages = [
               inputs.playbook.packages.${system}.playbook-tools
-              vulture
+              python.pkgs.vulture
               pkgs.pydeps
               pkgs.ruff
-
-              venvShellHook
-              pip
-
+              python.pkgs.venvShellHook
+              python.pkgs.pip
             ];
           };
         }
       );
+      output = name: lib.mapAttrs (_: outputs: outputs.${name}) perSystem;
+    in
+    {
+      packages = output "packages";
+      checks = output "checks";
+      devShells = output "devShells";
     };
 }

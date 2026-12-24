@@ -12,6 +12,15 @@ let
     in
     if result.success then result.value else fallback;
 
+  toKeySet =
+    items:
+    builtins.listToAttrs (
+      map (name: {
+        inherit name;
+        value = true;
+      }) items
+    );
+
   unwrap =
     value:
     if lib.isAttrs value && value ? _type then
@@ -59,8 +68,10 @@ let
   named =
     path: option:
     let
-      foreign = lib.concatMap (d: if lib.isAttrs d.value then lib.attrNames d.value else [ ]) (
-        builtins.filter (d: !ours (toString d.file)) (definitions option)
+      foreign = toKeySet (
+        lib.concatMap (d: if lib.isAttrs d.value then lib.attrNames d.value else [ ]) (
+          builtins.filter (d: !ours (toString d.file)) (definitions option)
+        )
       );
       own = builtins.filter (d: lib.isAttrs d.value) (values option);
     in
@@ -69,7 +80,7 @@ let
       map (name: {
         root = "${path}.${name}";
         at = [ d.at ];
-      }) (builtins.filter (name: !builtins.elem name foreign) (lib.attrNames d.value))
+      }) (builtins.filter (name: !(foreign ? ${name})) (lib.attrNames d.value))
     ) own;
 
   packages =
@@ -92,17 +103,19 @@ let
     }) (lib.groupBy (e: e.root) entries);
 
   hostRoots = merged (
-    enabled "services" options.services config.services
-    ++ enabled "programs" options.programs config.programs
-    ++ enabled "virtualisation" options.virtualisation config.virtualisation
-    ++ named "systemd.services" options.systemd.services
-    ++ named "systemd.timers" options.systemd.timers
-    ++ named "systemd.user.services" options.systemd.user.services
-    ++ named "systemd.user.timers" options.systemd.user.timers
-    ++ named "virtualisation.oci-containers.containers" (
-      options.virtualisation.oci-containers.containers or { }
-    )
-    ++ packages "environment.systemPackages" options.environment.systemPackages
+    builtins.concatLists [
+      (enabled "services" options.services config.services)
+      (enabled "programs" options.programs config.programs)
+      (enabled "virtualisation" options.virtualisation config.virtualisation)
+      (named "systemd.services" options.systemd.services)
+      (named "systemd.timers" options.systemd.timers)
+      (named "systemd.user.services" options.systemd.user.services)
+      (named "systemd.user.timers" options.systemd.user.timers)
+      (named "virtualisation.oci-containers.containers" (
+        options.virtualisation.oci-containers.containers or { }
+      ))
+      (packages "environment.systemPackages" options.environment.systemPackages)
+    ]
   );
 
   users = attempt (options.home-manager.users.valueMeta.attrs or { }) { };
@@ -115,11 +128,13 @@ let
         path = "home-manager.users.${user}";
       in
       merged (
-        enabled "${path}.services" options.services config.services
-        ++ enabled "${path}.programs" options.programs config.programs
-        ++ named "${path}.systemd.user.services" options.systemd.user.services
-        ++ named "${path}.systemd.user.timers" options.systemd.user.timers
-        ++ packages "${path}.home.packages" options.home.packages
+        builtins.concatLists [
+          (enabled "${path}.services" options.services config.services)
+          (enabled "${path}.programs" options.programs config.programs)
+          (named "${path}.systemd.user.services" options.systemd.user.services)
+          (named "${path}.systemd.user.timers" options.systemd.user.timers)
+          (packages "${path}.home.packages" options.home.packages)
+        ]
       )
     ) users
   );
@@ -148,13 +163,16 @@ let
 
   roots = hostRoots ++ userRoots;
   names = map (r: r.root) roots;
+  nameSet = toKeySet names;
   servedBy =
     need: lib.unique (need.servedBy ++ map (r: r.root) (builtins.filter (servedHere need) roots));
   served = lib.concatMap servedBy needs;
+  servedSet = toKeySet served;
   parentNames = lib.unique (lib.concatMap (n: if n.partOf == null then [ ] else [ n.partOf ]) needs);
-  dangling = n: builtins.filter (s: !builtins.elem s names) n.servedBy;
+  parentSet = toKeySet parentNames;
+  dangling = n: builtins.filter (s: !(nameSet ? ${s})) n.servedBy;
   empty = builtins.filter (
-    n: (servedBy n) == [ ] && !(builtins.elem n.name parentNames) && dangling n == [ ]
+    n: (servedBy n) == [ ] && !(parentSet ? ${n.name}) && dangling n == [ ]
   ) needs;
 in
 {
@@ -162,9 +180,9 @@ in
   names = names;
   needs = map (n: {
     inherit (n) name experience partOf;
-    roots = builtins.filter (r: builtins.elem r names) (servedBy n);
+    roots = builtins.filter (r: nameSet ? ${r}) (servedBy n);
   }) needs;
-  unserved = builtins.filter (r: !builtins.elem r.root served) roots;
+  unserved = builtins.filter (r: !(servedSet ? ${r.root})) roots;
   lost =
     lib.concatMap (
       n:
