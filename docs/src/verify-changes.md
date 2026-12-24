@@ -6,6 +6,8 @@ Instead of accumulating mock-heavy unit-test suites, Playbook proves changes by 
 
 Deterministic checks in `nix flake check` and end-of-turn evaluation carry everything a compiler or linter can prove. For behavior a person meets directly, verification runs only when changed paths touch that experience:
 
+In a Nix project, the deterministic pass also lints Nix files for evaluation patterns that make builds slow. A warning fails lint, and its automatic fix applies when you ask lint to fix findings. Silence one finding with a rule-specific `# nixperf: ignore[...]` comment; that exact directive is the one Nix comment the no-comments rule accepts.
+
 | Project surface | How it is verified |
 | --- | --- |
 | System or server configuration | Boot a throwaway virtual machine from the real declaration and use the service as a client would. |
@@ -29,6 +31,7 @@ The agent that writes a change never approves it. Public copy, spending money an
 ## How it's built
 
 - [Verify skill](../../skills/playbook-verify/)
+- [Nix evaluation lint](../../vendor/nixperf/)
 - [No-automated-tests lint rules](../../checks/rules/)
 - [Stateful model integration](../../integrations/tear/integration.json)
 - [Shared agent instructions](../../starter/agents/AGENTS.md)
