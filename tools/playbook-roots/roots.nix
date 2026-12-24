@@ -128,11 +128,13 @@ let
         path = "home-manager.users.${user}";
       in
       merged (
-        enabled "${path}.services" options.services config.services
-        ++ enabled "${path}.programs" options.programs config.programs
-        ++ named "${path}.systemd.user.services" options.systemd.user.services
-        ++ named "${path}.systemd.user.timers" options.systemd.user.timers
-        ++ packages "${path}.home.packages" options.home.packages
+        builtins.concatLists [
+          (enabled "${path}.services" options.services config.services)
+          (enabled "${path}.programs" options.programs config.programs)
+          (named "${path}.systemd.user.services" options.systemd.user.services)
+          (named "${path}.systemd.user.timers" options.systemd.user.timers)
+          (packages "${path}.home.packages" options.home.packages)
+        ]
       )
     ) users
   );
