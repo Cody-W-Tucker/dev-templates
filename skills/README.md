@@ -14,7 +14,7 @@ This directory holds the agent skills the playbook ships. Projects receive them 
 | `playbook-report-issue` | Model | Offers to file a playbook bug when the playbook caused friction. |
 | `playbook-request-feature` | Model | Offers to send a proven lesson or improvement back upstream. |
 
-Each skill directory has a `SKILL.md` and optional `references/` guides. `submission.md` holds the shared issue submission procedure for the report and feature-request skills. Those two skills follow the GitHub issue forms in `.github/ISSUE_TEMPLATE/`.
+Each skill directory has a `SKILL.md` and optional `references/` guides. `submission.md` holds the shared issue submission procedure for the report and feature-request skills. Those two skills follow the GitHub issue templates in `.github/ISSUE_TEMPLATE/`.
 
 `nix/playbook.nix` packages each skill directory. `playbook-skills` links them into `.agents/skills` and `.claude/skills`; integration skills join when their package is in the dev shell. Home Manager installs the same bundle with the No Mistakes skill.
 
