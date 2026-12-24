@@ -107,6 +107,7 @@ docs_check() {
   out=$(mktemp -d)
   trap 'rm -rf -- "$out"' EXIT
   mdbook build "$root/docs" --dest-dir "$out"
+  python3 "$PLAYBOOK_DOCS_LINT" "$root"
 }
 
 case "${1:-}" in

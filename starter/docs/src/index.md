@@ -1,4 +1,13 @@
 # Introduction
 
-What this project gives the people who use it, in one or two sentences.
-Each feature they meet gets its own page, listed in `SUMMARY.md`.
+Why this project exists and what it gives the people who use it.
+
+## The loop
+
+Describe the core workflow in a short paragraph and a small Mermaid diagram.
+
+## How it works
+
+| Principle | Here |
+| --- | --- |
+| Example | How this project delivers it |
