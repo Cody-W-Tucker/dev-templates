@@ -9,7 +9,7 @@ init   Seed docs/ with the playbook's book once: local instructions in
        diagram support. The project owns the copies afterwards. Prints
        the pipeline instructions and the flake check to add.
 rules  Print the locked writing standard followed by this project's docs/AGENTS.md.
-check  Build the book and fail on a dead link to a page or a repository file.
+check  Build the book, fail on a dead link, and enforce the manual lint rules.
 EOF
 }
 
@@ -79,7 +79,7 @@ Add the document and review instructions to .no-mistakes.yaml:
 
 $(cat "$PLAYBOOK_DOCS_PIPELINE")
 
-Add a flake check, so nix flake check fails on a dead link:
+Add a flake check, so nix flake check fails on a dead link or a manual lint violation:
 
   docs = pkgs.runCommandLocal "docs" { } ''
     cd \${self}
@@ -107,6 +107,7 @@ docs_check() {
   out=$(mktemp -d)
   trap 'rm -rf -- "$out"' EXIT
   mdbook build "$root/docs" --dest-dir "$out"
+  python3 "$PLAYBOOK_DOCS_LINT" "$root"
 }
 
 case "${1:-}" in
