@@ -64,21 +64,20 @@
               ${inputs.playbook.packages.${system}.playbook-tools}/bin/playbook-open bash elixir nix
             '';
 
-            packages =
-              [
-                inputs.playbook.packages.${system}.playbook-tools
-                pkgs.elixir
-                pkgs.git
-                pkgs.nodejs_22
-              ]
-              ++ pkgs.lib.optionals pkgs.stdenv.isLinux [
-                pkgs.gigalixir
-                pkgs.inotify-tools
-                pkgs.libnotify
-              ]
-              ++ pkgs.lib.optionals pkgs.stdenv.isDarwin [
-                pkgs.terminal-notifier
-              ];
+            packages = [
+              inputs.playbook.packages.${system}.playbook-tools
+              pkgs.elixir
+              pkgs.git
+              pkgs.nodejs_22
+            ]
+            ++ pkgs.lib.optionals pkgs.stdenv.isLinux [
+              pkgs.gigalixir
+              pkgs.inotify-tools
+              pkgs.libnotify
+            ]
+            ++ pkgs.lib.optionals pkgs.stdenv.isDarwin [
+              pkgs.terminal-notifier
+            ];
           };
         }
       );

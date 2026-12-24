@@ -15,24 +15,22 @@ let
   orderedUnique =
     list:
     let
-      indexed = builtins.genList (
-        i: { index = i; file = builtins.elemAt list i; }
-      ) (builtins.length list);
+      indexed = builtins.genList (i: {
+        index = i;
+        file = builtins.elemAt list i;
+      }) (builtins.length list);
       first = builtins.zipAttrsWith (_: builtins.head) (
         map (entry: { ${entry.file} = entry.index; }) indexed
       );
     in
-    map (entry: entry.file) (
-      builtins.filter (entry: entry.index == first.${entry.file}) indexed
-    );
+    map (entry: entry.file) (builtins.filter (entry: entry.index == first.${entry.file}) indexed);
 
   sites =
     {
       files ? [ ],
       ...
     }:
-    declaredIn:
-    orderedUnique (declaredIn ++ map repoPath files);
+    declaredIn: orderedUnique (declaredIn ++ map repoPath files);
 
   messages =
     needs: name: w: where:
