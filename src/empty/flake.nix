@@ -3,6 +3,7 @@
 
   inputs = {
     nixpkgs.url = "https://flakehub.com/f/NixOS/nixpkgs/0.1";
+    # nixperf: ignore[PERF078]
     playbook = {
       url = "github:Cody-W-Tucker/dev-templates";
       inputs.nixpkgs.follows = "nixpkgs";

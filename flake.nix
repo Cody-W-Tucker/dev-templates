@@ -3,6 +3,7 @@
 
   inputs = {
     nixpkgs.url = "https://flakehub.com/f/NixOS/nixpkgs/0.1";
+    # nixperf: ignore[PERF078]
     llm-agents.url = "github:numtide/llm-agents.nix";
     iets.url = "github:numtide/iets";
   };

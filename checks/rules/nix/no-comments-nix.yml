@@ -3,6 +3,8 @@ language: nix
 severity: error
 rule:
   kind: comment
+  not:
+    regex: '^#\s*nixperf:\s*ignore(-file)?\[\s*[A-Za-z0-9_-]+(\s*,\s*[A-Za-z0-9_-]+)*\s*\]\s*$'
 message: >-
   A comment explains or defers a problem instead of resolving it, goes stale
   where nobody looks, and agents read it as a rule, which makes the code

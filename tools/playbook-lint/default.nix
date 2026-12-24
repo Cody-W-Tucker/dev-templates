@@ -1,6 +1,7 @@
 {
   astGrep,
   jq,
+  nixperf,
   ratchet,
   script,
   yq-go,
@@ -11,6 +12,7 @@ script (
     name = "playbook-lint";
     runtimeInputs = astGrep.runtimeInputs ++ [
       jq
+      nixperf
       ratchet
       yq-go
     ];

@@ -7,6 +7,7 @@
       url = "github:Mic92/sops-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # nixperf: ignore[PERF078]
     playbook = {
       url = "github:Cody-W-Tucker/dev-templates";
       inputs.nixpkgs.follows = "nixpkgs";

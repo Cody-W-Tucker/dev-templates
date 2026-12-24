@@ -1,5 +1,6 @@
 {
   pkgs,
+  nixperf,
   playbook-agent-ready,
   playbook-agents,
   playbook-lint,
@@ -15,6 +16,7 @@
 pkgs.symlinkJoin {
   name = "playbook-tools";
   paths = [
+    nixperf
     playbook-agent-ready
     playbook-agents
     playbook-lint
