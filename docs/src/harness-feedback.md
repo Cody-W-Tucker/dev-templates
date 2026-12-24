@@ -16,7 +16,7 @@ Turning on the playbook agent shell in Claude Code, OpenCode and Pi runs every a
 
 ## Shared skills and daemon
 
-The Home Manager module also exposes the shared skill bundle — the playbook skills, No Mistakes and the `vision` skill for drafting or refining `STRATEGY.md` on an interactive review board.
+The Home Manager module also exposes the shared skill bundle — the playbook skills and No Mistakes.
 
 On Linux, Home Manager manages the No Mistakes background daemon. Switching to a newer No Mistakes version restarts the daemon automatically, which interrupts any pipeline run currently in flight.
 

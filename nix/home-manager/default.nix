@@ -100,17 +100,9 @@ in
     skills = lib.mkOption {
       type = lib.types.attrsOf lib.types.path;
       readOnly = true;
-      description = "Every skill the playbook loop runs on, by skill directory name: the playbook's own, `no-mistakes` for the pipeline `project ship` submits to, and `vision` for the Vision section of `STRATEGY.md`. The harness configuration installs them.";
+      description = "Every skill the playbook loop runs on, by skill directory name: the playbook's own and `no-mistakes` for the pipeline `project ship` submits to. The harness configuration installs them.";
       default = playbook.skills // {
         no-mistakes = "${agents.no-mistakes.src}/skills/no-mistakes";
-        vision = "${
-          pkgs.fetchFromGitHub {
-            owner = "kunchenguid";
-            repo = "vision";
-            rev = "acf4d656188e55ce9633774e4d0c848e9ae49a02";
-            hash = "sha256-nHweNF9lUhwbeC58XBSlgGfbVGZvJTfRoNAO/vLdkoQ=";
-          }
-        }/skills/vision";
       };
     };
     shell = lib.mkEnableOption "the agent shell in Claude Code, OpenCode and Pi: each command runs in the playbook's baseline runtime with the project flake's default dev shell, never its .envrc, loaded on top, so the dev shell carries only what the project adds";
@@ -122,7 +114,6 @@ in
         home.packages = [
           harness
           agents.no-mistakes
-          packages.${system}.backpass
           ratchet
         ];
       }
