@@ -23,7 +23,7 @@ OPERATOR_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("journalctl", re.compile(r"\bjournalctl\b")),
     ("sops edit", re.compile(r"\bsops\b(?:\s+-\S+(?:\s+\S+)?)*\s+edit\b")),
     ("git revert", re.compile(r"\bgit\b(?:\s+-\S+(?:\s+\S+)?)*\s+revert\b")),
-    ("curl http", re.compile(r"\bcurl\b(?:\s+-\S+(?:\s+\S+)?)*\s+https?://")),
+    ("curl http", re.compile(r"\bcurl\b(?:\s+-\S+(?:\s+\S+)?)*\s+[\"'`]?https?://")),
 )
 
 
@@ -90,8 +90,8 @@ def split_sentences(paragraph: str) -> list[str]:
         lambda m: m.group(1).replace(".", " "), normalized
     )
     normalized = URL_RE.sub("link", normalized)
-    normalized = re.sub(r"(?<=\w)\.(?=\w)", " ", normalized)
     normalized = _protect_abbreviations(normalized)
+    normalized = re.sub(r"(?<=\w)\.(?=\w)", " ", normalized)
     closers = "\"'\u201d\u2019)]}*_~`"
     parts: list[str] = []
     start = 0
@@ -237,12 +237,24 @@ def extract_repo_links(rel: str, lines: list[str]) -> list[str]:
     return targets
 
 
+def check_operator_commands(
+    rel: str, start_line: int, text: str, errors: list[str]
+) -> None:
+    for label, pattern in OPERATOR_PATTERNS:
+        if pattern.search(text):
+            errors.append(
+                f'docs/src/{rel}:{start_line}: operator command "{label}" belongs in a skill, '
+                f"not the human manual"
+            )
+
+
 def flush_paragraph(
     rel: str, start_line: int, para_lines: list[str], errors: list[str]
 ) -> None:
     if not para_lines:
         return
     paragraph = " ".join(part.strip() for part in para_lines)
+    check_operator_commands(rel, start_line, paragraph, errors)
     for sentence in split_sentences(paragraph):
         words = count_words(sentence)
         if words > MAX_SENTENCE_WORDS:
@@ -258,6 +270,7 @@ def flush_bullet(
     if not bullet_lines:
         return
     body = " ".join(part.strip() for part in bullet_lines)
+    check_operator_commands(rel, start_line, body, errors)
     words = count_words(body)
     if words > MAX_ITEM_WORDS:
         errors.append(
@@ -277,6 +290,8 @@ def check_page(rel: str, path: Path, errors: list[str]) -> None:
     bullet_start = 0
     bullet_indent = 0
     bullet_after_blank = False
+    prev_blank = True
+    in_indented_code = False
     h2_sections: list[tuple[str, int]] = []
 
     for idx, raw_line in enumerate(lines, start=1):
@@ -315,7 +330,15 @@ def check_page(rel: str, path: Path, errors: list[str]) -> None:
             para_lines = []
             if bullet_lines:
                 bullet_after_blank = True
+            prev_blank = True
             continue
+
+        was_after_blank = prev_blank
+        prev_blank = False
+        indent_prefix = line[: len(line) - len(line.lstrip())]
+        line_indent = len(indent_prefix.expandtabs(4))
+        if line_indent < 4:
+            in_indented_code = False
 
         if bullet_after_blank:
             bullet_after_blank = False
@@ -323,15 +346,9 @@ def check_page(rel: str, path: Path, errors: list[str]) -> None:
                 flush_bullet(rel, bullet_start, bullet_lines, errors)
                 bullet_lines = []
 
-        for label, pattern in OPERATOR_PATTERNS:
-            if pattern.search(line):
-                errors.append(
-                    f'docs/src/{rel}:{idx}: operator command "{label}" belongs in a skill, '
-                    f"not the human manual"
-                )
-
         h2_match = H2_RE.match(stripped)
         if h2_match and not is_blockquote:
+            check_operator_commands(rel, idx, stripped, errors)
             flush_paragraph(rel, para_start, para_lines, errors)
             flush_bullet(rel, bullet_start, bullet_lines, errors)
             para_lines = []
@@ -345,6 +362,7 @@ def check_page(rel: str, path: Path, errors: list[str]) -> None:
             continue
 
         if stripped.startswith("#"):
+            check_operator_commands(rel, idx, stripped, errors)
             flush_paragraph(rel, para_start, para_lines, errors)
             flush_bullet(rel, bullet_start, bullet_lines, errors)
             para_lines = []
@@ -391,6 +409,7 @@ def check_page(rel: str, path: Path, errors: list[str]) -> None:
                 continue
             cells = split_table_cells(stripped)
             for cell in cells:
+                check_operator_commands(rel, idx, cell, errors)
                 words = count_words(cell)
                 if words > MAX_ITEM_WORDS:
                     errors.append(
@@ -399,6 +418,21 @@ def check_page(rel: str, path: Path, errors: list[str]) -> None:
                     )
             continue
 
+        if (
+            line_indent >= 4
+            and not para_lines
+            and not bullet_lines
+            and (was_after_blank or in_indented_code)
+        ):
+            if not in_indented_code:
+                errors.append(
+                    f"docs/src/{rel}:{idx}: indented code blocks are banned in the manual "
+                    f"(only mermaid diagrams are allowed); keep snippets and procedures in skills"
+                )
+            in_indented_code = True
+            continue
+
+        in_indented_code = False
         if not para_lines:
             para_start = idx
         para_lines.append(line)
