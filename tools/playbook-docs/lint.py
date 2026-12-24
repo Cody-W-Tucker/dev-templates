@@ -70,13 +70,15 @@ def _protect_abbreviations(text: str) -> str:
     )
 
     def acronym_repl(m: re.Match[str]) -> str:
-        return m.group(0).replace(".", placeholder)
+        token = m.group(0)
+        if following_continues(m.string, m.end()):
+            return token.replace(".", placeholder)
+        return token[:-1].replace(".", placeholder) + "."
 
     text = re.sub(r"(?:\b[A-Za-z]\.){2,}", acronym_repl, text)
 
     def initial_repl(m: re.Match[str]) -> str:
-        rest = m.string[m.end() :].lstrip()
-        if m.group(1).isupper() and rest[:1].isupper():
+        if following_continues(m.string, m.end()):
             return m.group(1) + placeholder
         return m.group(0)
 
@@ -231,7 +233,7 @@ def extract_repo_links(rel: str, lines: list[str]) -> list[str]:
             normalized = posixpath.normpath(posixpath.join(page_repo_dir, target))
             if normalized in (".", "") or normalized.startswith("../") or normalized == "..":
                 continue
-            if "/" in normalized:
+            if normalized == "docs/src" or normalized.startswith("docs/src/"):
                 continue
             targets.append(normalized)
     return targets
@@ -240,8 +242,9 @@ def extract_repo_links(rel: str, lines: list[str]) -> list[str]:
 def check_operator_commands(
     rel: str, start_line: int, text: str, errors: list[str]
 ) -> None:
+    plain = re.sub(r"[`*_]+", "", text)
     for label, pattern in OPERATOR_PATTERNS:
-        if pattern.search(text):
+        if pattern.search(plain):
             errors.append(
                 f'docs/src/{rel}:{start_line}: operator command "{label}" belongs in a skill, '
                 f"not the human manual"
@@ -289,6 +292,7 @@ def check_page(rel: str, path: Path, errors: list[str]) -> None:
     bullet_lines: list[str] = []
     bullet_start = 0
     bullet_indent = 0
+    bullet_content_indent = 0
     bullet_after_blank = False
     prev_blank = True
     in_indented_code = False
@@ -340,6 +344,7 @@ def check_page(rel: str, path: Path, errors: list[str]) -> None:
         if line_indent < 4:
             in_indented_code = False
 
+        was_bullet_after_blank = bullet_after_blank
         if bullet_after_blank:
             bullet_after_blank = False
             if not line.startswith((" ", "\t")):
@@ -353,6 +358,8 @@ def check_page(rel: str, path: Path, errors: list[str]) -> None:
             flush_bullet(rel, bullet_start, bullet_lines, errors)
             para_lines = []
             bullet_lines = []
+            prev_blank = True
+            in_indented_code = False
             heading = normalize_heading(h2_match.group(1))
             h2_sections.append((heading, idx))
             if heading.lower() == "changing it":
@@ -367,6 +374,8 @@ def check_page(rel: str, path: Path, errors: list[str]) -> None:
             flush_bullet(rel, bullet_start, bullet_lines, errors)
             para_lines = []
             bullet_lines = []
+            prev_blank = True
+            in_indented_code = False
             continue
 
         if NUMBERED_LIST_RE.match(line):
@@ -391,11 +400,24 @@ def check_page(rel: str, path: Path, errors: list[str]) -> None:
             para_lines = []
             bullet_start = idx
             bullet_indent = indent
+            bullet_content_indent = len(
+                line[: bullet_match.start(2)].expandtabs(4)
+            )
             bullet_lines = [bullet_match.group(2)]
             bullet_after_blank = False
             continue
 
         if bullet_lines and not stripped.startswith("|"):
+            if was_bullet_after_blank and line_indent >= bullet_content_indent + 4:
+                flush_bullet(rel, bullet_start, bullet_lines, errors)
+                bullet_lines = []
+                if not in_indented_code:
+                    errors.append(
+                        f"docs/src/{rel}:{idx}: indented code blocks are banned in the manual "
+                        f"(only mermaid diagrams are allowed); keep snippets and procedures in skills"
+                    )
+                in_indented_code = True
+                continue
             bullet_lines.append(stripped)
             continue
 
