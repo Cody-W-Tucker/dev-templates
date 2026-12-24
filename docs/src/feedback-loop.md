@@ -14,7 +14,9 @@ When work in a downstream project proves a recurring lesson, a check or a skill 
 
 Every shared rule in the playbook links back to a recorded lesson capturing the real failure that justified it, so rules do not accumulate without evidence.
 
-Before merge, guidance linting (`backpass`) also checks agent instructions and skills for contradictions, stale references and unchecked claims — failing lint when instructions contradict themselves or point at missing pieces.
+Before merge, guidance linting (`ratchet`) checks agent instructions and skills for conflicts, stale references and unchecked claims — failing lint when instructions contradict themselves or point at missing pieces.
+
+`backpass` analyzes past session transcripts outside the merge gate and proposes `AGENTS.md` improvements.
 
 ## How it's built
 
@@ -22,4 +24,5 @@ Before merge, guidance linting (`backpass`) also checks agent instructions and s
 - [Request-feature skill](../../skills/playbook-request-feature/)
 - [Rule lessons and checker](../../checks/lessons/)
 - [Lessons CLI](../../tools/playbook-lessons/)
-- [Guidance linter](../../vendor/backpass/)
+- [Guidance linter](../../vendor/ratchet/)
+- [Session transcript auditor](../../vendor/backpass/)
