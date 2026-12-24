@@ -34,6 +34,49 @@ def count_words(text: str) -> int:
     return len(WORD_RE.findall(cleaned))
 
 
+ABBR_ALWAYS = (
+    r"e\.g|i\.e|dr|mr|mrs|ms|prof|sr|jr|st|vs|cf|viz|"
+    r"approx|dept|inc|ltd|corp"
+)
+ABBR_CONDITIONAL = r"etc|fig|al"
+
+
+def _protect_abbreviations(text: str) -> str:
+    placeholder = "\x00"
+
+    def following_is_lower(s: str, end: int) -> bool:
+        rest = s[end:].lstrip()
+        return bool(rest) and (rest[0].islower() or rest[0].isdigit())
+
+    def always_repl(m: re.Match[str]) -> str:
+        return m.group(0).replace(".", placeholder)
+
+    def conditional_repl(m: re.Match[str]) -> str:
+        if following_is_lower(m.string, m.end()):
+            return m.group(0).replace(".", placeholder)
+        return m.group(0)
+
+    text = re.sub(
+        rf"\b(?:{ABBR_ALWAYS})\.", always_repl, text, flags=re.IGNORECASE
+    )
+    text = re.sub(
+        rf"\b(?:{ABBR_CONDITIONAL})\.", conditional_repl, text, flags=re.IGNORECASE
+    )
+
+    def acronym_repl(m: re.Match[str]) -> str:
+        if following_is_lower(m.string, m.end()):
+            return m.group(0).replace(".", placeholder)
+        return m.group(0)
+
+    text = re.sub(r"(?:\b[A-Za-z]\.){2,}", acronym_repl, text)
+
+    def initial_repl(m: re.Match[str]) -> str:
+        return m.group(1) + placeholder
+
+    text = re.sub(r"\b([A-Za-z])\.", initial_repl, text)
+    return text
+
+
 def split_sentences(paragraph: str) -> list[str]:
     normalized = LINK_RE.sub(r"\1", paragraph)
     normalized = INLINE_CODE_RE.sub(
@@ -41,8 +84,88 @@ def split_sentences(paragraph: str) -> list[str]:
     )
     normalized = URL_RE.sub("link", normalized)
     normalized = re.sub(r"(?<=\w)\.(?=\w)", " ", normalized)
-    parts = re.split(r"[.!?]+(?:\s+|$)", normalized)
-    return [part.strip() for part in parts if part.strip()]
+    normalized = _protect_abbreviations(normalized)
+    closers = "\"'\u201d\u2019)]}*_~`"
+    parts: list[str] = []
+    start = 0
+    i = 0
+    n = len(normalized)
+    while i < n:
+        if normalized[i] in ".!?":
+            j = i
+            while j < n and normalized[j] in ".!?":
+                j += 1
+            k = j
+            while k < n and normalized[k] in closers:
+                k += 1
+            if k >= n:
+                parts.append(normalized[start:k])
+                start = k
+                i = k
+                continue
+            if normalized[k].isspace():
+                parts.append(normalized[start:k])
+                start = k
+                i = k
+                continue
+            i = j
+            continue
+        i += 1
+    if start < n:
+        parts.append(normalized[start:])
+    return [
+        part.replace("\x00", ".").strip() for part in parts if part.strip()
+    ]
+
+
+def normalize_heading(text: str) -> str:
+    normalized = text.strip()
+    normalized = re.sub(r"\s*#+\s*$", "", normalized)
+    for curly in "\u2019\u2018\u02bc`\u00b4":
+        normalized = normalized.replace(curly, "'")
+    return re.sub(r"\s+", " ", normalized).strip()
+
+
+def split_table_cells(stripped: str) -> list[str]:
+    cells: list[str] = []
+    current: list[str] = []
+    in_code = False
+    code_run = 0
+    i = 0
+    n = len(stripped)
+    while i < n:
+        ch = stripped[i]
+        if ch == "\\" and i + 1 < n:
+            current.append(stripped[i + 1])
+            i += 2
+            continue
+        if ch == "`":
+            j = i
+            while j < n and stripped[j] == "`":
+                j += 1
+            run = j - i
+            if not in_code:
+                in_code = True
+                code_run = run
+            elif run == code_run:
+                in_code = False
+                code_run = 0
+            current.append(stripped[i:j])
+            i = j
+            continue
+        if ch == "|" and not in_code:
+            cells.append("".join(current))
+            current = []
+            i += 1
+            continue
+        current.append(ch)
+        i += 1
+    cells.append("".join(current))
+    if stripped.startswith("|") and cells and not cells[0].strip():
+        cells.pop(0)
+    if cells and not cells[-1].strip() and len(stripped) > 1 and stripped.rstrip().endswith("|") and not stripped.rstrip().endswith("\\|") and not in_code:
+        cells.pop()
+    return [cell.strip() for cell in cells]
 
 
 def summary_pages(summary_path: Path) -> set[str]:
@@ -56,17 +179,52 @@ def summary_pages(summary_path: Path) -> set[str]:
     return pages
 
 
+LINK_TOKEN_RE = re.compile(r"(!?)\[[^\]]*\]\(([^)]+)\)")
+INLINE_CODE_SPAN_RE = re.compile(r"(`+)(.+?)\1")
+
+
 def extract_repo_links(rel: str, lines: list[str]) -> list[str]:
     targets: list[str] = []
-    rel_dir = posixpath.dirname(rel)
+    page_repo_dir = posixpath.dirname(posixpath.join("docs/src", rel))
+    in_fence = False
+    fence_char = ""
+    fence_len = 0
     for line in lines:
-        for _, raw_target in LINK_RE.findall(line):
-            target = raw_target.split("#", 1)[0].strip()
-            if not target or target.startswith(("http://", "https://", "mailto:")):
+        fence_match = FENCE_RE.match(line)
+        if fence_match:
+            marker = fence_match.group(2)
+            info = fence_match.group(3).strip()
+            if not in_fence:
+                in_fence = True
+                fence_char = marker[0]
+                fence_len = len(marker)
+            elif marker[0] == fence_char and len(marker) >= fence_len and not info:
+                in_fence = False
+                fence_char = ""
+                fence_len = 0
+            continue
+        if in_fence:
+            continue
+        without_code = INLINE_CODE_SPAN_RE.sub(" ", line)
+        for is_image, raw_target in LINK_TOKEN_RE.findall(without_code):
+            if is_image:
                 continue
-            normalized = posixpath.normpath(
-                posixpath.join(rel_dir, target) if rel_dir else target
-            )
+            raw = raw_target.strip()
+            if raw.startswith("<"):
+                end = raw.find(">")
+                target = raw[1:end] if end != -1 else raw.strip("<>")
+            else:
+                target = raw.split()[0] if raw.split() else ""
+            target = target.split("#", 1)[0].strip()
+            if not target or target.startswith(
+                ("http://", "https://", "mailto:", "/", "#")
+            ):
+                continue
+            normalized = posixpath.normpath(posixpath.join(page_repo_dir, target))
+            if normalized in (".", "") or normalized.startswith("../") or normalized == "..":
+                continue
+            if "/" in normalized:
+                continue
             targets.append(normalized)
     return targets
 
@@ -109,6 +267,7 @@ def check_page(rel: str, path: Path, errors: list[str]) -> None:
     para_start = 0
     bullet_lines: list[str] = []
     bullet_start = 0
+    bullet_indent = 0
     h2_sections: list[tuple[str, int]] = []
 
     for idx, line in enumerate(lines, start=1):
@@ -140,6 +299,10 @@ def check_page(rel: str, path: Path, errors: list[str]) -> None:
         if in_fence:
             continue
 
+        is_blockquote = bool(re.match(r"^\s*>", line))
+        if is_blockquote:
+            line = re.sub(r"^\s*(?:> ?)+", "", line)
+
         stripped = line.strip()
         if not stripped:
             flush_paragraph(rel, para_start, para_lines, errors)
@@ -156,12 +319,12 @@ def check_page(rel: str, path: Path, errors: list[str]) -> None:
                 )
 
         h2_match = H2_RE.match(stripped)
-        if h2_match:
+        if h2_match and not is_blockquote:
             flush_paragraph(rel, para_start, para_lines, errors)
             flush_bullet(rel, bullet_start, bullet_lines, errors)
             para_lines = []
             bullet_lines = []
-            heading = h2_match.group(1)
+            heading = normalize_heading(h2_match.group(1))
             h2_sections.append((heading, idx))
             if heading.lower() == "changing it":
                 errors.append(
@@ -169,7 +332,7 @@ def check_page(rel: str, path: Path, errors: list[str]) -> None:
                 )
             continue
 
-        if stripped.startswith("#") or stripped.startswith(">"):
+        if stripped.startswith("#"):
             flush_paragraph(rel, para_start, para_lines, errors)
             flush_bullet(rel, bullet_start, bullet_lines, errors)
             para_lines = []
@@ -189,14 +352,19 @@ def check_page(rel: str, path: Path, errors: list[str]) -> None:
 
         bullet_match = BULLET_RE.match(line)
         if bullet_match:
+            indent = len(bullet_match.group(1).expandtabs(4))
+            if bullet_lines and indent > bullet_indent:
+                bullet_lines.append(bullet_match.group(2))
+                continue
             flush_paragraph(rel, para_start, para_lines, errors)
             flush_bullet(rel, bullet_start, bullet_lines, errors)
             para_lines = []
             bullet_start = idx
+            bullet_indent = indent
             bullet_lines = [bullet_match.group(2)]
             continue
 
-        if bullet_lines and line.startswith((" ", "\t")):
+        if bullet_lines and not stripped.startswith("|"):
             bullet_lines.append(stripped)
             continue
 
@@ -208,7 +376,7 @@ def check_page(rel: str, path: Path, errors: list[str]) -> None:
             para_lines = []
             if TABLE_SEP_RE.match(stripped):
                 continue
-            cells = [cell.strip() for cell in stripped.strip("|").split("|")]
+            cells = split_table_cells(stripped)
             for cell in cells:
                 words = count_words(cell)
                 if words > MAX_ITEM_WORDS:
