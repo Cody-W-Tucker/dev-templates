@@ -1,16 +1,10 @@
 # Start a project from a template
 
-Each template gives you a project directory with a dev shell for its language.
+Each template gives you a fresh project directory with a Nix dev shell and the playbook baseline already wired in.
 
 ## What your choice gives you
 
-Your choice sets the language toolchain in the new project. The project directory holds the template files. The dev shell holds the packages for that language.
-
-The shell opens with those packages on `PATH`. Your edits stay ordinary project files.
-
-## Which tools and checks you see
-
-Each shell carries its language tools and its lint. The lint runs in the No Mistakes pipeline. Each shell also carries Prettier from the playbook version your project locks, for Markdown you format yourself. No hook, check or pipeline step runs it for you.
+Your template sets the language toolchain and linter for the new project. Opening the dev shell puts those packages and the locked playbook tools on `PATH`, while your source stays ordinary project files.
 
 | For | Template identifier |
 | --- | --- |
@@ -26,20 +20,17 @@ Each shell carries its language tools and its lint. The lint runs in the No Mist
 | [Python](https://python.org) | `python` |
 | Shell scripts | [`shell`](../../src/shell/) |
 
-The linked directory shows what its shell carries. The identifier names the template, not the shell. Adopted templates also carry the playbook checks from [Adopt the playbook checks](adopt-playbook.md).
+The identifier names the template, not the shell. Opening the first dev shell creates `checks/playbook.yml` for the adopted languages so you can commit it.
 
-The Python template's lint requires type annotations on function parameters and return values.
+## Language-specific expectations
 
-The Astro template builds a site that agents can read. Its readable pages have a Markdown copy. The site serves `llms.txt`, `llms-full.txt`, a sitemap and a `robots.txt` policy. That policy allows search and AI input, and denies training. The lint runs `npm run check:agents`. It fails when any of these outputs is missing or uses a placeholder host.
+Every shell includes Prettier from your locked playbook version for Markdown you format on demand. No hook or pipeline step runs it automatically.
 
-Running `astro-init` keeps the template's `AGENTS.md` text and appends Astro's. It keeps your `.gitignore` entries and adds Astro's missing entries. When another generated file already exists, `astro-init` lists the conflicts and changes nothing. It names the package after your project directory. The lint and Prettier ignore `.agents/` and `.claude/`, so installed skills do not fail those checks.
+- **Python:** Lint requires type annotations on function parameters and return values.
+- **Astro:** The template builds an agent-readable site with Markdown copies, `llms.txt`, a sitemap and a `robots.txt` policy that allows search and AI input while denying training. Initializing an Astro project preserves your existing setup and stops without overwriting conflicting files.
 
-An existing Astro project follows [agent-readable Astro sites](../../updates/2026-12-22-agent-readable-astro.md) to get the same result. It also follows [`astro-init` keeps existing files](../../updates/2026-12-22-astro-init-preservation.md) for the ignores `astro-init` cannot add on a re-run.
+## How it's built
 
-## Changing it
-
-| To change | File |
-| --- | --- |
-| Template list | [nix/templates.nix](../../nix/templates.nix) |
-| Template shell contents | [src/go/flake.nix](../../src/go/flake.nix) |
-| Markdown formatter | [vendor/prettier/default.nix](../../vendor/prettier/default.nix) |
+- [Template registry](../../nix/templates.nix)
+- [Starter templates](../../src/)
+- [Markdown formatter](../../vendor/prettier/default.nix)
