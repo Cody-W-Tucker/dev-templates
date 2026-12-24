@@ -21,6 +21,7 @@ let
         [ dir ]
         ++ lib.optional (builtins.pathExists (dir + "/rules")) ../checks/rules
         ++ lib.optional (builtins.pathExists (dir + "/submission.md")) ../skills/submission.md
+        ++ lib.optional (builtins.pathExists (dir + "/issue-template.md")) ../.github/ISSUE_TEMPLATE
       )
     }/skills/${name}"
   );

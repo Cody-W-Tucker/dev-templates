@@ -24,11 +24,7 @@ Do nothing more unless the person agrees.
 
 ## Draft it
 
-The issue is public, so it carries the problem and not the project.
-
-- **Title:** what the playbook did wrong, in one line.
-- **What happened:** the check, tool or skill, what it did, and what was right instead, with the smallest example that shows it, rewritten so no project code, names, paths, clients or secrets survive.
-- **Why it matters:** what it cost the work, such as a wrong fix, a workaround or lost time.
-- **Version:** the playbook revision this project has locked.
+Fill every section of [the bug report template](issue-template.md), which is the repository's GitHub issue template.
+The title says what the playbook did wrong, in one line.
 
 Follow [the submission procedure](submission.md) to find the version and, only with approval of the exact draft, submit it.

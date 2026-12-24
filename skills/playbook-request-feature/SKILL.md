@@ -20,15 +20,7 @@ Do nothing more unless the person agrees.
 
 ## Draft it
 
-The request is public, so it carries the lesson and not the project.
-
-- **Title:** `Lesson: ` and the lesson in a few words.
-- **The lesson:** `when`, `notice` and `do`.
-- **Origin:** what kept going wrong and what it cost, without names, clients, paths or code from this project.
-- **The mechanism:** the rule and its tests, the skill, or the script, rewritten so nothing private survives, and with no code that reads this project's layout or its framework's internals; that adapter stays in the project, and the request describes the contract it plugs into.
-  For a change to one of the playbook's rules, include the changed lines against the playbook's version, and say what the change catches or stops catching.
-  For a rule this project switched off, include its reason from `checks/playbook.yml`; a reason that holds everywhere is a case for changing or retiring the rule.
-- **Where it belongs:** the playbook itself if it holds across kinds of work, or the template for the one kind of project it fits.
-- **Version:** the playbook revision this project has locked.
+Fill every section of [the feature request template](issue-template.md), which is the repository's GitHub issue template.
+The title is `Lesson: ` and the lesson in a few words.
 
 Follow [the submission procedure](submission.md) to find the version and, only with approval of the exact draft, submit it.
