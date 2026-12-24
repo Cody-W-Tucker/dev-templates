@@ -19,10 +19,10 @@ capped() {
 }
 
 if [ -f flake.nix ]; then
-  files=$(git ls-files --others --exclude-standard -- '*.nix' 2>/dev/null || true)
-  if [ -n "$files" ]; then
+  mapfile -d '' files < <(git ls-files -z --others --exclude-standard -- '*.nix' 2>/dev/null || true)
+  if [ "${#files[@]}" -gt 0 ]; then
     section "New .nix files git does not track, so no evaluation can see them. git add the ones that belong to the project, and delete or ignore the rest:"
-    printf '%s\n' "$files" | sed 's/^/  /' | capped 40 "  ... and %d more; git status lists them all."
+    printf '%s\n' "${files[@]}" | sed 's/^/  /' | capped 40 "  ... and %d more; git status lists them all."
   fi
 fi
 
@@ -36,6 +36,39 @@ last_error() {
     { line = $0; sub("^ {0," depth "}", "", line); block = block line "\n" }
     END { printf "%s", block }
   ' | sed -n '1,40p'
+}
+
+format_changed() {
+  local files err formatted file
+  local -A before=()
+  mapfile -d '' files < <({
+    git diff -z --name-only --diff-filter=d HEAD -- '*.nix' 2>/dev/null || true
+    git ls-files -z --others --exclude-standard -- '*.nix' 2>/dev/null || true
+  } | sort -zu)
+  [ "${#files[@]}" -gt 0 ] || return 0
+  for file in "${files[@]}"; do
+    before["$file"]=$(sha256sum -- "$file" | cut -d' ' -f1)
+  done
+  err=$(mktemp)
+  if ! nix fmt --option warn-dirty false -- "${files[@]}" >/dev/null 2>"$err"; then
+    if ! grep -q "does not provide attribute" "$err"; then
+      section "The project's formatter (nix fmt) failed on the changed .nix files:"
+      clean <"$err" | tail -n 20 | sed 's/^/  /'
+    fi
+    rm -f "$err"
+    return 0
+  fi
+  rm -f "$err"
+  formatted=""
+  for file in "${files[@]}"; do
+    [ "$(sha256sum -- "$file" | cut -d' ' -f1)" != "${before[$file]}" ] || continue
+    formatted+="$file"$'\n'
+  done
+  if [ -n "$formatted" ]; then
+    gap
+    echo "Formatted with the project's formatter (nix fmt):"
+    printf '%s' "$formatted" | sed 's/^/  /' | capped 40 "  ... and %d more."
+  fi
 }
 
 evaluate() {
@@ -78,6 +111,7 @@ check_hosts() {
 }
 
 if [ -f flake.nix ]; then
+  format_changed
   check_hosts
 fi
 exit "$status"
