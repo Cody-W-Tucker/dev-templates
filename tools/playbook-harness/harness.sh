@@ -29,9 +29,9 @@ EOF
 
 nix_manifest() {
   {
-    git -C "$1" ls-files -- '*.nix' 'flake.lock'
-    git -C "$1" ls-files --others --exclude-standard -- '*.nix' 'flake.lock'
-  } | sort -u | while IFS= read -r file; do
+    git -C "$1" ls-files -z -- '*.nix' 'flake.lock'
+    git -C "$1" ls-files -z --others --exclude-standard -- '*.nix' 'flake.lock'
+  } | sort -zu | while IFS= read -r -d '' file; do
       if [ -f "$1/$file" ]; then hash=$(sha256sum -- "$1/$file" | cut -d' ' -f1); else hash=missing; fi
       printf '%s\t%s\n' "$file" "$hash"
     done
