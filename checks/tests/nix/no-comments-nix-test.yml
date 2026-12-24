@@ -2,10 +2,30 @@ id: no-comments-nix
 valid:
   - |
     { a = "#not-a-comment"; }
+  - |
+    {
+      # nixperf: ignore[PERF078]
+      a = 1;
+    }
+  - |
+    {
+      # nixperf: ignore-file[PERF014, PERF078]
+      a = 1;
+    }
 invalid:
   - |
     {
       # note
+      a = 1;
+    }
+  - |
+    {
+      # nixperf: ignore
+      a = 1;
+    }
+  - |
+    {
+      # nixperf: ignore[PERF078] trailing prose
       a = 1;
     }
   - |

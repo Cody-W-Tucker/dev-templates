@@ -20,7 +20,7 @@ Run a tool from this repository as `nix run .#<tool> -- <args>`. The default pac
 | `playbook-harness` | Harness bridge for end-of-turn checks (`turn`) and ast-grep diagnostics (`lsp`). |
 | `playbook-integrations` | Lists, validates, and runs optional integration checks (`list`, `json`, `check`, `run`). |
 | `playbook-lessons` | Lists and validates lesson records in `checks/lessons/` (`list`, `json`, `window`, `check`). |
-| `playbook-lint` | Runs rule, skill, guidance, and ast-grep checks and rejects `ast-grep-ignore`. |
+| `playbook-lint` | Runs rule, skill, guidance, `nixperf`, and ast-grep checks and rejects `ast-grep-ignore`. |
 | `playbook-lsp` | Starts the ast-grep language server with the project's resolved rule config. |
 | `playbook-open` | Shell hook entry: links skills, points `AGENTS.md`, and writes `checks/playbook.yml` once. |
 | `playbook-roots` | Reports roots no need explains, needs trees, and newly added roots (`needs`, `added`). |

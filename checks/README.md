@@ -15,7 +15,7 @@ Projects take the baseline by language in their own `checks/playbook.yml`. The l
 
 ## How it fits
 
-`playbook-lint` loads the baseline rules named by a project's `checks/playbook.yml` plus the project's own `checks/rules/`. It also runs rule tests and rejects `ast-grep-ignore`.
+`playbook-lint` loads the baseline rules named by a project's `checks/playbook.yml` plus the project's own `checks/rules/`. It also runs rule tests, rejects `ast-grep-ignore`, and in Nix projects runs `nixperf lint`, failing on warnings.
 
 `playbook-lessons check` validates lesson records and their mechanism paths. `playbook-rules` manages baseline languages and switched-off rules in a project.
 
