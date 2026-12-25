@@ -52,17 +52,12 @@ project_start() {
     shift
   done
   [ "${#positional[@]}" -ge 1 ] && [ "${#positional[@]}" -le 2 ] || project_error "$(project_usage start)"
-  local branch=${positional[0]} base path_args=()
+  local branch=${positional[0]} base
   if [[ "$branch" == -* ]] || ! git check-ref-format "refs/heads/$branch"; then
     project_error "Use a valid branch name."
   fi
   local primary
   primary=$(project_primary)
-  if [ "${#positional[@]}" -eq 2 ]; then
-    path_args=(--path "${positional[1]}")
-  elif project_needs_worktree_fallback "$primary"; then
-    path_args=(--path "${XDG_DATA_HOME:-$HOME/.local/share}/worktrees/$(basename "$primary")/${branch//\//-}")
-  fi
   if [ "$from_given" = true ]; then
     if [[ "$from" == -* ]] || ! git check-ref-format "refs/heads/$from"; then
       project_error "Use a valid base branch name."
@@ -70,7 +65,7 @@ project_start() {
     [ "$from" != "$branch" ] || project_error "Use a layer branch name distinct from $from."
     git show-ref --verify --quiet "refs/heads/$from" ||
       project_error "Local branch $from does not exist."
-    wt switch --create --no-cd --no-hooks --yes --base "$from" ${path_args[@]+"${path_args[@]}"} "$branch"
+    project_start_worktree "$primary" "$branch" "$from" "${positional[1]-}"
     project_record_owner "$branch"
     git config --local "branch.$branch.projectStackParent" "$from"
     git config --local "branch.$branch.projectStackBase" "$(git rev-parse "refs/heads/$from")"
@@ -79,20 +74,36 @@ project_start() {
   base=$(project_default_branch)
   [ "$base" != "$branch" ] || project_error "Use a feature branch, not origin's default branch."
   git fetch origin "refs/heads/$base:refs/remotes/origin/$base"
-  wt switch --create --no-cd --no-hooks --yes --base "origin/$base" ${path_args[@]+"${path_args[@]}"} "$branch"
+  project_start_worktree "$primary" "$branch" "origin/$base" "${positional[1]-}"
   project_record_owner "$branch"
   git config --local "branch.$branch.projectStackBase" "$(git rev-parse "refs/remotes/origin/$base")"
 }
 
-project_needs_worktree_fallback() {
-  local primary=$1 config
-  [ ! -w "$(dirname "$primary")" ] || return 1
-  [ -z "${WORKTRUNK_WORKTREE_PATH-}" ] || return 1
-  for config in "${WORKTRUNK_CONFIG_PATH:-${XDG_CONFIG_HOME:-$HOME/.config}/worktrunk/config.toml}" "$primary/.config/wt.toml"; do
-    if [ -f "$config" ] && grep -Eq '^[[:space:]]*worktree-path[[:space:]]*=' "$config"; then
-      return 1
-    fi
-  done
+project_start_worktree() {
+  local primary=$1 branch=$2 base=$3 directory=${4-} wt_output="" status=0 existed=false fallback path_args=()
+  if git show-ref --verify --quiet "refs/heads/$branch"; then
+    existed=true
+  fi
+  [ -z "$directory" ] || path_args=(--path "$directory")
+  wt_output=$(wt switch --create --no-cd --no-hooks --yes --base "$base" ${path_args[@]+"${path_args[@]}"} "$branch" 2>&1) || status=$?
+  if [ "$status" -eq 0 ]; then
+    [ -z "$wt_output" ] || printf '%s\n' "$wt_output"
+    return 0
+  fi
+  if [ -n "$directory" ] || [ "$existed" = true ] || ! git show-ref --verify --quiet "refs/heads/$branch" || [ -n "$(project_worktree_of "$primary" "$branch")" ]; then
+    [ -z "$wt_output" ] || printf '%s\n' "$wt_output" >&2
+    return "$status"
+  fi
+  case "$wt_output" in
+    *"could not create leading directories"* | *"Permission denied"*) ;;
+    *)
+      [ -z "$wt_output" ] || printf '%s\n' "$wt_output" >&2
+      return "$status"
+      ;;
+  esac
+  fallback="${XDG_DATA_HOME:-$HOME/.local/share}/worktrees/$(basename "$primary")/${branch//\//-}"
+  git branch -D -- "$branch"
+  wt switch --create --no-cd --no-hooks --yes --base "$base" --path "$fallback" "$branch"
 }
 
 project_record_owner() {
