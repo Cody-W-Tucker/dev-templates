@@ -66,7 +66,7 @@ case "${1:-}" in
     ;;
   adopt)
     agents_has "$root" '## Playbook' || agents_point "$root"
-    for heading in '## Checks' '## Decisions' '## Making changes' '## Reporting'; do
+    for heading in '## Checks' '## Decisions' '## Instructions and docs' '## Making changes' '## Reporting'; do
       if agents_has "$root" "$heading"; then
         printf 'AGENTS.md still has "%s". Delete what it copied from the playbook; keep only what is particular to this project, following playbook-agents rules.\n' "$heading"
       fi
