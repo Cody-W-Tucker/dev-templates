@@ -2,7 +2,7 @@ ratchet: 1
 checks:
   - id: no-push-default-branch
     kind: action
-    from: { source: "starter/agents/AGENTS.md", quote: "Never edit the primary checkout without explicit direct-to-main authorization." }
+    from: { source: "starter/agents/AGENTS.md", quote: "Never edit the primary checkout: every change reaches the default branch through a pull request." }
     level: enforce
     match: { program: [git], subcommand: [push], pattern: "(?:^|\\s)['\"]?\\+?(?:(?:[^\\s:+]*:)?(?:refs/heads/)?(?:main|master)|--(?:al(?:l)?|m(?:i(?:r(?:r(?:o(?:r)?)?)?)?)?)|(?:[^\\s:+]*:)?(?:refs/(?:heads/)?)?\\*)(?:['\"]?(?:[\\s;|&)<>`]|$))" }
     message: "Direct `git push` to `main` or `master` bypasses the pull request route."
