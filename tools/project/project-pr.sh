@@ -87,7 +87,8 @@ project_start() {
 project_needs_worktree_fallback() {
   local primary=$1 config
   [ ! -w "$(dirname "$primary")" ] || return 1
-  for config in "${XDG_CONFIG_HOME:-$HOME/.config}/worktrunk/config.toml" "$primary/.config/wt.toml"; do
+  [ -z "${WORKTRUNK_WORKTREE_PATH-}" ] || return 1
+  for config in "${WORKTRUNK_CONFIG_PATH:-${XDG_CONFIG_HOME:-$HOME/.config}/worktrunk/config.toml}" "$primary/.config/wt.toml"; do
     if [ -f "$config" ] && grep -Eq '^[[:space:]]*worktree-path[[:space:]]*=' "$config"; then
       return 1
     fi
