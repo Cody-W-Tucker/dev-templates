@@ -135,7 +135,7 @@ project_stack_onto() {
   if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null || ! git merge-base --is-ancestor "$base" HEAD; then
     base=$(git merge-base HEAD "$target") || project_error "$branch shares no history with $parent."
   fi
-  if [ "$base" = "$target" ]; then
+  if git merge-base --is-ancestor "$target" HEAD && git merge-base --is-ancestor "$base" "$target"; then
     project_stack_record_parent "$branch" "$parent" "$default"
     git config --local "branch.$branch.projectStackBase" "$target"
     return 0
@@ -164,12 +164,24 @@ project_stack_check_parent() {
   done
 }
 
+project_rebase_guard() {
+  local state head
+  for state in rebase-merge rebase-apply; do
+    state=$(git rev-parse --git-path "$state")
+    [ -d "$state" ] || continue
+    head=$(cat "$state/head-name" 2>/dev/null || true)
+    head=${head#refs/heads/}
+    project_error "A rebase is in progress on ${head:-this branch}: finish it with git rebase --continue or undo it with git rebase --abort, then re-run."
+  done
+}
+
 project_stack_restack() {
   [ "$#" -le 1 ] || project_error "$(project_usage stack)"
   local root primary branch parent default
   root=$(git rev-parse --show-toplevel)
   primary=$(project_primary)
   [ "$root" != "$primary" ] || project_error "Run project stack restack from a layer's worktree, not the primary checkout."
+  project_rebase_guard
   branch=$(git symbolic-ref --short --quiet HEAD) || project_error "Run project stack restack on a named branch."
   [ -z "$(git status --porcelain)" ] || project_error "Commit or clean changes in $branch before restacking it."
   default=$(project_default_branch)
