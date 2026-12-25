@@ -80,7 +80,7 @@ if [ -f AGENTS.md ]; then
   agents_bytes=$(wc -c < AGENTS.md | tr -d '[:space:]')
   agents_byte_budget=8192
   if [ "$agents_bytes" -gt "$agents_byte_budget" ]; then
-    note "instructions size" "AGENTS.md is $agents_bytes bytes, over the $agents_byte_budget-byte advisory budget. Keep root instructions lean; move detail into linked files."
+    note "instructions size" "AGENTS.md is $agents_bytes bytes, over the $agents_byte_budget-byte advisory budget. Keep root instructions lean; playbook-agents rules says what to cut."
   else
     pass "instructions size: AGENTS.md is $agents_bytes bytes"
   fi

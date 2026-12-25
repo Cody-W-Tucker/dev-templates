@@ -11,7 +11,7 @@ Run a tool from this repository as `nix run .#<tool> -- <args>`. The default pac
 | Tool | Purpose |
 | --- | --- |
 | `playbook-agent-ready` | Checks built Astro output for `llms.txt`, Markdown copies, robots policy, sitemap, and JSON-LD. |
-| `playbook-agents` | Prints shared playbook instructions and points an `AGENTS.md` at them (`show`, `init`, `adopt`). |
+| `playbook-agents` | Prints shared playbook instructions and points an `AGENTS.md` at them (`show`, `init`, `adopt`), and the rules for writing agent instruction files (`rules`). |
 | `playbook-agent-shell` | Wraps Bash to run agent commands in the baseline runtime plus the project dev shell, never `.envrc`. |
 | `playbook-comments` | Inventories comments and verifies a comment ledger (`inventory`, `show`, `verify`). |
 | `playbook-docs` | Seeds and checks a project manual and prints writing rules (`init`, `rules`, `check`). |

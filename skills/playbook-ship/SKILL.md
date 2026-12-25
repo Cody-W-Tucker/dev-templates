@@ -12,7 +12,7 @@ Choose the route before the first write, commit, push or merge, split multi-part
 ## Route
 
 Read [route](./references/route.md) before writing any repository file, committing, pushing or merging, including in a worktree or as a subagent.
-Never edit the primary checkout without explicit direct-to-main authorization.
+Never edit the primary checkout: every change reaches the default branch through a pull request.
 
 ## Stack
 

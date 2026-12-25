@@ -3,6 +3,7 @@ usage() {
 Usage: playbook-agents show
        playbook-agents init
        playbook-agents adopt
+       playbook-agents rules
 
 show   Print the shared instructions of the playbook version this project runs:
        checks, decisions, the delivery route and reporting.
@@ -10,6 +11,7 @@ init   Point a new project's AGENTS.md at show. Does nothing once "## Playbook"
        is there, or while the file still has its own "## Making changes".
 adopt  Point an existing AGENTS.md at show, whatever else it says, and name the
        sections that may be old copies of the shared instructions.
+rules  Print the rules for writing AGENTS.md and other agent instruction files.
 EOF
 }
 
@@ -48,6 +50,7 @@ agents_has() {
 root=$(agents_root)
 case "${1:-}" in
   show) agents_text "$root" "$PLAYBOOK_AGENTS" ;;
+  rules) agents_text "$root" "$PLAYBOOK_AGENTS_RULES" ;;
   init)
     agents_has "$root" '## Playbook' || agents_has "$root" '## Making changes' || agents_point "$root"
     ;;
@@ -55,7 +58,7 @@ case "${1:-}" in
     agents_has "$root" '## Playbook' || agents_point "$root"
     for heading in '## Checks' '## Decisions' '## Making changes' '## Reporting'; do
       if agents_has "$root" "$heading"; then
-        printf 'AGENTS.md still has "%s". Delete what it copied from the playbook; keep only what is particular to this project.\n' "$heading"
+        printf 'AGENTS.md still has "%s". Delete what it copied from the playbook; keep only what is particular to this project, following playbook-agents rules.\n' "$heading"
       fi
     done
     ;;
