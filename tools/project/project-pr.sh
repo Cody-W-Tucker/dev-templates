@@ -102,8 +102,15 @@ project_start_worktree() {
       ;;
   esac
   fallback="${XDG_DATA_HOME:-$HOME/.local/share}/worktrees/$(basename "$primary")/${branch//\//-}"
-  git branch -D -- "$branch"
-  wt switch --create --no-cd --no-hooks --yes --base "$base" --path "$fallback" "$branch"
+  if ! git branch -D -- "$branch"; then
+    return "$status"
+  fi
+  status=0
+  wt switch --create --no-cd --no-hooks --yes --base "$base" --path "$fallback" "$branch" || status=$?
+  if [ "$status" -ne 0 ] && git show-ref --verify --quiet "refs/heads/$branch" && [ -z "$(project_worktree_of "$primary" "$branch")" ]; then
+    git branch -D -- "$branch" || true
+  fi
+  return "$status"
 }
 
 project_record_owner() {
