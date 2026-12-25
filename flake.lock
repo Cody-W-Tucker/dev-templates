@@ -105,6 +105,26 @@
         "type": "github"
       }
     },
+    "nixperf": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798158692,
+        "narHash": "sha256-oXewKlQPGgs6/yqCOSromZJhrx2lss7VXCDirdQKipg=",
+        "owner": "ryantm",
+        "repo": "nixperf",
+        "rev": "591eda563032cfd0839b94c36bfc2656322a06f8",
+        "type": "github"
+      },
+      "original": {
+        "owner": "ryantm",
+        "repo": "nixperf",
+        "type": "github"
+      }
+    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1796087880,
@@ -155,6 +175,7 @@
       "inputs": {
         "iets": "iets",
         "llm-agents": "llm-agents",
+        "nixperf": "nixperf",
         "nixpkgs": "nixpkgs_3"
       }
     },
