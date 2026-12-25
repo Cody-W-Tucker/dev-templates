@@ -6,7 +6,7 @@ These rules apply to every `AGENTS.md`, `CLAUDE.md` and harness-wide instruction
 
 - Two kinds of agent read the same file: one delivering a change for the person, and a No Mistakes pipeline step reviewing, testing, fixing or documenting a run in the pipeline's own worktree.
 - Write each line so it is correct for both. Before keeping a line, ask whether it would mislead a pipeline step working on this change.
-- Do not put delivery in an `AGENTS.md`: worktree creation, `project start`, `project ship`, `project finish`, merge authorization and "run nothing the pipeline runs" belong to the `playbook-ship` skill and the shared instructions. Where a project needs a delivery override, such as a worktree directory, write it as a condition the pipeline step can tell does not apply ("When you start a change for the person: ...").
+- Do not put delivery in an `AGENTS.md`: worktree creation, `project start`, `project ship`, `project finish`, merge authorization and "run nothing the pipeline runs" belong to the `playbook-ship` skill and the shared instructions. Where a project needs a delivery override, write it as a condition the pipeline step can tell does not apply ("When you start a change for the person: ...").
 - Point pipeline step instructions in `.no-mistakes.yaml` at a skill or a command by name, never at a section of an `AGENTS.md`, so editing this file cannot break a step.
 
 ## What belongs

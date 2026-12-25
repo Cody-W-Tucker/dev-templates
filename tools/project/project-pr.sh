@@ -52,14 +52,12 @@ project_start() {
     shift
   done
   [ "${#positional[@]}" -ge 1 ] && [ "${#positional[@]}" -le 2 ] || project_error "$(project_usage start)"
-  local branch=${positional[0]} base path_args=()
+  local branch=${positional[0]} base
   if [[ "$branch" == -* ]] || ! git check-ref-format "refs/heads/$branch"; then
     project_error "Use a valid branch name."
   fi
-  project_primary >/dev/null
-  if [ "${#positional[@]}" -eq 2 ]; then
-    path_args=(--path "${positional[1]}")
-  fi
+  local primary
+  primary=$(project_primary)
   if [ "$from_given" = true ]; then
     if [[ "$from" == -* ]] || ! git check-ref-format "refs/heads/$from"; then
       project_error "Use a valid base branch name."
@@ -67,7 +65,7 @@ project_start() {
     [ "$from" != "$branch" ] || project_error "Use a layer branch name distinct from $from."
     git show-ref --verify --quiet "refs/heads/$from" ||
       project_error "Local branch $from does not exist."
-    wt switch --create --no-cd --no-hooks --yes --base "$from" ${path_args[@]+"${path_args[@]}"} "$branch"
+    project_start_worktree "$primary" "$branch" "$from" "${positional[1]-}"
     project_record_owner "$branch"
     git config --local "branch.$branch.projectStackParent" "$from"
     git config --local "branch.$branch.projectStackBase" "$(git rev-parse "refs/heads/$from")"
@@ -76,9 +74,43 @@ project_start() {
   base=$(project_default_branch)
   [ "$base" != "$branch" ] || project_error "Use a feature branch, not origin's default branch."
   git fetch origin "refs/heads/$base:refs/remotes/origin/$base"
-  wt switch --create --no-cd --no-hooks --yes --base "origin/$base" ${path_args[@]+"${path_args[@]}"} "$branch"
+  project_start_worktree "$primary" "$branch" "origin/$base" "${positional[1]-}"
   project_record_owner "$branch"
   git config --local "branch.$branch.projectStackBase" "$(git rev-parse "refs/remotes/origin/$base")"
+}
+
+project_start_worktree() {
+  local primary=$1 branch=$2 base=$3 directory=${4-} wt_output="" status=0 existed=false fallback path_args=()
+  if git show-ref --verify --quiet "refs/heads/$branch"; then
+    existed=true
+  fi
+  [ -z "$directory" ] || path_args=(--path "$directory")
+  wt_output=$(wt switch --create --no-cd --no-hooks --yes --base "$base" ${path_args[@]+"${path_args[@]}"} "$branch" 2>&1) || status=$?
+  if [ "$status" -eq 0 ]; then
+    [ -z "$wt_output" ] || printf '%s\n' "$wt_output"
+    return 0
+  fi
+  if [ -n "$directory" ] || [ "$existed" = true ] || ! git show-ref --verify --quiet "refs/heads/$branch" || [ -n "$(project_worktree_of "$primary" "$branch")" ]; then
+    [ -z "$wt_output" ] || printf '%s\n' "$wt_output" >&2
+    return "$status"
+  fi
+  case "$wt_output" in
+    *"could not create leading directories"* | *"Permission denied"*) ;;
+    *)
+      [ -z "$wt_output" ] || printf '%s\n' "$wt_output" >&2
+      return "$status"
+      ;;
+  esac
+  fallback="${XDG_DATA_HOME:-$HOME/.local/share}/worktrees/${primary#/}/$branch"
+  if ! git branch -D -- "$branch"; then
+    return "$status"
+  fi
+  status=0
+  wt switch --create --no-cd --no-hooks --yes --base "$base" --path "$fallback" "$branch" || status=$?
+  if [ "$status" -ne 0 ] && git show-ref --verify --quiet "refs/heads/$branch" && [ -z "$(project_worktree_of "$primary" "$branch")" ]; then
+    git branch -D -- "$branch" || true
+  fi
+  return "$status"
 }
 
 project_record_owner() {
