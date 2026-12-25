@@ -198,10 +198,11 @@ in
           };
           home.file = {
             "${config.programs.pi-coding-agent.configDir}/extensions/playbook.js".source =
-              pkgs.replaceVars ./pi.js {
-                harness = bin;
-                interactiveContext = pkgs.writeText "playbook-interactive-context.md" cfg.interactiveContext;
-              };
+              pkgs.replaceVars ./pi.js
+                {
+                  harness = bin;
+                  interactiveContext = pkgs.writeText "playbook-interactive-context.md" cfg.interactiveContext;
+                };
             "${config.programs.pi-coding-agent.configDir}/lsp.json".text = builtins.toJSON {
               version = 1;
               servers = [
