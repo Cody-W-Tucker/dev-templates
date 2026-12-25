@@ -31,7 +31,7 @@ The agent that writes a change never approves it. Public copy, spending money an
 ## How it's built
 
 - [Verify skill](../../skills/playbook-verify/)
-- [Nix evaluation lint](../../vendor/nixperf/)
+- [Nix evaluation lint](https://github.com/ryantm/nixperf)
 - [No-automated-tests lint rules](../../checks/rules/)
 - [Stateful model integration](../../integrations/tear/integration.json)
 - [Shared agent instructions](../../starter/agents/AGENTS.md)
