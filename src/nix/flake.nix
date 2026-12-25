@@ -57,12 +57,9 @@
               pkgs.nix-tree
               pkgs.nixd
               pkgs.cachix
-              pkgs.lorri
-              pkgs.niv
               pkgs.nixfmt
               pkgs.statix
               pkgs.vulnix
-              pkgs.haskellPackages.dhall-nix
             ];
           };
         }
