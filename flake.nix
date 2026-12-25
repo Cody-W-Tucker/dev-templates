@@ -3,6 +3,10 @@
 
   inputs = {
     nixpkgs.url = "https://flakehub.com/f/NixOS/nixpkgs/0.1";
+    nixperf = {
+      url = "github:ryantm/nixperf";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     # nixperf: ignore[PERF078]
     llm-agents.url = "github:numtide/llm-agents.nix";
     iets.url = "github:numtide/iets";
@@ -13,6 +17,7 @@
       nixpkgs,
       llm-agents,
       iets,
+      nixperf,
       ...
     }:
     let
@@ -39,7 +44,13 @@
           };
           call = lib.callPackageWith (pkgs // scope // packages);
           load = mkLoad { inherit lib call; };
-          packages = load ./tools // load ./vendor // load ./integrations;
+          packages =
+            load ./tools
+            // load ./vendor
+            // load ./integrations
+            // {
+              inherit (nixperf.packages.${system}) nixperf;
+            };
         in
         {
           packages = packages // {
