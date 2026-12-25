@@ -101,7 +101,7 @@ project_start_worktree() {
       return "$status"
       ;;
   esac
-  fallback="${XDG_DATA_HOME:-$HOME/.local/share}/worktrees/$(basename "$primary")/${branch//\//-}"
+  fallback="${XDG_DATA_HOME:-$HOME/.local/share}/worktrees/${primary#/}/$branch"
   if ! git branch -D -- "$branch"; then
     return "$status"
   fi
