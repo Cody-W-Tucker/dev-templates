@@ -1,4 +1,4 @@
-Stack workflow (one pull request per layer, merged together):
+Stack workflow (one pull request per layer, merged together). Keep going from layer to layer: do not ask whether to stack a part, and do not wait for a merge between layers.
 
 1. Order the layers bottom to top so each layer builds only on the layers below it. Keep every layer small enough to review on its own.
 2. Start the bottom layer with `project start <branch>`, or use the harness's own worktree as the route describes, and each higher layer with `project start <branch> --from <layer-below>`.
