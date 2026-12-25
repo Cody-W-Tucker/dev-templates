@@ -56,9 +56,12 @@ project_start() {
   if [[ "$branch" == -* ]] || ! git check-ref-format "refs/heads/$branch"; then
     project_error "Use a valid branch name."
   fi
-  project_primary >/dev/null
+  local primary
+  primary=$(project_primary)
   if [ "${#positional[@]}" -eq 2 ]; then
     path_args=(--path "${positional[1]}")
+  elif project_needs_worktree_fallback "$primary"; then
+    path_args=(--path "${XDG_DATA_HOME:-$HOME/.local/share}/worktrees/$(basename "$primary")/${branch//\//-}")
   fi
   if [ "$from_given" = true ]; then
     if [[ "$from" == -* ]] || ! git check-ref-format "refs/heads/$from"; then
@@ -79,6 +82,16 @@ project_start() {
   wt switch --create --no-cd --no-hooks --yes --base "origin/$base" ${path_args[@]+"${path_args[@]}"} "$branch"
   project_record_owner "$branch"
   git config --local "branch.$branch.projectStackBase" "$(git rev-parse "refs/remotes/origin/$base")"
+}
+
+project_needs_worktree_fallback() {
+  local primary=$1 config
+  [ ! -w "$(dirname "$primary")" ] || return 1
+  for config in "${XDG_CONFIG_HOME:-$HOME/.config}/worktrunk/config.toml" "$primary/.config/wt.toml"; do
+    if [ -f "$config" ] && grep -Eq '^[[:space:]]*worktree-path[[:space:]]*=' "$config"; then
+      return 1
+    fi
+  done
 }
 
 project_record_owner() {

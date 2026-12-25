@@ -8,6 +8,6 @@ Every adopting project:
 
 1. Run `nix run --inputs-from . playbook#playbook-agents -- rules` and rewrite the root `AGENTS.md` by it.
 2. Delete any direct-to-main route from `AGENTS.md` and folder instruction files.
-3. Delete delivery from `AGENTS.md` (worktree creation, ship, finish, merge authorization, "run nothing the pipeline runs"). Keep a project-specific delivery override only as a condition, such as "When you start a change for the person: create the worktree at ...".
+3. Delete delivery from `AGENTS.md` (worktree creation, ship, finish, merge authorization, "run nothing the pipeline runs"). Delete worktree-location instructions too: a session the harness opened in its own worktree works there, and `project start` falls back to `$XDG_DATA_HOME/worktrees/<repo>/<branch>` when it cannot write beside the repository, such as a checkout in `/etc/nixos`. Keep any other project-specific delivery override only as a condition, such as "When you start a change for the person: ...".
 4. Move procedures, such as manual verification steps, into skills.
 5. In `.no-mistakes.yaml`, replace any step instruction that points at a section of `AGENTS.md` with the skill or command it should use.
