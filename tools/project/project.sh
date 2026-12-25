@@ -21,6 +21,7 @@ show_help() {
   echo "  status [pr]           Show a PR's head, what the local branch lacks, and the finish command"
   echo "  status --all [dirs...]  Show worktrees, starter, integration, open PRs and check progress"
   echo "  finish <pr> <sha> [<pr> <sha>...]  Squash-merge the reviewed PR or stack heads, run after-merge, print cleanup"
+  echo "  remove <branch> <sha>  Remove a merged branch and its worktree when they hold nothing the PR lacks"
   echo "  pr-workflow <sha>     Print a caller for the PR gate and independent CI"
   echo "  audit-workflow <sha> [--team]  Print a daily GitHub protection audit"
   echo "  update-workflow <sha> Print a caller for the pinned weekly input update"
@@ -63,7 +64,7 @@ case "$1" in
     echo "Created $2 project in $3"
     echo "Run: cd $3 && direnv allow"
     ;;
-  guide | start | stack | check | ship | status | finish | pr-workflow | audit-workflow | update-workflow | docs-workflow | protect)
+  guide | start | stack | check | ship | status | finish | remove | pr-workflow | audit-workflow | update-workflow | docs-workflow | protect)
     command_name=$1
     shift
     case "${1-}" in

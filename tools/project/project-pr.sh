@@ -12,6 +12,7 @@ project_usage() {
     ship) echo "Usage: project ship [--force] [--base <layer-below>] [--] '<what the user asked for>' | project ship [--force] [--base <layer-below>] --intent-file <path> | project ship (reattach to the branch's run)" ;;
     status) echo "Usage: project status [PR number] | project status --all [dirs...]" ;;
     finish) echo "Usage: project finish <PR number> <full reviewed head SHA> [<PR number> <full reviewed head SHA>...] (stack layers bottom to top)" ;;
+    remove) echo "Usage: project remove <branch> <full merged head SHA>" ;;
     pr-workflow) echo "Usage: project pr-workflow <full dev-templates commit SHA>" ;;
     audit-workflow) echo "Usage: project audit-workflow <full dev-templates commit SHA> [--team]" ;;
     update-workflow) echo "Usage: project update-workflow <full dev-templates commit SHA>" ;;
@@ -139,6 +140,7 @@ project_ship() {
   root=$(git rev-parse --show-toplevel)
   primary=$(project_primary)
   [ "$root" != "$primary" ] || project_error "Use project start and work in the separate working copy."
+  project_rebase_guard
   branch=$(git symbolic-ref --short --quiet HEAD) || project_error "Use a named feature branch."
   command -v no-mistakes >/dev/null || project_error "Install and initialize No Mistakes first."
   cd "$root"
@@ -214,7 +216,7 @@ project_finish() {
   repo=$(project_repo)
   base=""
   for i in "${!numbers[@]}"; do
-    pr=$(gh api --hostname github.com "repos/$repo/pulls/${numbers[i]}")
+    pr=$(project_gh_pull "$repo" "${numbers[i]}")
     if [ "$i" -eq 0 ]; then
       base=$(jq -er '.base.repo.default_branch' <<<"$pr")
       expected=$base
@@ -256,7 +258,7 @@ project_finish() {
     GH_REPO=$repo gh-stack merge "${numbers[-1]}" --yes --squash >&2 ||
       project_error "GitHub did not merge the stack, so nothing was merged. If stacked pull requests are not enabled for $repo, enable them in its settings and run this again."
     for i in "${!numbers[@]}"; do
-      pr=$(gh api --hostname github.com "repos/$repo/pulls/${numbers[i]}")
+      pr=$(project_gh_pull "$repo" "${numbers[i]}")
       jq -e '.merged == true' <<<"$pr" >/dev/null ||
         project_error "GitHub did not merge PR #${numbers[i]}; check the stack on GitHub."
       jq -e --arg sha "${shas[i]}" '.head.sha == $sha' <<<"$pr" >/dev/null ||
@@ -271,15 +273,50 @@ project_finish() {
   elif [ -f "$primary/flake.nix" ]; then
     printf 'Any after-merge package did not run. Once the main checkout has the merge, run cd %q && nix run .#after-merge if the flake has one.\n' "$primary" >&2
   fi
-  for head in "${heads[@]}"; do
+  for i in "${!heads[@]}"; do
+    head=${heads[i]}
     [ -n "$head" ] || continue
-    worktree=$(git -C "$primary" worktree list --porcelain |
-      awk -v ref="branch refs/heads/$head" '/^worktree /{path=substr($0, 10)} $0 == ref {print path}')
+    worktree=$(project_worktree_of "$primary" "$head")
     if [ -n "$worktree" ]; then
-      printf 'The work for this PR is still in %s on %s. Remove both with wt -C %q remove --foreground --no-hooks --yes -D %q once it holds nothing the PR lacks; if it does, ask the person.\n' \
-        "$worktree" "$head" "$primary" "$head"
+      printf 'The work for this PR is still in %s on %s. Remove both with project remove %q %s; it refuses when they hold anything the PR lacks, and then ask the person.\n' \
+        "$worktree" "$head" "$head" "${shas[i]}"
     fi
   done
+}
+
+project_gh_pull() {
+  local err status=0
+  err=$(mktemp)
+  gh api --hostname github.com "repos/$1/pulls/$2" 2>"$err" || status=$?
+  [ "$status" -eq 0 ] || cat "$err" >&2
+  rm -f "$err"
+  return "$status"
+}
+
+project_worktree_of() {
+  git -C "$1" worktree list --porcelain |
+    awk -v ref="branch refs/heads/$2" '/^worktree /{path=substr($0, 10)} $0 == ref {print path}'
+}
+
+project_remove() {
+  [ "$#" -eq 2 ] && [[ "$1" != -* && "$2" =~ ^[0-9a-f]{40}$ ]] || project_error "$(project_usage remove)"
+  git check-ref-format "refs/heads/$1" || project_error "$(project_usage remove)"
+  local branch=$1 sha=$2 primary tip worktree
+  primary=$(project_primary)
+  tip=$(git -C "$primary" rev-parse --verify --quiet "refs/heads/$branch^{commit}") ||
+    project_error "There is no local branch $branch."
+  if [ "$tip" != "$sha" ] && ! git -C "$primary" cat-file -e "$sha^{commit}" 2>/dev/null; then
+    git -C "$primary" fetch -q origin "$sha" 2>/dev/null || true
+  fi
+  [ "$tip" = "$sha" ] || git -C "$primary" merge-base --is-ancestor "$tip" "$sha" 2>/dev/null ||
+    project_error "$branch is at $tip, which the merged $sha does not contain, so it may hold work the PR lacks; ask the person before removing it."
+  worktree=$(project_worktree_of "$primary" "$branch")
+  [ -n "$worktree" ] || project_error "No worktree has $branch checked out."
+  [ "$worktree" != "$primary" ] || project_error "$branch is checked out in the primary checkout; switch it to the default branch first."
+  [ -z "$(git -C "$worktree" status --porcelain)" ] ||
+    project_error "$worktree has changes or untracked files the PR lacks; ask the person before removing it."
+  wt -C "$primary" remove --foreground --no-hooks --yes -D "$branch" >&2
+  printf 'Removed %s and its worktree %s.\n' "$branch" "$worktree"
 }
 
 project_update_primary() {
