@@ -76,7 +76,6 @@ let
       }
     ];
   };
-  plugin = file: pkgs.replaceVars file { harness = bin; };
   has = name: options.programs ? ${name};
   enabled = name: has name && config.programs.${name}.enable;
   claudePlugin = pkgs.linkFarm "playbook-claude-plugin" {
@@ -104,6 +103,11 @@ in
       default = playbook.skills // {
         no-mistakes = "${agents.no-mistakes.src}/skills/no-mistakes";
       };
+    };
+    interactiveContext = lib.mkOption {
+      type = lib.types.lines;
+      default = "";
+      description = "Instructions Pi receives only when No Mistakes did not start it, such as a standing permission to merge. A pipeline step receives the playbook's role note instead. Other harnesses take such text in their own context, because No Mistakes runs its steps with Pi.";
     };
     shell = lib.mkEnableOption "the agent shell in Claude Code, OpenCode and Pi: each command runs in the playbook's baseline runtime with the project flake's default dev shell, never its .envrc, loaded on top, so the dev shell carries only what the project adds";
   };
@@ -193,7 +197,11 @@ in
             shellPath = lib.mkIf cfg.shell agentShell;
           };
           home.file = {
-            "${config.programs.pi-coding-agent.configDir}/extensions/playbook.js".source = plugin ./pi.js;
+            "${config.programs.pi-coding-agent.configDir}/extensions/playbook.js".source =
+              pkgs.replaceVars ./pi.js {
+                harness = bin;
+                interactiveContext = pkgs.writeText "playbook-interactive-context.md" cfg.interactiveContext;
+              };
             "${config.programs.pi-coding-agent.configDir}/lsp.json".text = builtins.toJSON {
               version = 1;
               servers = [

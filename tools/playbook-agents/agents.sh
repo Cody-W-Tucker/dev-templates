@@ -6,7 +6,9 @@ Usage: playbook-agents show
        playbook-agents rules
 
 show   Print the shared instructions of the playbook version this project runs:
-       checks, decisions, the delivery route and reporting.
+       checks, decisions, the delivery route and reporting. Inside a No Mistakes
+       pipeline step it leaves out "## Making changes", which is for the agent
+       delivering the change.
 init   Point a new project's AGENTS.md at show. Does nothing once "## Playbook"
        is there, or while the file still has its own "## Making changes".
 adopt  Point an existing AGENTS.md at show, whatever else it says, and name the
@@ -33,6 +35,14 @@ agents_text() {
   fi
 }
 
+agents_show() {
+  if [ -n "${NO_MISTAKES_GATE:-}" ]; then
+    agents_text "$1" "$PLAYBOOK_AGENTS" | sed '/^## Making changes$/,/^## /{/^## Making changes$/d;/^## /!d}'
+  else
+    agents_text "$1" "$PLAYBOOK_AGENTS"
+  fi
+}
+
 agents_point() {
   local root=$1 file=$1/AGENTS.md
   if [ -s "$file" ]; then
@@ -49,7 +59,7 @@ agents_has() {
 
 root=$(agents_root)
 case "${1:-}" in
-  show) agents_text "$root" "$PLAYBOOK_AGENTS" ;;
+  show) agents_show "$root" ;;
   rules) agents_text "$root" "$PLAYBOOK_AGENTS_RULES" ;;
   init)
     agents_has "$root" '## Playbook' || agents_has "$root" '## Making changes' || agents_point "$root"

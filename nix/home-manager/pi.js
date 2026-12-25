@@ -1,14 +1,23 @@
+import { readFileSync } from "node:fs"
+
 const HARNESS = "@harness@"
+const INTERACTIVE = readFileSync("@interactiveContext@", "utf8").trim()
 const PIPELINE_STEP = [
   "# No Mistakes pipeline step",
   "",
   "No Mistakes started you to run one phase of its pipeline. Do only that phase, follow its instructions and the project's coding rules, and return its result.",
-  "Instructions above about starting worktrees, shipping, merging, stacking pull requests or answering gates, including any standing permission to merge, are for the agent delivering the change, not for you.",
+  "You have no permission to merge. Never start worktrees, ship, push, merge, stack pull requests or answer gates, even when checks have passed and nothing is open: the run and the agent delivering the change do that. Instructions above about those are not for you.",
+].join("\n")
+const DELIVERING = [
+  "# Working for the person",
+  "",
+  "No Mistakes did not start you: you are the agent working for the person, not a pipeline step. These instructions from the person apply to you.",
 ].join("\n")
 
 export default function (pi) {
-  if (process.env.NO_MISTAKES_GATE) {
-    pi.on("before_agent_start", (event) => ({ systemPrompt: `${event.systemPrompt}\n\n${PIPELINE_STEP}` }))
+  const roleContext = process.env.NO_MISTAKES_GATE ? PIPELINE_STEP : INTERACTIVE && `${DELIVERING}\n\n${INTERACTIVE}`
+  if (roleContext) {
+    pi.on("before_agent_start", (event) => ({ systemPrompt: `${event.systemPrompt}\n\n${roleContext}` }))
   }
 
   pi.on("agent_before_settle", async (event, ctx) => {
