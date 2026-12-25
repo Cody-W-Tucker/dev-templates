@@ -14,6 +14,7 @@ The module adds configuration for each harness that Home Manager has an option f
 | --- | --- |
 | `programs.playbook.enable` | Installs the harness package, shared skills, and per-harness hooks and language server. |
 | `programs.playbook.shell` | Runs agent commands in the playbook agent shell instead of the harness default shell. |
+| `programs.playbook.interactiveContext` | Instructions Pi receives only when No Mistakes did not start it, such as a standing permission to merge. |
 | `programs.playbook.grok` | Adds the playbook language server to Grok, which Home Manager cannot detect. |
 | `programs.playbook.skills` | Read-only bundle of shared skills that the harness configuration installs. |
 
@@ -24,7 +25,7 @@ The module adds configuration for each harness that Home Manager has an option f
 | Claude Code | Language server plugin, ratchet `PreToolUse` hook, end-of-turn `Stop` hook, and optional agent shell. |
 | Codex | Ratchet `PreToolUse` hook and end-of-turn `Stop` hook. |
 | OpenCode | Language server config, ratchet shell command hook, end-of-turn check after a successful run, and optional agent shell. |
-| Pi | Language server config, end-of-turn check extension, a role note added only to No Mistakes pipeline steps, and optional agent shell. |
+| Pi | Language server config, end-of-turn check extension, optional `interactiveContext` for sessions No Mistakes did not start, and optional agent shell. |
 | Antigravity CLI | Ratchet `PreToolUse` hook and end-of-turn `Stop` hook. |
 | Grok | Language server config when `programs.playbook.grok` is enabled. |
 
