@@ -11,6 +11,7 @@
   script,
   stdenv,
   tear,
+  worktrunk,
 }:
 let
   command =
@@ -35,6 +36,7 @@ mkShellNoCC {
     prettier
     project
     tear
+    worktrunk
   ]
   ++ map command [
     "build"
