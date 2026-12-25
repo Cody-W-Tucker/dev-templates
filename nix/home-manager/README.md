@@ -25,7 +25,7 @@ The module adds configuration for each harness that Home Manager has an option f
 | Claude Code | Language server plugin, ratchet `PreToolUse` hook, end-of-turn `Stop` hook, and optional agent shell. |
 | Codex | Ratchet `PreToolUse` hook and end-of-turn `Stop` hook. |
 | OpenCode | Language server config, ratchet shell command hook, end-of-turn check after a successful run, and optional agent shell. |
-| Pi | Language server config, end-of-turn check extension, a role note for No Mistakes pipeline steps or optional `interactiveContext` for every other session, and optional agent shell. |
+| Pi | Language server config, end-of-turn check extension, optional `interactiveContext` for sessions No Mistakes did not start, and optional agent shell. |
 | Antigravity CLI | Ratchet `PreToolUse` hook and end-of-turn `Stop` hook. |
 | Grok | Language server config when `programs.playbook.grok` is enabled. |
 
