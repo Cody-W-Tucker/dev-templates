@@ -1,0 +1,17 @@
+{
+  "id": "instruction-budget",
+  "status": "new",
+  "form": "check",
+  "when": "You add a line to an AGENTS.md, a shared instruction file, a skill or a pipeline step's instructions.",
+  "notice": "Instruction files only grow. Every line is read on every turn or every invocation, competes with the file that matters, and costs attention long after the reason for it is gone.",
+  "do": "Keep each file within its byte budget. When one passes it, delete what a check or the repository already says, and move steps only some tasks need into a skill or a skill's references.",
+  "origin": "The model-invocable playbook-workarounds skill grew to 8157 bytes, loading predicate examples, probes and flake-only setup on every invocation, and a review of context costs found nothing measuring instruction size except an advisory note on a project's root AGENTS.md.",
+  "retire_when": "Instruction files in projects without the budget stay short without one.",
+  "signals": 1,
+  "reviewed": "2026-12-25",
+  "mechanism": [
+    "nix/checks/budgets.nix",
+    "tools/playbook-doctor/doctor.sh",
+    "starter/agents/rules.md"
+  ]
+}
