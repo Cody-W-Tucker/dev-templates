@@ -36,7 +36,7 @@ Shared GitHub workflows are one-time opt-ins for each repository:
 
 ## What your approval covers
 
-Your approval covers the request in your words and any decisions made along the way. Before shipping, your agent skips checks the pipeline already owns and reports what the pipeline ran and passed.
+Your approval covers the request in your words and any decisions made along the way. Before shipping, your agent runs the format and lint checks itself and leaves tests and other builds to the pipeline, then reports what the pipeline ran and passed.
 
 ## How it's built
 
