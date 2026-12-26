@@ -68,7 +68,7 @@ agents_layer() {
 }
 
 agents_layers() {
-  local root=$1 target dir rel file part
+  local root=$1 target dir rel label file part
   shift
   local -a globals=()
   while [ $# -gt 0 ]; do
@@ -97,7 +97,10 @@ agents_layers() {
       ;;
   esac
   [ -d "$target" ] || target=$(dirname -- "$target")
-  echo "Instruction layers for ${target#"$root"/}, lowest precedence first. A later layer wins where it says something different."
+  rel=${target#"$root"}
+  label=${rel#/}
+  [ -n "$label" ] || label=.
+  echo "Instruction layers for $label, lowest precedence first. A later layer wins where it says something different."
   for file in "${globals[@]}"; do
     agents_layer global "$file"
     cat -- "$file"
@@ -110,7 +113,6 @@ agents_layers() {
       cat -- "$root/$file"
     fi
   done
-  rel=${target#"$root"}
   dir=$root
   IFS=/ read -ra parts <<<"${rel#/}"
   for part in "${parts[@]}"; do
