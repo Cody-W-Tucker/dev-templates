@@ -13,6 +13,7 @@
     "skills/playbook-bootstrap/references/tests.md",
     "skills/playbook-verify/SKILL.md",
     "skills/playbook-workarounds/SKILL.md",
+    "skills/playbook-workarounds/references/probes.md",
     "nix/workarounds.nix",
     "skills/playbook-verify/references/models.md",
     "checks/rules/javascript/no-frozen-tear-tests-javascript.yml",

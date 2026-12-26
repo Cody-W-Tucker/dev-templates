@@ -16,4 +16,5 @@ if type -P python3 >/dev/null; then
 fi
 if [ -r flake.lock ] && type -P jq >/dev/null; then
   jq -r '"Locked inputs: " + (.nodes[.root].inputs // {} | keys | join(" "))' flake.lock
+  echo 'Input source: nix flake metadata --inputs-from . --json NAME | jq -r .path'
 fi
