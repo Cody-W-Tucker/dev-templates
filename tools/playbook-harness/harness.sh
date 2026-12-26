@@ -64,7 +64,7 @@ diff_base() {
 
 files_manifest() {
   {
-    git -C "$1" rev-parse HEAD
+    git -C "$1" rev-parse HEAD 2>/dev/null || true
     git -C "$1" diff --binary "$(diff_base "$1")"
     untracked_manifest "$1"
   } | sha256sum | cut -d' ' -f1
