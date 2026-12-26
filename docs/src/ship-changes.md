@@ -24,13 +24,21 @@ When a change splits into pieces, each layer travels as its own small pull reque
 
 Layers can be built in parallel and shipped bottom to top so every pull request shows only its own diff. Review catches issues piece by piece, and finishing from the top layer merges every layer together, one squashed commit per layer.
 
+## Sprints for parallel pieces
+
+When pieces can be built side by side rather than stacked, a sprint collects them on one branch for the goal. Your agent starts each part in its own worktree from that sprint branch, and a sprint status command lists each part with its pull request and state.
+
+Each part ships through a light review run aimed at the sprint branch. Formatting runs before shipping, and the run skips the lint step, so a part merges on its pull request gate alone without waiting for your answer.
+
+Decisions answered on part pull requests carry into the sprint run as settled, so review does not re-raise them. One pull request then carries the whole sprint into the default branch, and that is the review you authorize.
+
 ## What runs without you
 
 Shared GitHub workflows are one-time opt-ins for each repository:
 
 | Automation | What happens |
 | --- | --- |
-| Pull request checks | Every pull request runs the PR gate and independent CI; merging requires authorization and green runs on the exact reviewed head. |
+| Pull request checks | Every pull request runs the PR gate. Independent CI and the manual build run only for pull requests into the default branch. Merging requires authorization and green runs on the exact reviewed head. |
 | Repository protection | GitHub branch rulesets enforce pull requests, squash merges and required checks; a repository that cannot meet one requirement records a reasoned exception on its default branch. |
 | Scheduled input updates | An opt-in workflow updates `flake.lock` on a schedule or manual dispatch, runs your flake checks and opens a pull request when inputs change. |
 
