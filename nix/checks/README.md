@@ -10,7 +10,7 @@ This directory holds the playbook's own flake checks. Each check is loaded by `n
 | `docs` | Builds the manual with `playbook-docs check` and enforces the writing rules. |
 | `formatting` | Checks `.nix` files in the playbook source with `nixfmt`. |
 | `lessons` | Runs `playbook-lessons check` over lesson records and mechanism paths. |
-| `lint` | Runs `playbook-lint` over repository scripts, rules, skills, and config. |
+| `lint` | Runs `deadnix`, `statix` and `playbook-lint` over repository scripts, rules, skills, and config. |
 | `roots` | Tests root and need evaluation plus `needs-tree.jq` rendering. |
 | `rules` | Runs `ast-grep test` and checks every rule has `metadata.lesson` and no `metadata.playbook`. |
 | `skills` | Checks every skill has `SKILL.md` frontmatter and the right model-invocation flag. |

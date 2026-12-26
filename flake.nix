@@ -69,7 +69,7 @@
       formatter = output "formatter";
       packages = output "packages";
       checks = output "checks";
-      skills = playbook.skills;
+      inherit (playbook) skills;
       homeManagerModules = {
         default = import ./nix/home-manager {
           inherit playbook;

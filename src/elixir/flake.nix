@@ -85,7 +85,7 @@
       output = name: lib.mapAttrs (_: outputs: outputs.${name}) perSystem;
     in
     {
-      overlays.default = final: prev: rec {
+      overlays.default = final: _prev: rec {
 
         erlang = final.beam.interpreters.erlang_27;
 

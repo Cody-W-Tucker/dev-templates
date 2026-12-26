@@ -35,6 +35,8 @@ pkgs.runCommandLocal "playbook-lint" { } ''
       (pkgs.lib.fileset.fileFilter (file: file.name == "SKILL.md") playbook.root)
     ]
   }
+  ${pkgs.lib.getExe pkgs.deadnix} --fail .
+  ${pkgs.lib.getExe pkgs.statix} check .
   ${pkgs.lib.getExe playbook-lint} ${toString linted}
   touch $out
 ''
