@@ -52,4 +52,4 @@ Then repeat the steps of `playbook-bootstrap` the change touches, following thei
 
 Run `nix flake check` and the project's pipeline from a clean worktree, and confirm `project protect --status` passes live for a GitHub project (with `--team` when applicable); an unverified offline note is not full adoption.
 Report the old and new revisions, what changed in the playbook, and what the project changed to meet it.
-A person approves the update; this session does not.
+The No Mistakes pipeline verifies the update; this session does not.

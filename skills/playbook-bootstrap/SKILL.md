@@ -32,4 +32,4 @@ The doctor exits 0, and `nix flake check` and the project's pipeline pass from a
 For a GitHub project, `project protect --status` must pass live, with `--team` when the project uses team protection; an offline or unauthenticated `note` leaves protection unverified, so never report the project fully adopted until the check runs and passes.
 Every finding is fixed in the code; none is switched off.
 Report what each step did, the gaps filled or reported, the comment and test ledgers, and the integrations taken, each with its setup as the next session's work.
-A person approves the result; this session does not.
+The No Mistakes pipeline verifies the result; this session does not.

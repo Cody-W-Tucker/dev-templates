@@ -32,9 +32,9 @@ Agents work freely and hear from a rule only when their code triggers it, with a
 ### Verification and shipping (`no-mistakes`)
 
 Changes travel in a dedicated worktree through the `no-mistakes` PR/CI pipeline (`project start`, `project ship`, `project status`, `project finish`, `project protect`, `.no-mistakes.yaml`, and reusable GitHub workflows).
-Automated checks, language linters, and review gate every pull request before a person approves the exact reviewed head for a squash merge.
+Automated checks, language linters, and review gate every pull request; the exact reviewed head then squash-merges, by the person or by an agent the person has authorized to merge.
 When a change touches behavior a user meets directly, `playbook-verify` pairs deterministic flake checks with scenario verification driven the way a user or caller experiences it—a throwaway VM for system configurations, a real browser for websites, sample runs for automations, or stateful model runs—rather than accumulating redundant unit tests.
-The agent that writes a change never approves it, and public copy, spending, and sending always wait for a person.
+The agent that writes a change never verifies it: the `no-mistakes` pipeline does, with its own review and test agents in its own worktree. Public copy, spending, and sending always wait for a person.
 
 ### Project-level skills
 
@@ -53,4 +53,4 @@ Optional integrations in `integrations/<name>/` (such as `langfuse` for querying
 The playbook holds itself to its own checks: its templates, rules, scripts, skills, and documentation pass its own lint and flake checks.
 
 A change aligns when it turns a recurring lesson into a deterministic check or template improvement, delivers updates cleanly through the flake lock, verifies changes against real user scenarios and `no-mistakes` gates, or keeps agent instructions concise and mechanism-backed.
-A change should be resisted when it adds a rule without clear fault and origin, duplicates what a language linter already checks, copies playbook rules or shared instructions into downstream repositories, or lets an agent approve its own work.
+A change should be resisted when it adds a rule without clear fault and origin, duplicates what a language linter already checks, copies playbook rules or shared instructions into downstream repositories, or lets the agent that wrote a change verify it in place of the pipeline.
