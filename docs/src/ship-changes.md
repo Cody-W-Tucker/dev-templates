@@ -44,7 +44,7 @@ Shared GitHub workflows are one-time opt-ins for each repository:
 
 ## What your authorization covers
 
-Authorization covers the request in your words and any decisions made along the way; you or an agent you authorized merges the exact reviewed head. Before shipping, your agent runs the format and lint checks itself and leaves tests and other builds to the pipeline, then reports what the pipeline ran and passed.
+Authorization covers the request in your words and any decisions made along the way; you or an agent you authorized merges the exact reviewed head. Formatting happens at the end of each turn and lint only checks in the pipeline, so your agent reports what the pipeline ran and passed.
 
 ## How it's built
 
