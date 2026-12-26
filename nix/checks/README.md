@@ -6,6 +6,7 @@ This directory holds the playbook's own flake checks. Each check is loaded by `n
 
 | Check | What it verifies |
 | --- | --- |
+| `budgets` | Keeps each `AGENTS.md` and shared instruction file within 4096 bytes and each `SKILL.md` within 6144. |
 | `docs` | Builds the manual with `playbook-docs check` and enforces the writing rules. |
 | `formatting` | Checks `.nix` files in the playbook source with `nixfmt`. |
 | `lessons` | Runs `playbook-lessons check` over lesson records and mechanism paths. |

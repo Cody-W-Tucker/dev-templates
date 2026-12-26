@@ -152,6 +152,19 @@ if [ -f .no-mistakes.yaml ]; then
   else
     fail "pipeline" "Make the pipeline's lint command run nix flake check from a clean worktree, so the playbook checks gate every change."
   fi
+  step_budget=2048
+  if oversized=$(yq -o=json . .no-mistakes.yaml | jq -r --argjson budget "$step_budget" '
+    [paths(type == "string") as $path | select($path[-1] == "instructions")
+      | {path: ($path | map(tostring) | join(".")), bytes: (getpath($path) | utf8bytelength)}
+      | select(.bytes > $budget) | "\(.path) (\(.bytes) bytes)"] | join(", ")'); then
+    if [ -n "$oversized" ]; then
+      note "pipeline instructions size" "$oversized in .no-mistakes.yaml exceed the $step_budget-byte advisory budget per step. Point the step at a skill or a command by name instead of carrying the procedure, as playbook-agents rules says."
+    else
+      pass "pipeline instructions size: every step's instructions are within $step_budget bytes"
+    fi
+  else
+    note "pipeline instructions size" "Could not read .no-mistakes.yaml as YAML, so its step instructions were not measured."
+  fi
 elif $floating; then
   fail "pipeline" "Add a .no-mistakes.yaml whose lint command runs nix run $PLAYBOOK_URL#playbook-lint, so the playbook checks gate every change."
 else
