@@ -8,7 +8,7 @@ The code is the map: `vulture` lists code nothing calls, and `pydeps --show-deps
 
 ## Done
 
-A change is done when `nix flake check` and the project's own tests pass.
+A change is done when `nix flake check` passes and the change has been used the way its user meets it.
 
 ## Playbook
 

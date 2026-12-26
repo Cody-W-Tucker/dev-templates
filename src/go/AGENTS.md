@@ -8,7 +8,7 @@ The code is the map: `deadcode ./...` lists functions nothing reaches from `main
 
 ## Done
 
-A change is done when `nix flake check`, `go vet ./...` and `go test ./...` pass.
+A change is done when `nix flake check` and `go vet ./...` pass and the change has been used the way its user meets it.
 
 ## Playbook
 

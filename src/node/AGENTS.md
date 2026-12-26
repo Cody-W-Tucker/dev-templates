@@ -8,7 +8,7 @@ The code is the map: `npx knip` lists files, exports and dependencies nothing us
 
 ## Done
 
-A change is done when `nix flake check` and the project's own tests pass.
+A change is done when `nix flake check` passes and the change has been used the way its user meets it.
 
 ## Playbook
 

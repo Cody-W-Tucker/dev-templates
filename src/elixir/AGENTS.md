@@ -9,7 +9,7 @@ Run these tools by hand: `playbook-roots` reports code only for Python, Go and J
 
 ## Done
 
-A change is done when `nix flake check` and `mix test` pass.
+A change is done when `nix flake check` passes and the change has been used the way its user meets it.
 
 ## Playbook
 

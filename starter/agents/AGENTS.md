@@ -18,7 +18,7 @@ This section is for the agent delivering a change for the person.
 
 ## Checks
 
-- Do not add automated tests or fixtures, except a workaround's probe and the cases a check's own format requires, such as ast-grep rule tests. Exercise the affected user workflow directly and report what you observed and what you could not verify.
+- Prove a change by using it the way its user meets it: run the command, open the page, call the service. Report what you observed and what you could not verify. Do not add regression tests or fixtures; the only exceptions are a workaround's probe and the cases a check's own format requires, such as ast-grep rule tests.
 - For noisy checks use `project check -- <command> [args...]`. It returns the command's status and reports a private log path. Use `project check --flake <name>` to reuse a local Nix check result. Report success only from a completed check's status and output.
 - Run `playbook-inventory` in the agent shell at the project root to see common tools, Python YAML support, locked inputs and how to find an input's source.
 
