@@ -22,7 +22,7 @@ When a project declares user-facing needs, verification starts from those needs 
 
 In Python and JavaScript-family projects, lint hints against writing new automated test suites. When a scenario check proves a user path end to end, redundant unit tests covering fragments of that same path are deleted in the same change.
 
-The one exception is a workaround probe: a small check that reproduces an upstream bug so its check fails with removal steps once upstream fixes it.
+One exception is a workaround probe: a small check that reproduces an upstream bug so its check fails with removal steps once upstream fixes it.
 
 ## Hard human boundaries
 

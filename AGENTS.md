@@ -1,6 +1,6 @@
 # dev-templates
 
-Before editing, read [the shared instructions](starter/agents/AGENTS.md) for checks, delivery and reporting. This repository owns that file. Run its tools as `nix run .#<tool>` and use `nix develop . --command <command>` without loading `.envrc`. The Document step owns `docs/src/` and the reader-facing README. Document and Review run `nix run .#playbook-docs -- rules`.
+Before editing, read [the shared instructions](starter/agents/AGENTS.md) for checks, delivery and reporting. This repository owns that file. Run its tools as `nix run .#<tool>` and use `nix develop . --command <command>` without loading `.envrc`. The Document step owns `docs/src/` and the root `README.md`. Folder `README.md` files are not the manual: update them in the change when the folder's `AGENTS.md` says to. Document and Review run `nix run .#playbook-docs -- rules`.
 
 A folder's `README.md` tells a person what the folder does. Its `AGENTS.md`, where present, tells an agent only what it needs when editing there: conventions, invariants, verification, and gotchas. Read it first.
 
@@ -15,4 +15,4 @@ Read `STRATEGY.md` when scope is unclear. Ship proven mechanisms other projects 
 
 ## Verification
 
-Drive the affected scenario. Before submission run `format`, `check-formatting`, `check` and `build` in the dev shell. `.no-mistakes.yaml` lists the pipeline checks. See `docs/src/` for tool behavior.
+Drive the affected scenario. `.no-mistakes.yaml` lists the pipeline checks. See `docs/src/` for tool behavior.

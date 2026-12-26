@@ -10,6 +10,7 @@ Run these tools by hand: `playbook-roots` reports code only for Python, Go and J
 ## Done
 
 Do not evaluate or build outputs yourself to check your work: the turn check reports untracked `.nix` files when your turn ends, and `nix flake check` and every changed output's build run in the No Mistakes pipeline.
+When you start a change for the person: run nothing before `project ship`: this project has no format command, and its lint command is `nix flake check`, which the pipeline runs.
 
 ## Playbook
 

@@ -14,7 +14,7 @@ This project started from the playbook `nixos-vps` template: NixOS servers on a 
 ## Checks
 
 - `nix flake check` also builds every host, so a module's assertions refuse a server that would lock its admin out.
-- A temporary workaround, such as a version pin, a patch awaiting upstream, a permitted insecure package or a temporary `mkForce`, declares `playbook.workarounds.<name>` beside it with its `reason`, `upstream` link, `reviewBy` date, `breaks` text and, where its consumer shows one, an `obsolete` predicate, plus a `probe` where the breakage reproduces in a build sandbox; every build then warns when it is due or no longer needed.
+- Declare a temporary workaround, such as a version pin, a patch awaiting upstream, a permitted insecure package or a temporary `mkForce`, with the `playbook-workarounds` skill; every build then warns when it is due or no longer needed.
 
 ## Map and needs
 
@@ -32,6 +32,7 @@ Cloudflare Tunnel reads `cloudflared-credentials`, which `vps-tunnel` writes; Ta
 ## Done
 
 Do not evaluate or build hosts yourself to check your work: when your turn ends and `.nix` files or `flake.lock` changed since the previous turn, the turn check evaluates every host and reports any that no longer evaluates. `nix flake check` and every changed host's build run in the No Mistakes pipeline.
+When you start a change for the person: before `project ship`, run only the `format` command, because this project's lint command is `nix flake check`, which builds every host.
 The project keeps no test suite; a change is tried once on the real server after the person deploys it.
 Deploying with `vps-deploy` changes a live server, so it waits for the person.
 
