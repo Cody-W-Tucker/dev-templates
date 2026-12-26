@@ -316,9 +316,12 @@ project_finish() {
     actual_base=$(jq -r '.base.ref // empty' <<<"$pr")
     head=$(jq -er --arg repo "$repo" 'select((.head.repo.full_name | ascii_downcase) == ($repo | ascii_downcase)) | .head.ref' <<<"$pr") ||
       head=""
-    if [ "${#numbers[@]}" -eq 1 ] && [ -n "$head" ]; then
+    if [ -n "$head" ]; then
       sprint_goal=$(project_sprint_of "$head")
-      if [ -n "$sprint_goal" ] && [ "$actual_base" = "sprint/$sprint_goal" ]; then
+      if [ -n "$sprint_goal" ] && [ "$actual_base" != "sprint/$sprint_goal" ]; then
+        project_error "PR #${numbers[i]} is a sprint part and must be aimed at its recorded sprint branch sprint/$sprint_goal, not $actual_base."
+      fi
+      if [ "${#numbers[@]}" -eq 1 ] && [ -n "$sprint_goal" ]; then
         part=true
         base=$actual_base
         expected=$base
@@ -517,23 +520,21 @@ project_status() {
     return "$failed"
   fi
   [ "$#" -le 1 ] && [[ "${1-}" =~ ^([1-9][0-9]*)?$ ]] || project_error "$(project_usage status)"
-  local repo branch number pr sha ref tip missing child_pr sprint_goal="" part_goal="" shown_goal="" sprint_ref=false
+  local repo branch number pr sha ref tip missing child_pr part_goal="" print_goal="" sprint_ref=false
   repo=$(project_repo)
   if [ -n "${1-}" ]; then
     number=$1
   else
     branch=$(git symbolic-ref --short --quiet HEAD) || project_error "$(project_usage status)"
-    part_goal=$(project_sprint_of "$branch")
-    if [ -n "$part_goal" ]; then
-      project_sprint_print_status "$part_goal"
-      shown_goal=$part_goal
-    elif [[ "$branch" == sprint/* ]]; then
-      sprint_goal=${branch#sprint/}
-      project_sprint_print_status "$sprint_goal"
-      shown_goal=$sprint_goal
-    fi
     number=$(gh api --hostname github.com "repos/$repo/pulls?state=open&head=${repo%%/*}:$branch" --jq '.[0].number // empty')
     if [ -z "$number" ]; then
+      print_goal=$(project_sprint_of "$branch")
+      if [ -z "$print_goal" ] && [[ "$branch" == sprint/* ]]; then
+        print_goal=${branch#sprint/}
+      fi
+      if [ -n "$print_goal" ]; then
+        project_sprint_print_status "$print_goal"
+      fi
       if [[ "$branch" == sprint/* ]]; then
         project_error "No open PR for $branch yet; submit it with project sprint ship ${branch#sprint/}."
       fi
@@ -546,17 +547,11 @@ project_status() {
   if [[ "$ref" == sprint/* ]]; then
     sprint_ref=true
   fi
-  if [ -z "$part_goal" ]; then
-    part_goal=$(project_sprint_of "$ref")
-  fi
-  if [ -z "$shown_goal" ]; then
-    if [ -n "$part_goal" ]; then
-      project_sprint_print_status "$part_goal"
-      shown_goal=$part_goal
-    elif [[ "$ref" == sprint/* ]]; then
-      project_sprint_print_status "${ref#sprint/}"
-      shown_goal=${ref#sprint/}
-    fi
+  part_goal=$(project_sprint_of "$ref")
+  if [ -n "$part_goal" ]; then
+    project_sprint_print_status "$part_goal"
+  elif [[ "$ref" == sprint/* ]]; then
+    project_sprint_print_status "${ref#sprint/}"
   fi
   printf 'PR:    https://github.com/%s/pull/%s (%s)\n' "$repo" "$number" \
     "$(jq -r 'if .merged then "merged" elif .state != "open" then .state elif .draft then "draft" else "open" end' <<<"$pr")"
@@ -589,12 +584,15 @@ project_status() {
     fi
     return
   fi
-  if [ "$sprint_ref" = false ]; then
-    child_pr=$(gh api --hostname github.com "repos/$repo/pulls?state=open&base=$(jq -rn --arg v "$ref" '$v | @uri')&per_page=100" --jq '.[0].number // empty')
-    if [ -n "$(project_stack_children "$ref")" ] || [ -n "$child_pr" ]; then
-      printf 'The layers above stay open; run project status in the top layer for the command that merges the whole stack.\n'
+  child_pr=$(gh api --hostname github.com "repos/$repo/pulls?state=open&base=$(jq -rn --arg v "$ref" '$v | @uri')&per_page=100" --jq '.[0].number // empty')
+  if [ "$sprint_ref" = true ]; then
+    if [ -n "$child_pr" ] || [ -n "$(project_stack_children "$ref")" ]; then
+      printf 'Not ready to finish: part PRs targeting %s are still open.\n' "$ref"
       return
     fi
+  elif [ -n "$(project_stack_children "$ref")" ] || [ -n "$child_pr" ]; then
+    printf 'The layers above stay open; run project status in the top layer for the command that merges the whole stack.\n'
+    return
   fi
   if jq -e '.base.ref == .base.repo.default_branch' <<<"$pr" >/dev/null; then
     if jq -e '.state == "open" and (.draft | not)' <<<"$pr" >/dev/null; then

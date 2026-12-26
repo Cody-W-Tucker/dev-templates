@@ -117,7 +117,7 @@ project_sprint_status() {
 
 project_sprint_ship() {
   [ "$#" -eq 1 ] || project_error "$(project_usage sprint)"
-  local goal=$1 branch primary worktree remote repo base_uri pulls parts_json intent_file status=0
+  local goal=$1 branch primary worktree remote repo base_uri pulls parts_json intent_file status=0 merge_sha filtered_json
   project_sprint_check_goal "$goal"
   branch="sprint/$goal"
   command -v no-mistakes >/dev/null || project_error "Install and initialize No Mistakes first."
@@ -156,6 +156,17 @@ project_sprint_ship() {
     | sort_by(.merged_at)
   ' <<<"$pulls") ||
     project_error "Could not read merged part pull requests for $branch from GitHub."
+  git fetch -q origin "refs/heads/$branch:refs/remotes/origin/$branch" ||
+    project_error "Could not fetch origin's $branch."
+  filtered_json='[]'
+  while IFS= read -r merge_sha; do
+    [ -n "$merge_sha" ] || continue
+    if git merge-base --is-ancestor "$merge_sha" "refs/remotes/origin/$branch" 2>/dev/null; then
+      filtered_json=$(jq -cn --arg sha "$merge_sha" --argjson filtered "$filtered_json" --argjson parts "$parts_json" '$filtered + ($parts | map(select(.merge_commit_sha == $sha)))') ||
+        project_error "Could not read merged part pull requests for $branch from GitHub."
+    fi
+  done < <(jq -r '.[].merge_commit_sha // empty' <<<"$parts_json")
+  parts_json=$filtered_json
   [ "$(jq 'length' <<<"$parts_json")" -gt 0 ] ||
     project_error "No merged part pull requests target $branch yet."
   intent_file=$(mktemp)
