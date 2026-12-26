@@ -44,7 +44,7 @@ delivery_lines() {
     /^[[:space:]]*([-*+]|[0-9]+[.)])[[:space:]]+/ { flush() }
     {
       seg_n++
-      seg_start[seg_n] = buf == "" ? 1 : length(buf) + 2
+      seg_start[seg_n] = buf == "" ? 1 : length(buf) + 1
       seg_line[seg_n] = FNR
       seg_text[seg_n] = $0
       buf = buf == "" ? tolower($0) : buf " " tolower($0)
