@@ -56,7 +56,14 @@
           packages = packages // {
             default = packages.project;
           };
-          checks = load ./nix/checks;
+          checks =
+            let
+              recipes = builtins.removeAttrs (load ./nix/checks) [ "all" ];
+            in
+            recipes
+            // {
+              all = call ./nix/checks/all.nix { checks = recipes; };
+            };
           devShells.default = call ./nix/dev-shell.nix { };
           formatter = pkgs.nixfmt;
         }
