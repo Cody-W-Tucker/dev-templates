@@ -83,6 +83,12 @@ quiet() {
   grep -vE '^(warning: Git tree .* is dirty|copying path |building |these [0-9]+ (derivations|paths) will be|this (derivation|path) will be|  /nix/store/|evaluating |unpacking |downloading )' || true
 }
 
+remaining_time() {
+  local left=$((turn_deadline - $(date +%s)))
+  [ "$left" -gt 0 ] || left=1
+  printf '%s\n' "$left"
+}
+
 answer() {
   local format=$1 problem=$2 report=$3
   [[ $report == *[![:space:]]* ]] || return 0
@@ -107,7 +113,7 @@ answer() {
 
 turn() {
   local format=text dir=$PWD arg event root state manifest_all manifest_nix all_changed nix_changed work status problem report limit lock
-  local cache_key cache_has cache_formatter cache_ok system resolve formatter_out formatter_main check_desc
+  local cache_key cache_has cache_formatter cache_ok system resolve formatter_out formatter_main check_desc turn_deadline
   [ -z "${NO_MISTAKES_GATE:-}" ] || return 0
   for arg; do
     case $arg in
@@ -160,13 +166,14 @@ turn() {
   printf '%s' "$manifest_nix" >"$state/nix-manifest"
 
   limit=${PLAYBOOK_TURN_TIMEOUT:-270}
+  turn_deadline=$(( $(date +%s) + limit ))
   work=$(mktemp -d)
   : >"$work/out"
   : >"$work/err"
   status=0
   if [ "$nix_changed" -eq 1 ]; then
     check_desc="nix run .#turn-check"
-    (cd "$root" && PLAYBOOK_TURN_NIX_CHANGED=1 timeout --kill-after=10 "$limit" nix run --option warn-dirty false "$root#turn-check") >"$work/out" 2>"$work/err" </dev/null || status=$?
+    (cd "$root" && PLAYBOOK_TURN_NIX_CHANGED=1 timeout --kill-after=10 "$(remaining_time)" nix run --option warn-dirty false "$root#turn-check") >"$work/out" 2>"$work/err" </dev/null || status=$?
   else
     cache_key=
     cache_has=0
@@ -188,9 +195,9 @@ turn() {
     if [ "$cache_ok" -eq 0 ]; then
       cache_has=0
       cache_formatter=
-      system=$(nix eval --raw --impure --expr builtins.currentSystem 2>/dev/null) || resolve=0
+      system=$(timeout --kill-after=10 "$(remaining_time)" nix eval --raw --impure --expr builtins.currentSystem 2>/dev/null) || resolve=0
       if [ "$resolve" -eq 1 ]; then
-        if nix eval --json --option warn-dirty false "$root#packages.$system" --apply 'p: builtins.hasAttr "turn-check" p' >"$work/has" 2>"$work/has.err"; then
+        if timeout --kill-after=10 "$(remaining_time)" nix eval --json --option warn-dirty false "$root#packages.$system" --apply 'p: builtins.hasAttr "turn-check" p' >"$work/has" 2>"$work/has.err"; then
           :
         elif grep -q "does not provide attribute" "$work/has.err"; then
           : >"$work/has"
@@ -202,12 +209,12 @@ turn() {
         cache_has=1
       fi
       if [ "$resolve" -eq 1 ] && [ "$cache_has" -eq 1 ]; then
-        if nix eval --json --option warn-dirty false "$root#formatter.$system" --apply 'f: { out = f.outPath; main = f.meta.mainProgram or ""; }' >"$work/formatter" 2>"$work/formatter.err"; then
+        if timeout --kill-after=10 "$(remaining_time)" nix eval --json --option warn-dirty false "$root#formatter.$system" --apply 'f: { out = f.outPath; main = f.meta.mainProgram or ""; }' >"$work/formatter" 2>"$work/formatter.err"; then
           formatter_out=$(jq -r '.out // ""' "$work/formatter")
           formatter_main=$(jq -r '.main // ""' "$work/formatter")
           if [ -z "$formatter_out" ]; then
             resolve=0
-          elif nix build --no-link --print-out-paths --option warn-dirty false "$root#formatter.$system" >"$work/build.out" 2>"$work/build.err"; then
+          elif timeout --kill-after=10 "$(remaining_time)" nix build --no-link --print-out-paths --option warn-dirty false "$root#formatter.$system" >"$work/build.out" 2>"$work/build.err"; then
             formatter_out=$(head -n 1 "$work/build.out")
             if [ -z "$formatter_main" ]; then
               local -a bins=()
@@ -243,10 +250,10 @@ turn() {
     fi
     if [ "$resolve" -eq 0 ]; then
       check_desc="nix run .#turn-check"
-      (cd "$root" && PLAYBOOK_TURN_NIX_CHANGED=0 timeout --kill-after=10 "$limit" nix run --option warn-dirty false "$root#turn-check") >"$work/out" 2>"$work/err" </dev/null || status=$?
+      (cd "$root" && PLAYBOOK_TURN_NIX_CHANGED=0 timeout --kill-after=10 "$(remaining_time)" nix run --option warn-dirty false "$root#turn-check") >"$work/out" 2>"$work/err" </dev/null || status=$?
     elif [ "$cache_has" -eq 1 ]; then
       check_desc="playbook-turn-check"
-      (cd "$root" && PLAYBOOK_TURN_NIX_CHANGED=0 PLAYBOOK_TURN_FORMATTER="$cache_formatter" timeout --kill-after=10 "$limit" playbook-turn-check) >"$work/out" 2>"$work/err" </dev/null || status=$?
+      (cd "$root" && PLAYBOOK_TURN_NIX_CHANGED=0 PLAYBOOK_TURN_FORMATTER="$cache_formatter" timeout --kill-after=10 "$(remaining_time)" playbook-turn-check) >"$work/out" 2>"$work/err" </dev/null || status=$?
     fi
   fi
   manifest_all=$(files_manifest "$root")

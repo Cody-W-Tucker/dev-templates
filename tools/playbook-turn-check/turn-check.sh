@@ -61,15 +61,18 @@ format_changed() {
     before["$file"]=$(sha256sum -- "$file" | cut -d' ' -f1)
   done
   local -a formatter
+  local formatter_label
   if [ -n "${PLAYBOOK_TURN_FORMATTER+set}" ]; then
     formatter=(env "PRJ_ROOT=$root" "$PLAYBOOK_TURN_FORMATTER")
+    formatter_label=${PLAYBOOK_TURN_FORMATTER##*/}
   else
     formatter=(nix fmt --option warn-dirty false --)
+    formatter_label="nix fmt"
   fi
   err=$(mktemp)
   if ! "${formatter[@]}" "${files[@]}" >/dev/null 2>"$err"; then
     if ! grep -q "does not provide attribute" "$err"; then
-      section "The project's formatter (nix fmt) failed on the changed files:"
+      section "The project's formatter ($formatter_label) failed on the changed files:"
       clean <"$err" | tail -n 20 | sed 's/^/  /'
     fi
     rm -f "$err"
@@ -83,7 +86,7 @@ format_changed() {
   done
   if [ -n "$formatted" ]; then
     gap
-    echo "Formatted with the project's formatter (nix fmt):"
+    echo "Formatted with the project's formatter ($formatter_label):"
     printf '%s' "$formatted" | sed 's/^/  /' | capped 40 "  ... and %d more."
   fi
 }
