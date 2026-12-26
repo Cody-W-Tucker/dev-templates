@@ -43,103 +43,13 @@ Needs one: `permittedInsecurePackages` entries, version pins, temporary `mkForce
 
 Needs none: permanent configuration, such as standard service options, feature-based package selection, module imports, `stateVersion` and networking.
 
-## The predicate
+## Where to read next
 
-A predicate observes what the consumer actually selected, never a generic `pkgs.<name>.version`: a generic package does not prove the consumer uses that derivation.
-The one exception is a workaround that replaces a package: there the signal is the package it replaces, the one the consumer would get without the workaround, never the replacement the consumer now runs, which is new enough by construction.
-Read the consumer's own inputs or output: the upstream derivation you override, the service's package option, its `nativeBuildInputs`, the generated unit text, or the flake input the host actually uses.
-A disabled consumer must not make `obsolete` true, because its dependencies cannot be observed.
-
-Do not read a fetched source during evaluation (`builtins.readFile "${src}/..."`); that is import-from-derivation.
-When a patch uses `--replace-fail`, the build already fails once the patched text disappears; say so in `reason`.
-
-### Version threshold
-
-The consumer runs unstable because of this workaround, so the predicate reads the stable package it replaces.
-
-```nix
-playbook.workarounds.example-unstable = {
-  reason = "Stable ships example ${pkgs.example.version}, but its data was migrated by 2.0, so services.example.package tracks unstable.";
-  upstream = "https://github.com/NixOS/nixpkgs/issues/<n>";
-  reviewBy = "2027-02-27";
-  obsolete = lib.versionAtLeast pkgs.example.version "2.0";
-};
-```
-
-### The upstream derivation
-
-```nix
-playbook.workarounds.example-tool-sqlite = {
-  reason = "example-tool's package omits SQLite, so the override adds it to buildInputs.";
-  upstream = "https://github.com/<owner>/example-tool/issues/<n>";
-  reviewBy = "2027-02-27";
-  obsolete = lib.any (dep: lib.getName dep == "sqlite") (upstreamExampleTool.buildInputs or [ ]);
-};
-```
-
-### An insecure-package exception
-
-```nix
-playbook.workarounds.example-pnpm = {
-  reason = "example builds with pnpm-9.15.9, so it is in permittedInsecurePackages.";
-  upstream = "https://github.com/<owner>/example/issues/<n>";
-  reviewBy = "2027-01-15";
-  obsolete =
-    config.services.example.enable
-    && !builtins.any (dep: (dep.name or "") == "pnpm-9.15.9") (
-      config.services.example.package.nativeBuildInputs or [ ]
-    );
-};
-```
-
-## The probe
-
-A workaround is the one place a test belongs: it answers whether the workaround is still needed.
-A probe is the program that reproduces `breaks` without the workaround: it exits 0 while it still breaks and 1 once it no longer does.
-
-```nix
-probe = <package or script that exits 0 while it still breaks, 1 once it no longer does>;
-```
-
-The playbook builds the probe check from the entry.
-Any other exit status means the probe itself failed and says so, rather than reporting the fix.
-`checks = forEachSupportedSystem ({ ... }: { ... } // inputs.playbook.lib.workaroundProbes self.nixosConfigurations);` merges every host's and user's probes into each system's checks, so `nix flake check` fails the day upstream fixes it.
-Add a probe when the breakage can be reproduced in a build sandbox without the running system; otherwise `obsolete` and `reviewBy` carry it.
-
-## Outside the module system
-
-Any flake, in any language, declares workarounds in a root `workarounds.nix` and merges the checks:
-
-```nix
-{ pkgs, ... }:
-{
-  <name> = {
-    reason = "...";
-    upstream = "...";
-    reviewBy = "YYYY-MM-DD";
-    breaks = "...";
-    undo = "Delete the patch step in scripts/build.py and restore the upstream call.";
-    files = [ "scripts/build.py" ];
-  };
-}
-```
-
-```nix
-checks = forEachSupportedSystem (
-  { pkgs, ... }:
-  { }
-  // inputs.playbook.lib.workaroundChecks {
-    inherit pkgs;
-    today = self.lastModifiedDate;
-    workarounds = import ./workarounds.nix { inherit pkgs; };
-  }
-);
-```
-
-`files` points at the code that carries the workaround, in whatever language it is written.
-The result holds `workarounds`, which carries the warnings, and one `workaround-<name>` check per entry with a `probe`.
-
-For a single value, `inputs.playbook.lib.workaround { name; reason; upstream; reviewBy; today; breaks ? null; undo ? null; files ? [ ]; obsolete ? false; } value` returns it with the same warnings.
+| When | Read |
+| --- | --- |
+| Writing `obsolete` | [predicates](./references/predicates.md) |
+| The breakage reproduces in a build sandbox | [probes](./references/probes.md) |
+| The project does not import the workarounds module | [outside the module system](./references/flake.md) |
 
 ## When a build warns
 
