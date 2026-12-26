@@ -18,7 +18,7 @@ capped() {
   awk -v max="$1" -v rest="$2" 'NR <= max { print } END { if (NR > max) printf rest "\n", NR - max }'
 }
 
-if [ -f flake.nix ]; then
+if [ -f flake.nix ] && [ "${PLAYBOOK_TURN_NIX_CHANGED-}" != 0 ]; then
   mapfile -d '' files < <(git ls-files -z --others --exclude-standard -- '*.nix' 2>/dev/null || true)
   if [ "${#files[@]}" -gt 0 ]; then
     section "New .nix files git does not track, so no evaluation can see them. git add the ones that belong to the project, and delete or ignore the rest:"
@@ -40,11 +40,18 @@ last_error() {
 
 format_changed() {
   local files err formatted file
+  local -a existing=()
   local -A before=()
   mapfile -d '' files < <({
     git diff -z --name-only --diff-filter=d HEAD 2>/dev/null || true
     git ls-files -z --others --exclude-standard 2>/dev/null || true
   } | sort -zu)
+  for file in "${files[@]}"; do
+    if [ -f "$file" ] && [ ! -L "$file" ]; then
+      existing+=("$file")
+    fi
+  done
+  files=("${existing[@]}")
   [ "${#files[@]}" -gt 0 ] || return 0
   for file in "${files[@]}"; do
     before["$file"]=$(sha256sum -- "$file" | cut -d' ' -f1)
@@ -112,6 +119,8 @@ check_hosts() {
 
 if [ -f flake.nix ]; then
   format_changed
-  check_hosts
+  if [ "${PLAYBOOK_TURN_NIX_CHANGED-}" != 0 ]; then
+    check_hosts
+  fi
 fi
 exit "$status"
