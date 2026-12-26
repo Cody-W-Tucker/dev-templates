@@ -16,8 +16,13 @@ project_check() {
   (exec -- "$@") >"$log" 2>&1 || status=$?
   jq -cn --argjson status "$status" --arg log "$log" '{status: $status, log: $log}'
   if ((status != 0)); then
-    if ! grep -aiEm 8 'error|fail|panic|exception|fatal' "$log" | cut -b 1-512 >&2; then
-      tail -c 4096 "$log" >&2
+    if (($(wc -l <"$log") <= 40)); then
+      cut -b 1-512 "$log" >&2
+    else
+      grep -aEm 20 '^(error|fatal|panic)(:|\[)|^[[:space:]]+(error:|> )|^(FAIL|FAILED|--- FAIL)([[:space:]:]|$)|^Traceback ' "$log" | cut -b 1-512 >&2 || true
+      echo "Last lines of $log:" >&2
+      tail -n 15 "$log" | cut -b 1-512 >&2
+      echo "When these lines do not say why it failed, read $log instead of rerunning." >&2
     fi
   fi
   return "$status"

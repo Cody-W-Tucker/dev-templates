@@ -1,8 +1,23 @@
 failures=0
 gaps=0
 offers=0
+passes=0
+verbose=false
+case "${1-}" in
+  "") ;;
+  --verbose) verbose=true ;;
+  *)
+    echo "Usage: playbook-doctor [--verbose]  (--verbose also lists every check that passed)" >&2
+    exit 2
+    ;;
+esac
 
-pass() { printf 'ok    %s\n' "$1"; }
+pass() {
+  passes=$((passes + 1))
+  if $verbose; then
+    printf 'ok    %s\n' "$1"
+  fi
+}
 fail() {
   printf 'fix   %s\n      %s\n' "$1" "$2"
   failures=$((failures + 1))
@@ -256,7 +271,7 @@ while IFS= read -r file; do
 done < <(integration_files)
 
 if [ "$failures" -gt 0 ]; then
-  printf '\n%s piece(s) to fix, %s gap(s) to report, %s integration(s) to offer.\n' "$failures" "$gaps" "$offers"
+  printf '\n%s piece(s) to fix, %s gap(s) to report, %s integration(s) to offer; %s passed.\n' "$failures" "$gaps" "$offers" "$passes"
   exit 1
 fi
-printf '\nWiring complete; %s gap(s) to report, %s integration(s) to offer.\n' "$gaps" "$offers"
+printf '\nWiring complete; %s passed, %s gap(s) to report, %s integration(s) to offer.\n' "$passes" "$gaps" "$offers"
