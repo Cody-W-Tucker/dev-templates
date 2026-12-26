@@ -474,7 +474,7 @@ project_status() {
   fi
   if jq -e '.base.ref == .base.repo.default_branch' <<<"$pr" >/dev/null; then
     if jq -e '.state == "open" and (.draft | not)' <<<"$pr" >/dev/null; then
-      printf 'Once the person approves this head: project finish %s %s\n' "$number" "$sha"
+      printf 'When merging is authorized: project finish %s %s\n' "$number" "$sha"
     else
       printf 'Not ready to finish: the PR must be open, ready for review and aimed at the default branch.\n'
     fi
@@ -507,7 +507,7 @@ project_status() {
     printf 'Not ready to finish the stack: %s.\n' "$reason"
   else
     printf 'Stack of %s PRs on %s, bottom to top.\n' $((${#layers[@]} / 2 + 1)) "$default"
-    printf 'Once the person approves every layer'\''s head: project finish %s %s %s\n' "${layers[*]}" "$number" "$sha"
+    printf 'When merging the whole stack is authorized: project finish %s %s %s\n' "${layers[*]}" "$number" "$sha"
   fi
 }
 

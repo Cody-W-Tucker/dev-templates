@@ -26,7 +26,7 @@ One exception is a workaround probe: a small check that reproduces an upstream b
 
 ## Hard human boundaries
 
-The agent that writes a change never approves it. Public copy, spending money and sending external messages always wait for a person, regardless of what automated checks say.
+The agent that writes a change never verifies it: the No Mistakes pipeline does. Public copy, spending money and sending external messages always wait for a person, regardless of what automated checks say.
 
 ## How it's built
 

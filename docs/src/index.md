@@ -6,13 +6,13 @@ Playbook replaces piled-up advice with deterministic checks, starter Nix flake t
 
 ## The loop
 
-You start a project from a template or adopt the playbook in an existing repository. While your agent works, editor diagnostics, command guards and end-of-turn checks catch mistakes in the moment. When the work is ready, No Mistakes reviews, tests, updates the manual and lints the branch in an isolated worktree. You approve the exact reviewed head before merge. Recurring lessons graduate back into the locked playbook so every project improves together.
+You start a project from a template or adopt the playbook in an existing repository. While your agent works, editor diagnostics, command guards and end-of-turn checks catch mistakes in the moment. When the work is ready, No Mistakes reviews, tests, updates the manual and lints the branch in an isolated worktree. When merging is authorized, you or an authorized agent squash-merge the exact reviewed head. Recurring lessons graduate back into the locked playbook so every project improves together.
 
 ```mermaid
 flowchart LR
     work["<b>Work</b><br/>Agent edits in a worktree<br/>Editor + command + turn guards"]
     gate["<b>No Mistakes</b><br/>Review -> Test -> Document -> Lint"]
-    human["<b>Human gate</b><br/>Approve decisions &<br/>exact reviewed head"]
+    human["<b>Authorized merge</b><br/>Exact reviewed head<br/>by you or your agent"]
     lock["<b>Locked Playbook</b><br/>One flake.lock update<br/>ships improvements everywhere"]
     work --> gate --> human --> lock
     lock -. "Rules, skills & tools" .-> work
@@ -26,7 +26,7 @@ flowchart LR
 | One lock delivers everything | Moving the `playbook` input updates starter rules, shared agent instructions and tools together. |
 | No local forks of shared rules | A project adds domain rules beside the baseline, never copies or shadows playbook rules. |
 | Real scenarios over redundant tests | Agents drive the affected user workflow directly instead of accumulating mock-heavy test suites. |
-| A human approves every merge | The agent that writes a change never approves it; your approval covers the exact reviewed head. |
+| The pipeline verifies every change | The agent that writes a change never verifies it; merging the exact reviewed head needs your authorization. |
 
 Read the manual by what you are doing:
 

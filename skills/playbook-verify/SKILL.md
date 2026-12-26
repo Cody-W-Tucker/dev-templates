@@ -10,8 +10,8 @@ Decide what proves a change right in this project, and build that check.
 
 ## Before you start
 
-The agent that does the work never approves it.
-This skill builds the check; it does not pass judgment on a change this session made.
+The agent that does the work never verifies it: the No Mistakes pipeline does.
+This skill builds the check the pipeline runs; it does not pass judgment on a change this session made.
 Public copy, spending and sending always wait for a person, whatever the check says.
 
 Read the project's `AGENTS.md`, its flake, and its pipeline configuration.
