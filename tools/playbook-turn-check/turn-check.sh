@@ -39,11 +39,12 @@ last_error() {
 }
 
 format_changed() {
-  local files err formatted file
+  local files err formatted file base=HEAD
+  git rev-parse --verify -q HEAD >/dev/null 2>&1 || base=4b825dc642cb6eb9a060e54bf8d69288fbee4904
   local -a existing=()
   local -A before=()
   mapfile -d '' files < <({
-    git diff -z --name-only --diff-filter=d HEAD 2>/dev/null || true
+    git diff -z --name-only --diff-filter=d "$base" 2>/dev/null || true
     git ls-files -z --others --exclude-standard 2>/dev/null || true
   } | sort -zu)
   for file in "${files[@]}"; do

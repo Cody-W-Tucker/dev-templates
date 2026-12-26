@@ -54,18 +54,25 @@ untracked_manifest() {
   ) 2>/dev/null
 }
 
+diff_base() {
+  if git -C "$1" rev-parse --verify -q HEAD >/dev/null 2>&1; then
+    printf 'HEAD\n'
+  else
+    printf '4b825dc642cb6eb9a060e54bf8d69288fbee4904\n'
+  fi
+}
+
 files_manifest() {
   {
     git -C "$1" rev-parse HEAD
-    git -C "$1" diff --binary HEAD
+    git -C "$1" diff --binary "$(diff_base "$1")"
     untracked_manifest "$1"
   } | sha256sum | cut -d' ' -f1
 }
 
 nix_manifest() {
   {
-    git -C "$1" rev-parse HEAD
-    git -C "$1" diff --binary HEAD -- '*.nix' 'flake.lock'
+    git -C "$1" diff --binary "$(diff_base "$1")" -- '*.nix' 'flake.lock'
     untracked_manifest "$1" '*.nix' 'flake.lock'
   } | sha256sum | cut -d' ' -f1
 }
