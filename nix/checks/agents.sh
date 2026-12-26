@@ -43,6 +43,12 @@ cat >"$fixture_dir/AGENTS.md" <<'EOF'
 The shared instructions say that every project keeps its own notes in the form the project already uses.
 
 Run it before submission; when you start a change for the person: run project ship.
+
+When you start a change for the
+person: run project ship before submission.
+
+Run it before
+submission.
 EOF
 cat >"$fixture_dir/conditioned.md" <<'EOF'
 When you start a change for the person: run project ship before submission.
@@ -51,9 +57,15 @@ status=0
 check_agents_file fixture/AGENTS.md "$fixture_dir/AGENTS.md" "$fixture_dir/source.md" 2>"$fixture_dir/unconditioned.err"
 unconditioned_err=$(cat "$fixture_dir/unconditioned.err")
 case "$unconditioned_err" in
-  *"fixture/AGENTS.md:3 gives a delivery step"*"fixture/AGENTS.md:8 gives a delivery step"*"copies text from source.md (lines 6)"*) ;;
+  *"fixture/AGENTS.md:3 gives a delivery step"*"fixture/AGENTS.md:8 gives a delivery step"*"fixture/AGENTS.md:13 gives a delivery step"*"copies text from source.md (lines 6)"*) ;;
   *)
-    echo "agents check: its fixture AGENTS.md (unconditional delivery on lines 3 and 8, copied paragraph on line 6) was not reported as expected, so the delivery and copied-text matchers no longer reject what they must." >&2
+    echo "agents check: its fixture AGENTS.md (unconditional delivery on lines 3, 8 and 13, copied paragraph on line 6) was not reported as expected, so the delivery and copied-text matchers no longer reject what they must." >&2
+    fixture_status=1
+    ;;
+esac
+case "$unconditioned_err" in
+  *"fixture/AGENTS.md:10 gives a delivery step"* | *"fixture/AGENTS.md:11 gives a delivery step"*)
+    echo "agents check: its fixture AGENTS.md reported the delivery step wrapped across lines 10-11, which its "When you start a change for the person:" paragraph already covers." >&2
     fixture_status=1
     ;;
 esac
