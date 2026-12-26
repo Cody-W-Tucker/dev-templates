@@ -19,7 +19,7 @@ project_check() {
     if (($(wc -l <"$log") <= 40)); then
       cut -b 1-512 "$log" >&2
     else
-      grep -aEm 20 '^(error|fatal|panic)(:|\[)|^[[:space:]]+(error:|> )|^(FAIL|FAILED|--- FAIL)([[:space:]:]|$)|^Traceback ' "$log" | cut -b 1-512 >&2 || true
+      grep -aEi '^(error|fatal|panic)(:|\[|[[:space:]][0-9])|[[:space:]]error [0-9]|^[[:space:]]*\[error\]|^[[:space:]]+(error:|> )|^(fail|failed|--- fail)([[:space:]:]|$)|^traceback ' "$log" | tail -n 20 | cut -b 1-512 >&2 || true
       echo "Last lines of $log:" >&2
       tail -n 15 "$log" | cut -b 1-512 >&2
       echo "When these lines do not say why it failed, read $log instead of rerunning." >&2

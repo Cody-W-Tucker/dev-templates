@@ -3,6 +3,10 @@ gaps=0
 offers=0
 passes=0
 verbose=false
+if [ $# -gt 1 ]; then
+  echo "Usage: playbook-doctor [--verbose]  (--verbose also lists every check that passed)" >&2
+  exit 2
+fi
 case "${1-}" in
   "") ;;
   --verbose) verbose=true ;;
