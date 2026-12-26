@@ -6,11 +6,15 @@ show_help() {
   echo "Commands:"
   echo "  init <template>       Initialize a flake template in the current directory"
   echo "  new <template> <dir>  Create a new project with the specified template"
-  echo "  guide [topic]         Show just-in-time workflow guides (route, stack, ship)"
+  echo "  guide [topic]         Show just-in-time workflow guides (route, sprint, stack, ship)"
   echo "  start <branch> [--from <layer>] [dir]  Create a worktree from origin's default branch or on a stack layer"
+  echo "  start --sprint <goal> <part> [dir]  Create a worktree for a sprint part from origin/sprint/<goal>"
   echo "  stack [status]        Show the layers below and above the current branch"
   echo "  stack restack [<layer>]  Rebase the current layer onto the layer below it, or onto a new one"
   echo "  stack pending <note> | clear  Record or clear dependent work that blocks shipping"
+  echo "  sprint start <goal>   Create sprint/<goal> from the default branch and push it"
+  echo "  sprint ship <goal>    Open the sprint PR into the default branch with its merged part intents"
+  echo "  sprint status <goal>  List the sprint's parts with their PR and state"
   echo "  eval [args...]        Run the pinned iets eval with its native arguments"
   echo "  check -- <command> [args...]  Keep a private log and report the check's exit status"
   echo "  check --flake <name>  Build a local flake check, reusing its Nix result"
@@ -64,7 +68,7 @@ case "$1" in
     echo "Created $2 project in $3"
     echo "Run: cd $3 && direnv allow"
     ;;
-  guide | start | stack | check | ship | status | finish | remove | pr-workflow | audit-workflow | update-workflow | docs-workflow | protect)
+  guide | start | stack | sprint | check | ship | status | finish | remove | pr-workflow | audit-workflow | update-workflow | docs-workflow | protect)
     command_name=$1
     shift
     case "${1-}" in

@@ -34,6 +34,7 @@ script {
   files = [
     ./project-protect.sh
     ./project-stack.sh
+    ./project-sprint.sh
     ./project-pr.sh
     ./project-check.sh
     ./project-guide.sh

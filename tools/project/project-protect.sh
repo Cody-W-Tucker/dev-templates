@@ -33,7 +33,7 @@ project_protect_required() {
 }
 
 project_protect_head_passed() {
-  local repo=$1 sha=$2 runs='[]' page=1 page_runs count
+  local repo=$1 sha=$2 required=${3:-$PROTECT_REQUIRED} runs='[]' page=1 page_runs count
   while :; do
     page_runs=$(gh api --hostname github.com "repos/$repo/commits/$sha/check-runs?per_page=100&page=$page" 2>/dev/null) ||
       project_error "Could not read the checks on $sha, so nothing was merged."
@@ -43,13 +43,13 @@ project_protect_head_passed() {
     [ "$count" -eq 100 ] || break
     page=$((page + 1))
   done
-  jq -e --argjson required "$PROTECT_REQUIRED" '
+  jq -e --argjson required "$required" '
     . as $runs |
     all($required[]; . as $context |
       [$runs[] | select(.name == $context and .app.id == 15368)] | sort_by(.id) | last |
       . != null and .status == "completed" and .conclusion == "success")
   ' <<<"$runs" >/dev/null ||
-    project_error "The latest run of each required check must have passed on $sha first: $(jq -r 'join(", ")' <<<"$PROTECT_REQUIRED")."
+    project_error "The latest run of each required check must have passed on $sha first: $(jq -r 'join(", ")' <<<"$required")."
 }
 
 project_protect_http_get() {
