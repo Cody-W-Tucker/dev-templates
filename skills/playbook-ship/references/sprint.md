@@ -10,7 +10,7 @@ A sprint delivers a multi-part or cross-repo goal as one pull request from `spri
 4. Parts land in `sprint/<goal>` as soon as they reach checks-passed, without asking the person. The orchestrator is the only agent that talks to the person or touches the default branch: when a part brings an `ask-user` finding to it, relay that finding to the person and brief the person's answer back to the part, rather than answering it itself, apart from the automatic `test` gate approval `ship.md` allows.
 5. Track the parts with `project sprint status <goal>`, which lists each part's branch, pull request and state.
 6. Decide the goal is met when every part the goal needs has landed in `sprint/<goal>` and their work together delivers what the person asked for. Then run `project sprint ship <goal>`. It opens the one pull request from `sprint/<goal>` into the default branch with the full pipeline, so lint runs here once; its intent lists every merged part's pull request and intent and states that decisions already answered on part pull requests, including roots and needs raised by review, are settled.
-7. The sprint pull request waits for the person's review and authorization. Bring its `ask-user` findings to the person, share its link at checks-passed, and merge it with the `project finish` command from `project status` only when the person authorizes it.
+7. The sprint pull request waits for the person's review and authorization. Bring its `ask-user` findings to the person, give the person the review link `project status` prints at checks-passed, and merge it with the `project finish` command from `project status` only when the person authorizes it.
 
 ## Subagent
 
