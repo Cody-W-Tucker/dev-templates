@@ -295,7 +295,7 @@ project_repo() {
 
 project_finish() {
   [ "$#" -ge 2 ] && [ $(($# % 2)) -eq 0 ] || project_error "$(project_usage finish)"
-  local numbers=() shas=() heads=() repo pr base expected head primary result worktree i n top_child part=false sprint_goal="" actual_base
+  local numbers=() shas=() heads=() repo pr base expected head head_ref primary result worktree i n top_child part=false sprint_goal="" actual_base
   while [ "$#" -gt 0 ]; do
     [[ "$1" =~ ^[1-9][0-9]*$ && "$2" =~ ^[0-9a-f]{40}$ ]] || project_error "$(project_usage finish)"
     for n in ${numbers[@]+"${numbers[@]}"}; do
@@ -316,12 +316,14 @@ project_finish() {
     actual_base=$(jq -r '.base.ref // empty' <<<"$pr")
     head=$(jq -er --arg repo "$repo" 'select((.head.repo.full_name | ascii_downcase) == ($repo | ascii_downcase)) | .head.ref' <<<"$pr") ||
       head=""
-    if [ -n "$head" ]; then
-      sprint_goal=$(project_sprint_of "$head")
+    head_ref=$(jq -er '.head.ref' <<<"$pr") || head_ref=""
+    sprint_goal=""
+    if [ -n "$head_ref" ]; then
+      sprint_goal=$(project_sprint_of "$head_ref")
       if [ -n "$sprint_goal" ] && [ "$actual_base" != "sprint/$sprint_goal" ]; then
         project_error "PR #${numbers[i]} is a sprint part and must be aimed at its recorded sprint branch sprint/$sprint_goal, not $actual_base."
       fi
-      if [ "${#numbers[@]}" -eq 1 ] && [ -n "$sprint_goal" ]; then
+      if [ "${#numbers[@]}" -eq 1 ] && [ -n "$head" ] && [ -n "$sprint_goal" ]; then
         part=true
         base=$actual_base
         expected=$base
@@ -575,7 +577,12 @@ project_status() {
   if [ -n "$part_goal" ]; then
     if jq -e --arg base "sprint/$part_goal" '.base.ref == $base' <<<"$pr" >/dev/null; then
       if jq -e '.state == "open" and (.draft | not)' <<<"$pr" >/dev/null; then
-        printf 'At checks-passed (no person needed): project finish %s %s\n' "$number" "$sha"
+        child_pr=$(gh api --hostname github.com "repos/$repo/pulls?state=open&base=$(jq -rn --arg v "$ref" '$v | @uri')&per_page=100" --jq '.[0].number // empty')
+        if [ -n "$child_pr" ] || [ -n "$(project_stack_children "$ref")" ]; then
+          printf 'Not ready to finish: PRs targeting %s are still open.\n' "$ref"
+        else
+          printf 'When the PR gate has passed on this head (no person needed): project finish %s %s\n' "$number" "$sha"
+        fi
       else
         printf 'Not ready to finish: the PR must be open and ready for review.\n'
       fi
