@@ -6,6 +6,7 @@ This directory holds the playbook's own flake checks. Each check is loaded by `n
 
 | Check | What it verifies |
 | --- | --- |
+| `agents` | Fails when an `AGENTS.md` outside `starter/agents/` gives a delivery step outside a "When you start a change for the person:" paragraph, or copies a paragraph of the shared instructions or a skill. |
 | `budgets` | Keeps each `AGENTS.md` and shared instruction file within 4096 bytes and each `SKILL.md` within 6144. |
 | `docs` | Builds the manual with `playbook-docs check` and enforces the writing rules. |
 | `formatting` | Checks `.nix` files in the playbook source with `nixfmt`. |

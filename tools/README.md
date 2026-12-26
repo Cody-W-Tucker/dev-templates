@@ -11,7 +11,7 @@ Run a tool from this repository as `nix run .#<tool> -- <args>`. The default pac
 | Tool | Purpose |
 | --- | --- |
 | `playbook-agent-ready` | Checks built Astro output for `llms.txt`, Markdown copies, robots policy, sitemap, and JSON-LD. |
-| `playbook-agents` | Prints shared playbook instructions and points an `AGENTS.md` at them (`show`, `init`, `adopt`), and the rules for writing agent instruction files (`rules`). |
+| `playbook-agents` | Prints shared playbook instructions and points an `AGENTS.md` at them (`show`, `init`, `adopt`), the rules for writing agent instruction files (`rules`), and every instruction layer an agent reads for a path (`layers`). |
 | `playbook-agent-shell` | Wraps Bash to run agent commands in the baseline runtime plus the project dev shell, never `.envrc`. |
 | `playbook-comments` | Inventories comments and verifies a comment ledger (`inventory`, `show`, `verify`). |
 | `playbook-docs` | Seeds and checks a project manual and prints writing rules (`init`, `rules`, `check`). |
@@ -32,6 +32,6 @@ Run a tool from this repository as `nix run .#<tool> -- <args>`. The default pac
 
 ## Shared helpers
 
-`tools/lib/` holds helpers for rules, languages, integrations, roots, sgconfig resolution, skill frontmatter, and shared prose detection. Tools include only the helpers they list in their recipe's `files`.
+`tools/lib/` holds helpers for rules, languages, integrations, roots, sgconfig resolution, skill frontmatter, and shared prose and delivery-line detection. Tools include only the helpers they list in their recipe's `files`.
 
 Read [Check and ship a change](../docs/src/ship-changes.md), [Opt into a manual](../docs/src/add-manual.md), and [Track workarounds and roots](../docs/src/workarounds-and-roots.md) for the experience.

@@ -31,8 +31,8 @@ Prefer a constraint ("do not X") over a directive ("follow the style"). Say what
 
 ## Shape
 
-- Keep the root file short; `playbook-doctor` notes one over 8192 bytes, paragraphs copied from the shared instructions, and a `.no-mistakes.yaml` step whose instructions pass 2048 bytes.
+- Keep the root file short; `playbook-doctor` notes one over 8192 bytes, paragraphs copied from the shared instructions or a skill, delivery lines outside a "When you start a change for the person:" paragraph, and a `.no-mistakes.yaml` step whose instructions pass 2048 bytes.
 - A folder `AGENTS.md` holds only what an agent editing that folder needs: conventions, invariants, verification and gotchas.
 - When a line points at another file, say when to read it and why, or the agent ignores it.
-- Resolve contradictions by deleting one side; never leave two rules for the agent to pick between.
+- Resolve contradictions by deleting one side; never leave two rules for the agent to pick between. `playbook-agents layers [PATH]` prints every layer an agent reads there, with the playbook's lessons.
 - Plain wording. Emphasis and capitals do not make a rule stick; a shorter file or a check does.

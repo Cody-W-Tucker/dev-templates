@@ -111,6 +111,20 @@ if [ -f AGENTS.md ]; then
       note "instructions shared prose" "$copied_count paragraph(s) in AGENTS.md match the locked starter/agents/AGENTS.md (lines $copied_lines). Delete the copied paragraphs and keep this project's overrides; playbook-agents show prints the locked version."
     fi
   fi
+  read -ra skill_dirs <<<"${PLAYBOOK_SKILLS:-}"
+  for dir in "${skill_dirs[@]}"; do
+    while IFS= read -r -d '' skill_file; do
+      copied=$(shared_prose_matches "$skill_file" AGENTS.md)
+      copied_count=${copied%%$'\t'*}
+      if [ "${copied_count:-0}" -gt 0 ]; then
+        note "instructions skill prose" "${copied_count} paragraph(s) in AGENTS.md (lines ${copied#*$'\t'}) copy the $(basename "$dir") skill's ${skill_file#"$dir"/}. Delete them and name the skill instead, so the copy cannot drift from the version this project runs."
+      fi
+    done < <(find "$dir" -name '*.md' -print0)
+  done
+  delivery=$(delivery_lines AGENTS.md | cut -f1 | paste -sd, | sed 's/,/, /g')
+  if [ -n "$delivery" ]; then
+    note "instructions delivery" "AGENTS.md gives delivery steps on line(s) $delivery. Delivery belongs to the shared instructions and the playbook-ship skill, and a pipeline step reading this file cannot tell those lines are not for it. Delete them, or start the paragraph with \"When you start a change for the person:\" as playbook-agents rules says."
+  fi
 fi
 
 if ! $floating; then
