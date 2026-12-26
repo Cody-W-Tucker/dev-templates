@@ -14,11 +14,14 @@ delivery_lines() {
     {
       line = tolower($0)
       cond = match(line, /when you [a-z]+ (a|the) change for the person/) ? RSTART : 0
-      if (match(line, /(^|[^a-z-])project (start|ship|finish|remove)([^a-z-]|$)/) || match(line, /before (submission|submitting|shipping|you ship|merging)/)) {
+      first = match(line, /(^|[^a-z-])project (start|ship|finish|remove)([^a-z-]|$)/) ? RSTART : 0
+      second = match(line, /before (submission|submitting|shipping|you ship|merging)/) ? RSTART : 0
+      hit_pos = first && second ? (first < second ? first : second) : (first ? first : second)
+      if (hit_pos) {
         n++
         hit[n] = FNR
         text[n] = $0
-        covered[n] = conditioned || (cond && cond < RSTART)
+        covered[n] = conditioned || (cond && cond < hit_pos)
       }
       if (cond) conditioned = 1
     }
