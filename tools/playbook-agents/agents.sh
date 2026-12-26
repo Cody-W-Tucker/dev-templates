@@ -4,6 +4,7 @@ Usage: playbook-agents show
        playbook-agents init
        playbook-agents adopt
        playbook-agents rules
+       playbook-agents layers [--global FILE]... [PATH]
 
 show   Print the shared instructions of the playbook version this project runs:
        checks, decisions, the delivery route and reporting. Inside a No Mistakes
@@ -14,6 +15,11 @@ init   Point a new project's AGENTS.md at show. Does nothing once "## Playbook"
 adopt  Point an existing AGENTS.md at show, whatever else it says, and name the
        sections that may be old copies of the shared instructions.
 rules  Print the rules for writing AGENTS.md and other agent instruction files.
+layers Print every instruction layer an agent reads when working on PATH (default:
+       the project root), lowest precedence first: each --global file, the shared
+       instructions, the root AGENTS.md or CLAUDE.md, then each folder AGENTS.md
+       down to PATH. Ends with the playbook's lessons, its settled positions, so a
+       reviewer can find a layer that contradicts another layer or a lesson.
 EOF
 }
 
@@ -57,10 +63,76 @@ agents_has() {
   [ -f "$1/AGENTS.md" ] && grep -qixF "$2" "$1/AGENTS.md"
 }
 
+agents_layer() {
+  printf '\n===== %s: %s =====\n' "$1" "$2"
+}
+
+agents_layers() {
+  local root=$1 target dir rel file part
+  shift
+  local -a globals=()
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --global)
+        [ $# -ge 2 ] && [ -f "$2" ] || {
+          echo "playbook-agents layers: --global needs a readable file." >&2
+          exit 2
+        }
+        globals+=("$2")
+        shift 2
+        ;;
+      *) break ;;
+    esac
+  done
+  [ $# -le 1 ] || {
+    usage >&2
+    exit 2
+  }
+  target=$(realpath -m -- "${1:-$root}")
+  case "$target/" in
+    "$root"/*) ;;
+    *)
+      echo "playbook-agents layers: $target is outside the project at $root." >&2
+      exit 2
+      ;;
+  esac
+  [ -d "$target" ] || target=$(dirname -- "$target")
+  echo "Instruction layers for ${target#"$root"/}, lowest precedence first. A later layer wins where it says something different."
+  for file in "${globals[@]}"; do
+    agents_layer global "$file"
+    cat -- "$file"
+  done
+  agents_layer shared "playbook-agents show"
+  agents_show "$root"
+  for file in AGENTS.md CLAUDE.md; do
+    if [ -f "$root/$file" ] && ! { [ "$file" = CLAUDE.md ] && [ "$root/CLAUDE.md" -ef "$root/AGENTS.md" ]; }; then
+      agents_layer project "$file"
+      cat -- "$root/$file"
+    fi
+  done
+  rel=${target#"$root"}
+  dir=$root
+  IFS=/ read -ra parts <<<"${rel#/}"
+  for part in "${parts[@]}"; do
+    [ -n "$part" ] || continue
+    dir=$dir/$part
+    if [ -f "$dir/AGENTS.md" ]; then
+      agents_layer folder "${dir#"$root"/}/AGENTS.md"
+      cat -- "$dir/AGENTS.md"
+    fi
+  done
+  agents_layer lessons "settled positions of the playbook"
+  jq -rs '.[] | select(.status != "retired") | "- \(.id). When: \(.when) Do: \(.do)"' "$PLAYBOOK_LESSONS"/*.json
+}
+
 root=$(agents_root)
 case "${1:-}" in
   show) agents_show "$root" ;;
   rules) agents_text "$root" "$PLAYBOOK_AGENTS_RULES" ;;
+  layers)
+    shift
+    agents_layers "$root" "$@"
+    ;;
   init)
     agents_has "$root" '## Playbook' || agents_has "$root" '## Making changes' || agents_point "$root"
     ;;

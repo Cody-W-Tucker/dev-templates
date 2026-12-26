@@ -1,0 +1,18 @@
+{
+  "id": "instruction-layers-agree",
+  "status": "new",
+  "form": "check",
+  "when": "You write a line in a project's or folder's AGENTS.md that touches delivery, checks or a skill's subject.",
+  "notice": "An agent reads every layer at once: harness defaults, the shared instructions, the project's file and each folder's. A line that restates another layer drifts from it, and a delivery step written without a condition misleads the pipeline steps that read the same file.",
+  "do": "Name the shared instructions or the skill instead of copying them, and write a project's delivery override as a paragraph starting \"When you start a change for the person:\". Read playbook-agents layers for the path before adding a rule, and delete one side of any contradiction.",
+  "origin": "An audit of the layers found the playbook's own AGENTS.md telling agents to run check and build before submission while the shared instructions leave builds to the pipeline, the nixos-vps template copying the workaround fields without undo and files, and three downstream projects still carrying an old copy of the delivery route.",
+  "retire_when": "Projects without the check stop restating delivery and skill text in their AGENTS.md.",
+  "signals": 3,
+  "reviewed": "2026-12-26",
+  "mechanism": [
+    "nix/checks/agents.nix",
+    "tools/lib/delivery-lines.sh",
+    "tools/playbook-agents/agents.sh",
+    "tools/playbook-doctor/doctor.sh"
+  ]
+}
