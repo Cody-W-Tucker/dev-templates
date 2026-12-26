@@ -20,7 +20,7 @@ Read [sprint](./references/sprint.md) for a multi-part or cross-repo goal: you a
 
 ## Stack
 
-Read [stack](./references/stack.md) only when the person asks for separately reviewed, ordered layers, or when a layer needs restacking.
+Read [stack](./references/stack.md) only when the person asks for separately reviewed, ordered layers, when the person adds to work whose pull request is still open (and is not a sprint part), or when a layer needs restacking.
 
 ## Ship
 
