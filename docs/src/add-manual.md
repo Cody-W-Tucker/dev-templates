@@ -12,7 +12,7 @@ Seeding a manual never overwrites an existing `docs/` directory.
 
 ## What checks run before merge
 
-Every pull request runs `playbook-docs check` in lint, right after the `document` step commits. The check builds the book and verifies every page and repository link. It also enforces the human-experience rules: only Mermaid code blocks, no numbered procedures or operator commands, compact `## How it's built` links, and concise prose and `README.md`.
+A full pipeline run runs `playbook-docs check` in lint, right after the `document` step commits. The check builds the book and verifies every page and repository link. It also enforces the human-experience rules: only Mermaid code blocks, no numbered procedures or operator commands, compact `## How it's built` links, and concise prose and `README.md`.
 
 You read changed Markdown directly in the pull request; no temporary preview site deploys before merge.
 

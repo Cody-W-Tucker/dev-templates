@@ -6,11 +6,11 @@ project_guide() {
   fi
   [ "$#" -eq 1 ] || project_error "$(project_usage guide)"
   case "$1" in
-    route | stack | ship)
+    route | sprint | stack | ship)
       cat "$guides/$1.md"
       ;;
     *)
-      project_error "Unknown guide topic: $1 (available: route, stack, ship)"
+      project_error "Unknown guide topic: $1 (available: route, sprint, stack, ship)"
       ;;
   esac
 }

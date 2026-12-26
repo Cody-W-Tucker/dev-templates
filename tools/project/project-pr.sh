@@ -5,13 +5,14 @@ project_error() {
 
 project_usage() {
   case "$1" in
-    guide) echo "Usage: project guide [route|stack|ship]" ;;
-    start) echo "Usage: project start <branch> [--from <layer-below>] [directory]" ;;
+    guide) echo "Usage: project guide [route|sprint|stack|ship]" ;;
+    start) echo "Usage: project start <branch> [--from <layer-below>] [directory] | project start --sprint <goal> <part> [directory]" ;;
     stack) echo "Usage: project stack [status] | project stack restack [<layer-below>] | project stack pending <note> | project stack clear" ;;
+    sprint) echo "Usage: project sprint start <goal> | project sprint ship <goal> | project sprint status <goal>" ;;
     check) echo "Usage: project check -- <command> [args...] | project check --flake <name>" ;;
     ship) echo "Usage: project ship [--force] [--base <layer-below>] [--] '<what the user asked for>' | project ship [--force] [--base <layer-below>] --intent-file <path> | project ship (reattach to the branch's run)" ;;
     status) echo "Usage: project status [PR number] | project status --all [dirs...]" ;;
-    finish) echo "Usage: project finish <PR number> <full reviewed head SHA> [<PR number> <full reviewed head SHA>...] (stack layers bottom to top)" ;;
+    finish) echo "Usage: project finish <PR number> <full reviewed head SHA> [<PR number> <full reviewed head SHA>...] (stack layers bottom to top, or a part PR into its sprint branch)" ;;
     remove) echo "Usage: project remove <branch> <full merged head SHA>" ;;
     pr-workflow) echo "Usage: project pr-workflow <full dev-templates commit SHA>" ;;
     audit-workflow) echo "Usage: project audit-workflow <full dev-templates commit SHA> [--team]" ;;
@@ -32,7 +33,7 @@ project_start() {
   if [ -n "${PROJECT_OWNER-}" ] && [[ ! "$PROJECT_OWNER" =~ ^[a-zA-Z0-9_.@-]{1,64}$ ]]; then
     project_error "PROJECT_OWNER must be a short agent or person label."
   fi
-  local from="" from_given=false positional=()
+  local from="" from_given=false sprint="" sprint_given=false positional=()
   while [ "$#" -gt 0 ]; do
     case "$1" in
       --from)
@@ -41,6 +42,13 @@ project_start() {
         [ "$from_given" = false ] || project_error "$(project_usage start)"
         from=$1
         from_given=true
+        ;;
+      --sprint)
+        shift
+        [ "$#" -gt 0 ] || project_error "$(project_usage start)"
+        [ "$sprint_given" = false ] || project_error "$(project_usage start)"
+        sprint=$1
+        sprint_given=true
         ;;
       -*)
         project_error "$(project_usage start)"
@@ -52,12 +60,31 @@ project_start() {
     shift
   done
   [ "${#positional[@]}" -ge 1 ] && [ "${#positional[@]}" -le 2 ] || project_error "$(project_usage start)"
+  local primary
+  primary=$(project_primary)
+  if [ "$sprint_given" = true ]; then
+    [ "$from_given" = false ] || project_error "Use either --from or --sprint, not both."
+    local goal=$sprint part=${positional[0]} branch remote
+    project_sprint_check_goal "$goal"
+    [[ "$part" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] ||
+      project_error "Use a lowercase-hyphenated part name, such as api-docs."
+    branch="part/$goal/$part"
+    git check-ref-format "refs/heads/$branch" || project_error "Use a valid branch name."
+    remote=$(git ls-remote origin "refs/heads/sprint/$goal" | awk -v ref="refs/heads/sprint/$goal" '$2 == ref { print $1 }') ||
+      project_error "Could not read origin's sprint/$goal."
+    [ -n "$remote" ] ||
+      project_error "Sprint branch sprint/$goal does not exist on origin. Start it with: project sprint start $goal"
+    git fetch -q origin "refs/heads/sprint/$goal:refs/remotes/origin/sprint/$goal" ||
+      project_error "Could not fetch origin's sprint/$goal."
+    project_start_worktree "$primary" "$branch" "origin/sprint/$goal" "${positional[1]-}"
+    project_record_owner "$branch"
+    git config --local "branch.$branch.projectSprint" "$goal"
+    return
+  fi
   local branch=${positional[0]} base
   if [[ "$branch" == -* ]] || ! git check-ref-format "refs/heads/$branch"; then
     project_error "Use a valid branch name."
   fi
-  local primary
-  primary=$(project_primary)
   if [ "$from_given" = true ]; then
     if [[ "$from" == -* ]] || ! git check-ref-format "refs/heads/$from"; then
       project_error "Use a valid base branch name."
@@ -142,8 +169,26 @@ project_protect_team_requested() {
   return 1
 }
 
+project_ship_format() {
+  local root has_formatter
+  root=$(git rev-parse --show-toplevel)
+  [ -f "$root/flake.nix" ] || return 0
+  has_formatter=$(PROJECT_FLAKE=$root nix eval --impure --option warn-dirty false --json --expr \
+    "((builtins.getFlake (builtins.getEnv \"PROJECT_FLAKE\")).formatter or { }) ? \${builtins.currentSystem}" 2>/dev/null) || return 0
+  [ "$has_formatter" = true ] || return 0
+  if ! (cd "$root" && nix fmt --option warn-dirty false -- .) >&2; then
+    project_error "nix fmt failed, so nothing was submitted."
+  fi
+  if [ -n "$(git -C "$root" status --porcelain)" ]; then
+    git -C "$root" add -A
+    git -C "$root" commit -q -m "chore: format with nix fmt" ||
+      project_error "Could not commit the nix fmt changes."
+    printf 'Formatted with nix fmt and committed the changes.\n' >&2
+  fi
+}
+
 project_ship() {
-  local intent=() root primary changes branch status force=false parent base_args=() requested_base=""
+  local intent=() root primary changes branch status force=false parent base_args=() requested_base="" sprint_goal=""
   if [ "${1-}" = --force ]; then
     force=true
     shift
@@ -182,12 +227,27 @@ project_ship() {
     project_ship_pending_guard "$branch" "$force"
     changes=$(git status --porcelain)
     [ -z "$changes" ] || project_error "Commit your work before submitting it."
+    if [[ "$branch" == sprint/* ]]; then
+      project_error "Ship the sprint with: project sprint ship ${branch#sprint/}"
+    fi
+    sprint_goal=$(project_sprint_of "$branch")
+    if [ -n "$sprint_goal" ] && [ -n "$requested_base" ]; then
+      project_error "A sprint part ships to sprint/$sprint_goal; do not pass --base."
+    fi
     project_catch_up "$branch"
-    project_ship_restack "$branch" "$requested_base"
-    parent=$(project_stack_parent_of "$branch")
-    if [ -n "$parent" ]; then
-      base_args=(--base-branch "$parent")
-      printf 'Shipping %s as a stack layer on %s.\n' "$branch" "$parent" >&2
+    if [ -z "$sprint_goal" ]; then
+      project_ship_restack "$branch" "$requested_base"
+    fi
+    project_ship_format
+    if [ -n "$sprint_goal" ]; then
+      base_args=(--base-branch "sprint/$sprint_goal" --skip lint)
+      printf 'Shipping %s as a part of sprint/%s.\n' "$branch" "$sprint_goal" >&2
+    else
+      parent=$(project_stack_parent_of "$branch")
+      if [ -n "$parent" ]; then
+        base_args=(--base-branch "$parent")
+        printf 'Shipping %s as a stack layer on %s.\n' "$branch" "$parent" >&2
+      fi
     fi
     if (project_repo) >/dev/null 2>&1; then
       "$0" protect --status >&2 ||
@@ -235,7 +295,7 @@ project_repo() {
 
 project_finish() {
   [ "$#" -ge 2 ] && [ $(($# % 2)) -eq 0 ] || project_error "$(project_usage finish)"
-  local numbers=() shas=() heads=() repo pr base expected head primary result worktree i n top_child
+  local numbers=() shas=() heads=() repo pr base expected head head_ref primary result worktree i n top_child part=false sprint_goal="" actual_base
   while [ "$#" -gt 0 ]; do
     [[ "$1" =~ ^[1-9][0-9]*$ && "$2" =~ ^[0-9a-f]{40}$ ]] || project_error "$(project_usage finish)"
     for n in ${numbers[@]+"${numbers[@]}"}; do
@@ -253,15 +313,35 @@ project_finish() {
       base=$(jq -er '.base.repo.default_branch' <<<"$pr")
       expected=$base
     fi
+    actual_base=$(jq -r '.base.ref // empty' <<<"$pr")
+    head=$(jq -er --arg repo "$repo" 'select((.head.repo.full_name | ascii_downcase) == ($repo | ascii_downcase)) | .head.ref' <<<"$pr") ||
+      head=""
+    head_ref=$(jq -er '.head.ref' <<<"$pr") || head_ref=""
+    sprint_goal=""
+    if [ -n "$head_ref" ]; then
+      sprint_goal=$(project_sprint_of "$head_ref")
+      if [ -n "$sprint_goal" ] && [ -z "$head" ]; then
+        project_error "PR #${numbers[i]} comes from another repository; a sprint part must come from this repository, so nothing was merged."
+      fi
+      if [ -n "$sprint_goal" ] && [ "$actual_base" != "sprint/$sprint_goal" ]; then
+        project_error "PR #${numbers[i]} is a sprint part and must be aimed at its recorded sprint branch sprint/$sprint_goal, not $actual_base."
+      fi
+      if [ "${#numbers[@]}" -eq 1 ] && [ -n "$sprint_goal" ]; then
+        part=true
+        base=$actual_base
+        expected=$base
+      fi
+    fi
     if ! jq -e --arg base "$expected" --arg sha "${shas[i]}" \
       '.state == "open" and (.draft | not) and .base.ref == $base and .head.sha == $sha' <<<"$pr" >/dev/null; then
       if [ "${#numbers[@]}" -eq 1 ]; then
+        if [ "$part" = true ]; then
+          project_error "The PR must be open, ready for review, aimed at its recorded sprint branch $base, and still at the reviewed SHA."
+        fi
         project_error "The PR must be open, ready for review, aimed at the default branch, and still at the reviewed SHA."
       fi
       project_error "PR #${numbers[i]} must be open, ready for review, aimed at $expected, and still at the reviewed SHA."
     fi
-    head=$(jq -er --arg repo "$repo" 'select((.head.repo.full_name | ascii_downcase) == ($repo | ascii_downcase)) | .head.ref' <<<"$pr") ||
-      head=""
     if [ -z "$head" ] && [ "${#numbers[@]}" -gt 1 ]; then
       project_error "PR #${numbers[i]} comes from another repository; a stack needs every layer in $repo."
     fi
@@ -270,7 +350,9 @@ project_finish() {
   done
   primary=$(project_primary)
   project_protect --status
-  if [ "$PROTECT_RULESETS_WAIVED" = true ] || [ "${#numbers[@]}" -gt 1 ]; then
+  if [ "$part" = true ]; then
+    project_protect_head_passed "$repo" "${shas[0]}" "$(jq -cn --arg gate "$PROTECT_GATE" '[$gate]')"
+  elif [ "$PROTECT_RULESETS_WAIVED" = true ] || [ "${#numbers[@]}" -gt 1 ]; then
     for i in "${!shas[@]}"; do
       project_protect_head_passed "$repo" "${shas[i]}"
     done
@@ -300,18 +382,25 @@ project_finish() {
   for n in "${numbers[@]}"; do
     printf 'Merged https://github.com/%s/pull/%s\n' "$repo" "$n"
   done
-  if project_update_primary "$primary" "$base"; then
-    project_after_merge "$primary"
-  elif [ -f "$primary/flake.nix" ]; then
-    printf 'Any after-merge package did not run. Once the main checkout has the merge, run cd %q && nix run .#after-merge if the flake has one.\n' "$primary" >&2
+  if [ "$part" = false ]; then
+    if project_update_primary "$primary" "$base"; then
+      project_after_merge "$primary"
+    elif [ -f "$primary/flake.nix" ]; then
+      printf 'Any after-merge package did not run. Once the main checkout has the merge, run cd %q && nix run .#after-merge if the flake has one.\n' "$primary" >&2
+    fi
   fi
   for i in "${!heads[@]}"; do
     head=${heads[i]}
     [ -n "$head" ] || continue
     worktree=$(project_worktree_of "$primary" "$head")
     if [ -n "$worktree" ]; then
-      printf 'The work for this PR is still in %s on %s. Remove both with project remove %q %s; it refuses when they hold anything the PR lacks, and then ask the person.\n' \
-        "$worktree" "$head" "$head" "${shas[i]}"
+      if [ "$part" = true ]; then
+        printf 'The work for this PR is still in %s on %s. Remove both with project remove %q %s; it refuses when they hold anything the PR lacks.\n' \
+          "$worktree" "$head" "$head" "${shas[i]}"
+      else
+        printf 'The work for this PR is still in %s on %s. Remove both with project remove %q %s; it refuses when they hold anything the PR lacks, and then ask the person.\n' \
+          "$worktree" "$head" "$head" "${shas[i]}"
+      fi
     fi
   done
 }
@@ -436,18 +525,39 @@ project_status() {
     return "$failed"
   fi
   [ "$#" -le 1 ] && [[ "${1-}" =~ ^([1-9][0-9]*)?$ ]] || project_error "$(project_usage status)"
-  local repo branch number pr sha ref tip missing child_pr
+  local repo branch number pr sha ref tip missing child_pr part_goal="" print_goal="" sprint_ref=false
   repo=$(project_repo)
   if [ -n "${1-}" ]; then
     number=$1
   else
     branch=$(git symbolic-ref --short --quiet HEAD) || project_error "$(project_usage status)"
     number=$(gh api --hostname github.com "repos/$repo/pulls?state=open&head=${repo%%/*}:$branch" --jq '.[0].number // empty')
-    [ -n "$number" ] || project_error "No open PR for $branch yet; submit it with project ship."
+    if [ -z "$number" ]; then
+      print_goal=$(project_sprint_of "$branch")
+      if [ -z "$print_goal" ] && [[ "$branch" == sprint/* ]]; then
+        print_goal=${branch#sprint/}
+      fi
+      if [ -n "$print_goal" ]; then
+        project_sprint_print_status "$print_goal"
+      fi
+      if [[ "$branch" == sprint/* ]]; then
+        project_error "No open PR for $branch yet; submit it with project sprint ship ${branch#sprint/}."
+      fi
+      project_error "No open PR for $branch yet; submit it with project ship."
+    fi
   fi
   pr=$(gh api --hostname github.com "repos/$repo/pulls/$number")
   sha=$(jq -er '.head.sha' <<<"$pr")
   ref=$(jq -er '.head.ref' <<<"$pr")
+  if [[ "$ref" == sprint/* ]]; then
+    sprint_ref=true
+  fi
+  part_goal=$(project_sprint_of "$ref")
+  if [ -n "$part_goal" ]; then
+    project_sprint_print_status "$part_goal"
+  elif [[ "$ref" == sprint/* ]]; then
+    project_sprint_print_status "${ref#sprint/}"
+  fi
   printf 'PR:    https://github.com/%s/pull/%s (%s)\n' "$repo" "$number" \
     "$(jq -r 'if .merged then "merged" elif .state != "open" then .state elif .draft then "draft" else "open" end' <<<"$pr")"
   printf 'Head:  %s\n' "$sha"
@@ -467,8 +577,32 @@ project_status() {
       fi
     fi
   fi
+  if [ -n "$part_goal" ]; then
+    if ! jq -e --arg repo "$repo" 'select((.head.repo.full_name | ascii_downcase) == ($repo | ascii_downcase))' <<<"$pr" >/dev/null; then
+      printf 'Not ready to finish: a sprint part must come from this repository.\n'
+    elif jq -e --arg base "sprint/$part_goal" '.base.ref == $base' <<<"$pr" >/dev/null; then
+      if jq -e '.state == "open" and (.draft | not)' <<<"$pr" >/dev/null; then
+        child_pr=$(gh api --hostname github.com "repos/$repo/pulls?state=open&base=$(jq -rn --arg v "$ref" '$v | @uri')&per_page=100" --jq '.[0].number // empty')
+        if [ -n "$child_pr" ] || [ -n "$(project_stack_children "$ref")" ]; then
+          printf 'Not ready to finish: PRs targeting %s are still open.\n' "$ref"
+        else
+          printf 'When the PR gate has passed on this head (no person needed): project finish %s %s\n' "$number" "$sha"
+        fi
+      else
+        printf 'Not ready to finish: the PR must be open and ready for review.\n'
+      fi
+    else
+      printf 'Not ready to finish: the PR must be aimed at its recorded sprint branch sprint/%s.\n' "$part_goal"
+    fi
+    return
+  fi
   child_pr=$(gh api --hostname github.com "repos/$repo/pulls?state=open&base=$(jq -rn --arg v "$ref" '$v | @uri')&per_page=100" --jq '.[0].number // empty')
-  if [ -n "$(project_stack_children "$ref")" ] || [ -n "$child_pr" ]; then
+  if [ "$sprint_ref" = true ]; then
+    if [ -n "$child_pr" ] || [ -n "$(project_stack_children "$ref")" ]; then
+      printf 'Not ready to finish: part PRs targeting %s are still open.\n' "$ref"
+      return
+    fi
+  elif [ -n "$(project_stack_children "$ref")" ] || [ -n "$child_pr" ]; then
     printf 'The layers above stay open; run project status in the top layer for the command that merges the whole stack.\n'
     return
   fi
