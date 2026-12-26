@@ -295,7 +295,7 @@ project_repo() {
 
 project_finish() {
   [ "$#" -ge 2 ] && [ $(($# % 2)) -eq 0 ] || project_error "$(project_usage finish)"
-  local numbers=() shas=() heads=() repo pr base expected head head_ref primary result worktree i n top_child part=false sprint_goal="" actual_base
+  local numbers=() shas=() heads=() repo pr base expected head head_ref top_ref primary result worktree i n top_child part=false sprint_goal="" actual_base
   while [ "$#" -gt 0 ]; do
     [[ "$1" =~ ^[1-9][0-9]*$ && "$2" =~ ^[0-9a-f]{40}$ ]] || project_error "$(project_usage finish)"
     for n in ${numbers[@]+"${numbers[@]}"}; do
@@ -323,7 +323,7 @@ project_finish() {
       if [ -n "$sprint_goal" ] && [ "$actual_base" != "sprint/$sprint_goal" ]; then
         project_error "PR #${numbers[i]} is a sprint part and must be aimed at its recorded sprint branch sprint/$sprint_goal, not $actual_base."
       fi
-      if [ "${#numbers[@]}" -eq 1 ] && [ -n "$head" ] && [ -n "$sprint_goal" ]; then
+      if [ "${#numbers[@]}" -eq 1 ] && [ -n "$sprint_goal" ]; then
         part=true
         base=$actual_base
         expected=$base
@@ -354,9 +354,10 @@ project_finish() {
       project_protect_head_passed "$repo" "${shas[i]}"
     done
   fi
-  if [ -n "${heads[-1]}" ]; then
-    top_child=$(gh api --hostname github.com "repos/$repo/pulls?state=open&base=$(jq -rn --arg v "${heads[-1]}" '$v | @uri')&per_page=100" --jq '.[0].number // empty')
-    if [ -n "$top_child" ] || [ -n "$(project_stack_children "${heads[-1]}")" ]; then
+  top_ref=${heads[-1]:-$head_ref}
+  if [ -n "$top_ref" ]; then
+    top_child=$(gh api --hostname github.com "repos/$repo/pulls?state=open&base=$(jq -rn --arg v "$top_ref" '$v | @uri')&per_page=100" --jq '.[0].number // empty')
+    if [ -n "$top_child" ] || [ -n "$(project_stack_children "$top_ref")" ]; then
       project_error "PR #${numbers[-1]} has a layer above it; merge the whole stack from its top layer, so nothing was merged."
     fi
   fi
