@@ -5,14 +5,13 @@ Usage: playbook-harness turn [--hook=claude|antigravity|text] [DIR]
 
 Every coding agent harness calls this; the project decides what it checks.
 
-turn  When an agent turn ends and the project's .nix files or flake.lock
-      differ from the previous turn's recorded state, run the project's
-      end-of-turn check with nix run .#turn-check and hand its report back
-      to the agent. An unchanged Nix state is checked once, a turn that
-      ends while a check still runs starts none, a check that takes longer than
-      PLAYBOOK_TURN_TIMEOUT seconds (default 270) is stopped, and nothing
-      runs inside a No Mistakes pipeline or in a project without a
-      turn-check package.
+turn  When an agent turn ends and the project's files differ from the
+      previous turn's recorded state, run the project's end-of-turn check
+      with nix run .#turn-check and hand its report back to the agent. An
+      unchanged state is checked once, a turn that ends while a check still
+      runs starts none, a check that takes longer than PLAYBOOK_TURN_TIMEOUT
+      seconds (default 270) is stopped, and nothing runs inside a No
+      Mistakes pipeline or in a project without a turn-check package.
       The check exits 1 with its report on stdout when the agent must act,
       and 0 otherwise; anything it prints on success reaches the person.
 
@@ -29,8 +28,8 @@ EOF
 
 nix_manifest() {
   {
-    git -C "$1" ls-files -z -- '*.nix' 'flake.lock'
-    git -C "$1" ls-files -z --others --exclude-standard -- '*.nix' 'flake.lock'
+    git -C "$1" ls-files -z
+    git -C "$1" ls-files -z --others --exclude-standard
   } | sort -zu | while IFS= read -r -d '' file; do
       if [ -f "$1/$file" ]; then hash=$(sha256sum -- "$1/$file" | cut -d' ' -f1); else hash=missing; fi
       printf '%s\t%s\n' "$file" "$hash"

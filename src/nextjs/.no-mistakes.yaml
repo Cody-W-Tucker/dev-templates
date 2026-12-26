@@ -1,7 +1,7 @@
 commands:
   prepare: sh scripts/with-check-tools.sh setup
-  lint: nix flake check && sh scripts/with-check-tools.sh npm run lint && sh scripts/with-check-tools.sh npm run typecheck
-  format: sh scripts/with-check-tools.sh npm run format
+  lint: nix flake check && sh scripts/with-check-tools.sh npm run lint && sh scripts/with-check-tools.sh npm run typecheck && sh scripts/with-check-tools.sh npm run format:check
+  format: nix fmt
 
 test:
   prepare: true

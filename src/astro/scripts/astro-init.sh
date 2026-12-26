@@ -54,20 +54,20 @@ if [ -n "$(ls -A . 2>/dev/null)" ]; then
   fi
 
   if { [ -e AGENTS.md ] || [ -L AGENTS.md ]; } && [ -e "$TEMP_DIR/AGENTS.md" ]; then
-    printf '\n' >> AGENTS.md
-    cat "$TEMP_DIR/AGENTS.md" >> AGENTS.md
+    printf '\n' >>AGENTS.md
+    cat "$TEMP_DIR/AGENTS.md" >>AGENTS.md
     rm "$TEMP_DIR/AGENTS.md"
   fi
 
   if { [ -e .gitignore ] || [ -L .gitignore ]; } && [ -e "$TEMP_DIR/.gitignore" ]; then
     if [ -s .gitignore ] && [ -n "$(tail -c1 .gitignore)" ]; then
-      printf '\n' >> .gitignore
+      printf '\n' >>.gitignore
     fi
     while IFS= read -r line || [ -n "$line" ]; do
       if [ -n "$line" ] && ! grep -qxF -- "$line" .gitignore; then
-        printf '%s\n' "$line" >> .gitignore
+        printf '%s\n' "$line" >>.gitignore
       fi
-    done < "$TEMP_DIR/.gitignore"
+    done <"$TEMP_DIR/.gitignore"
     rm "$TEMP_DIR/.gitignore"
   fi
 
@@ -143,7 +143,7 @@ EOF
 
 mkdir -p src/components
 
-cat > src/components/JsonLd.astro << 'EOF'
+cat >src/components/JsonLd.astro <<'EOF'
 ---
 interface Props {
   data: Record<string, unknown>;
@@ -155,7 +155,7 @@ const json = JSON.stringify(Astro.props.data).replace(/</g, '\\u003c');
 <script type="application/ld+json" is:inline set:html={json} />
 EOF
 
-cat > src/pages/robots.txt.ts << 'EOF'
+cat >src/pages/robots.txt.ts <<'EOF'
 import type { APIRoute } from 'astro';
 
 export const GET: APIRoute = ({ site }) => {
@@ -167,7 +167,7 @@ EOF
 
 npm install -D @astrojs/check typescript eslint @eslint/js typescript-eslint eslint-plugin-astro prettier prettier-plugin-astro husky lint-staged systomic stylelint postcss-html
 
-cat > stylelint.config.mjs << 'EOF'
+cat >stylelint.config.mjs <<'EOF'
 const config = {
   extends: ['systomic/configs/stylelint.mjs'],
   overrides: [{ files: ['**/*.astro'], customSyntax: 'postcss-html' }],
@@ -176,7 +176,7 @@ const config = {
 export default config;
 EOF
 
-cat > eslint.config.mjs << 'EOF'
+cat >eslint.config.mjs <<'EOF'
 import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 import astro from 'eslint-plugin-astro';
@@ -218,18 +218,17 @@ export default [
 ];
 EOF
 
-cat > .prettierrc << 'EOF'
+cat >.prettierrc <<'EOF'
 {
   "semi": true,
   "singleQuote": true,
   "tabWidth": 2,
   "trailingComma": "es5",
-  "plugins": ["prettier-plugin-astro"],
   "overrides": [{ "files": "*.astro", "options": { "parser": "astro" }}]
 }
 EOF
 
-cat > .prettierignore << 'EOF'
+cat >.prettierignore <<'EOF'
 dist/
 node_modules/
 .astro/
@@ -246,12 +245,12 @@ pkg.scripts.lint = "eslint . && stylelint \"src/**/*.{css,astro}\" --allow-empty
 pkg.scripts.typecheck = "astro check";
 pkg.scripts["check:agents"] = "astro build && playbook-agent-ready dist";
 pkg.scripts["lint:fix"] = "eslint . --fix && stylelint \"src/**/*.{css,astro}\" --allow-empty-input --fix";
-pkg.scripts.format = "prettier --write .";
-pkg.scripts["format:check"] = "prettier --check .";
+pkg.scripts.format = "prettier --plugin=prettier-plugin-astro --write .";
+pkg.scripts["format:check"] = "prettier --plugin=prettier-plugin-astro --check .";
 pkg.scripts.prepare = "husky";
 pkg["lint-staged"] = {
   "*.{js,jsx,ts,tsx}": ["eslint --fix", "prettier --write"],
-  "*.astro": ["eslint --fix", "stylelint --fix", "prettier --write"],
+  "*.astro": ["eslint --fix", "stylelint --fix", "prettier --plugin=prettier-plugin-astro --write"],
   "*.css": ["stylelint --fix", "prettier --write"],
   "*.{json,md}": ["prettier --write"]
 };
@@ -259,7 +258,7 @@ fs.writeFileSync("package.json", JSON.stringify(pkg, null, 2) + "\n");
 '
 
 npm exec husky init
-cat > .husky/pre-commit << 'EOF'
+cat >.husky/pre-commit <<'EOF'
 if command -v lint-staged >/dev/null 2>&1; then
   exec lint-staged
 fi
@@ -269,7 +268,7 @@ EOF
 chmod +x .husky/pre-commit
 
 if ! grep -q "Astro ready:" .envrc 2>/dev/null; then
-  cat >> .envrc << 'EOF'
+  cat >>.envrc <<'EOF'
 
 if [ -f package.json ] && [ ! -d node_modules ]; then
   echo "Installing dependencies..."

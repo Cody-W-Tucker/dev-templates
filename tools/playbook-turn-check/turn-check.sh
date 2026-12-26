@@ -42,8 +42,8 @@ format_changed() {
   local files err formatted file
   local -A before=()
   mapfile -d '' files < <({
-    git diff -z --name-only --diff-filter=d HEAD -- '*.nix' 2>/dev/null || true
-    git ls-files -z --others --exclude-standard -- '*.nix' 2>/dev/null || true
+    git diff -z --name-only --diff-filter=d HEAD 2>/dev/null || true
+    git ls-files -z --others --exclude-standard 2>/dev/null || true
   } | sort -zu)
   [ "${#files[@]}" -gt 0 ] || return 0
   for file in "${files[@]}"; do
@@ -52,7 +52,7 @@ format_changed() {
   err=$(mktemp)
   if ! nix fmt --option warn-dirty false -- "${files[@]}" >/dev/null 2>"$err"; then
     if ! grep -q "does not provide attribute" "$err"; then
-      section "The project's formatter (nix fmt) failed on the changed .nix files:"
+      section "The project's formatter (nix fmt) failed on the changed files:"
       clean <"$err" | tail -n 20 | sed 's/^/  /'
     fi
     rm -f "$err"
