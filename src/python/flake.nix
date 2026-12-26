@@ -48,8 +48,59 @@
               pkgs.lib.concatStrings
             ];
           python = pkgs."python${concatMajorMinor version}";
+          formatter = pkgs.treefmt.withConfig {
+            runtimeInputs = [
+              pkgs.nixfmt
+              pkgs.ruff
+              pkgs.shfmt
+            ];
+            settings = {
+              on-unmatched = "info";
+              formatter = {
+                nixfmt = {
+                  command = "nixfmt";
+                  includes = [ "*.nix" ];
+                };
+                ruff-check = {
+                  command = "ruff";
+                  options = [
+                    "check"
+                    "--fix"
+                    "--exit-zero"
+                  ];
+                  includes = [
+                    "*.py"
+                    "*.pyi"
+                  ];
+                };
+                ruff-format = {
+                  command = "ruff";
+                  options = [ "format" ];
+                  includes = [
+                    "*.py"
+                    "*.pyi"
+                  ];
+                };
+                shfmt = {
+                  command = "shfmt";
+                  options = [
+                    "--write"
+                    "--indent"
+                    "2"
+                    "--case-indent"
+                  ];
+                  includes = [
+                    "*.sh"
+                    "*.bash"
+                  ];
+                };
+              };
+            };
+          };
         in
         {
+          inherit formatter;
+
           packages = {
             inherit lint;
             turn-check = inputs.playbook.packages.${system}.playbook-turn-check;
@@ -62,6 +113,7 @@
               ${inputs.playbook.packages.${system}.playbook-lint}/bin/playbook-lint
               touch $out
             '';
+            formatting = formatter.check self;
           }
           // inputs.playbook.lib.workaroundChecks {
             inherit pkgs needs;
@@ -106,5 +158,6 @@
       packages = output "packages";
       checks = output "checks";
       devShells = output "devShells";
+      formatter = output "formatter";
     };
 }

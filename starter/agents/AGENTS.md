@@ -6,10 +6,9 @@ This section is for the agent delivering a change for the person.
 
 1. **Understand the outcome and decompose.** For any multi-part or cross-repo goal, default to a stack of small pull requests that merge together: propose the ordered layers if a plan is requested, or execute directly if asked to implement.
 2. **Route before the first write.** Use the `playbook-ship` skill, or `project guide route` when it is unavailable, before writing any repository file, committing, merging or pushing, also in a worktree or as a subagent. Never edit the primary checkout: every change reaches the default branch through a pull request.
-3. **Format and lint, then leave the rest to the pipeline.** Before `project ship`, run the `format` and `lint` commands from `.no-mistakes.yaml` and commit the fixes, so the pipeline's lint step does not hold the run up. Leave tests and other builds to the pipeline. Check by hand only what it cannot see, such as a live service or a host's state.
-4. **Documentation.** Pass a docs request's intent through `project ship`, and edit manual pages yourself only when the person explicitly tells you to. Otherwise leave documentation out of the intent: the document step updates the manual for visible changes on its own, and a docs line in the intent makes Review report missing docs before that step runs.
-5. **Gates.** Approve a No Mistakes `test` gate `ask-user` warning automatically when it only reports that the change has no live-validatable surface locally (for example, CI workflow or documentation-only changes) and the static checks passed.
-6. **Report.** For a pull request, report from the pipeline's run: what it ran and what passed.
+3. **Documentation.** Pass a docs request's intent through `project ship`, and edit manual pages yourself only when the person explicitly tells you to. Otherwise leave documentation out of the intent: the document step updates the manual for visible changes on its own, and a docs line in the intent makes Review report missing docs before that step runs.
+4. **Gates.** Approve a No Mistakes `test` gate `ask-user` warning automatically when it only reports that the change has no live-validatable surface locally (for example, CI workflow or documentation-only changes) and the static checks passed.
+5. **Report.** For a pull request, report from the pipeline's run: what it ran and what passed.
 
 ## Instructions and docs
 

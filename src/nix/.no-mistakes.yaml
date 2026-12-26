@@ -1,4 +1,5 @@
 commands:
+  format: nix fmt
   lint: nix flake check
 
 ci:

@@ -18,7 +18,7 @@ capped() {
   awk -v max="$1" -v rest="$2" 'NR <= max { print } END { if (NR > max) printf rest "\n", NR - max }'
 }
 
-if [ -f flake.nix ]; then
+if [ -f flake.nix ] && [ "${PLAYBOOK_TURN_NIX_CHANGED-}" != 0 ]; then
   mapfile -d '' files < <(git ls-files -z --others --exclude-standard -- '*.nix' 2>/dev/null || true)
   if [ "${#files[@]}" -gt 0 ]; then
     section "New .nix files git does not track, so no evaluation can see them. git add the ones that belong to the project, and delete or ignore the rest:"
@@ -39,12 +39,20 @@ last_error() {
 }
 
 format_changed() {
-  local files err formatted file
+  local files err formatted file base=HEAD
+  git rev-parse --verify -q HEAD >/dev/null 2>&1 || base=4b825dc642cb6eb9a060e54bf8d69288fbee4904
+  local -a existing=()
   local -A before=()
   mapfile -d '' files < <({
-    git diff -z --name-only --diff-filter=d HEAD -- '*.nix' 2>/dev/null || true
-    git ls-files -z --others --exclude-standard -- '*.nix' 2>/dev/null || true
+    git diff -z --name-only --diff-filter=d "$base" 2>/dev/null || true
+    git ls-files -z --others --exclude-standard 2>/dev/null || true
   } | sort -zu)
+  for file in "${files[@]}"; do
+    if [ -f "$file" ] && [ ! -L "$file" ]; then
+      existing+=("$file")
+    fi
+  done
+  files=("${existing[@]}")
   [ "${#files[@]}" -gt 0 ] || return 0
   for file in "${files[@]}"; do
     before["$file"]=$(sha256sum -- "$file" | cut -d' ' -f1)
@@ -52,7 +60,7 @@ format_changed() {
   err=$(mktemp)
   if ! nix fmt --option warn-dirty false -- "${files[@]}" >/dev/null 2>"$err"; then
     if ! grep -q "does not provide attribute" "$err"; then
-      section "The project's formatter (nix fmt) failed on the changed .nix files:"
+      section "The project's formatter (nix fmt) failed on the changed files:"
       clean <"$err" | tail -n 20 | sed 's/^/  /'
     fi
     rm -f "$err"
@@ -112,6 +120,8 @@ check_hosts() {
 
 if [ -f flake.nix ]; then
   format_changed
-  check_hosts
+  if [ "${PLAYBOOK_TURN_NIX_CHANGED-}" != 0 ]; then
+    check_hosts
+  fi
 fi
 exit "$status"

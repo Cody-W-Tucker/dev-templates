@@ -26,8 +26,38 @@
         system:
         let
           pkgs = inputs.nixpkgs.legacyPackages.${system};
+          formatter = pkgs.treefmt.withConfig {
+            runtimeInputs = [
+              pkgs.nixfmt
+              pkgs.shfmt
+            ];
+            settings = {
+              on-unmatched = "info";
+              formatter = {
+                nixfmt = {
+                  command = "nixfmt";
+                  includes = [ "*.nix" ];
+                };
+                shfmt = {
+                  command = "shfmt";
+                  options = [
+                    "--write"
+                    "--indent"
+                    "2"
+                    "--case-indent"
+                  ];
+                  includes = [
+                    "*.sh"
+                    "*.bash"
+                  ];
+                };
+              };
+            };
+          };
         in
         {
+          inherit formatter;
+
           packages = {
             turn-check = inputs.playbook.packages.${system}.playbook-turn-check;
             skills = inputs.playbook.packages.${system}.playbook-skills;
@@ -39,6 +69,7 @@
               ${inputs.playbook.packages.${system}.playbook-lint}/bin/playbook-lint
               touch $out
             '';
+            formatting = formatter.check self;
           }
           // inputs.playbook.lib.workaroundChecks {
             inherit pkgs needs;
@@ -70,5 +101,6 @@
       packages = output "packages";
       checks = output "checks";
       devShells = output "devShells";
+      formatter = output "formatter";
     };
 }

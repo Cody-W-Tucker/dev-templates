@@ -1,6 +1,6 @@
 commands:
   lint: nix flake check
-  format: nix run nixpkgs#nixfmt -- $(git ls-files '*.nix')
+  format: nix fmt
 
 review:
   path_instructions:

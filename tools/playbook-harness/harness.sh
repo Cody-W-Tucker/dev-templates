@@ -5,16 +5,18 @@ Usage: playbook-harness turn [--hook=claude|antigravity|text] [DIR]
 
 Every coding agent harness calls this; the project decides what it checks.
 
-turn  When an agent turn ends and the project's .nix files or flake.lock
-      differ from the previous turn's recorded state, run the project's
-      end-of-turn check with nix run .#turn-check and hand its report back
-      to the agent. An unchanged Nix state is checked once, a turn that
-      ends while a check still runs starts none, a check that takes longer than
+turn  When an agent turn ends and any tracked or untracked file differs
+      from the previous turn's recorded state, run the project's end-of-turn
+      check with nix run .#turn-check and hand its report back to the agent.
+      It sets PLAYBOOK_TURN_NIX_CHANGED=0 when no .nix file or flake.lock
+      changed, so the check formats files without evaluating the flake, and
+      1 when they did. An unchanged state is checked once, a turn that ends
+      while a check still runs starts none, a check that takes longer than
       PLAYBOOK_TURN_TIMEOUT seconds (default 270) is stopped, and nothing
       runs inside a No Mistakes pipeline or in a project without a
-      turn-check package.
-      The check exits 1 with its report on stdout when the agent must act,
-      and 0 otherwise; anything it prints on success reaches the person.
+      turn-check package. The check exits 1 with its report on stdout when
+      the agent must act, and 0 otherwise; anything it prints on success
+      reaches the person.
 
         --hook=claude       Answer as a Claude Code or Codex Stop hook.
         --hook=antigravity  Read an Antigravity Stop event on stdin and answer it.
@@ -27,14 +29,52 @@ lsp   Start the ast-grep language server with the project's rules: the
 EOF
 }
 
+untracked_manifest() {
+  local root=$1
+  shift
+  (
+    cd "$root" || exit 1
+    local entries=() files=() file
+    if [ "$#" -gt 0 ]; then
+      mapfile -d '' entries < <(git ls-files -z --others --exclude-standard -- "$@" | sort -zu)
+    else
+      mapfile -d '' entries < <(git ls-files -z --others --exclude-standard | sort -zu)
+    fi
+    for file in "${entries[@]}"; do
+      if [ -f "$file" ] && [ -r "$file" ]; then
+        files+=("$file")
+      fi
+    done
+    if [ "${#entries[@]}" -gt 0 ]; then
+      printf '%s\n' "${entries[@]}"
+    fi
+    if [ "${#files[@]}" -gt 0 ]; then
+      sha256sum -- "${files[@]}"
+    fi
+  ) 2>/dev/null
+}
+
+diff_base() {
+  if git -C "$1" rev-parse --verify -q HEAD >/dev/null 2>&1; then
+    printf 'HEAD\n'
+  else
+    printf '4b825dc642cb6eb9a060e54bf8d69288fbee4904\n'
+  fi
+}
+
+files_manifest() {
+  {
+    git -C "$1" rev-parse HEAD 2>/dev/null || true
+    git -C "$1" diff --binary "$(diff_base "$1")"
+    untracked_manifest "$1"
+  } | sha256sum | cut -d' ' -f1
+}
+
 nix_manifest() {
   {
-    git -C "$1" ls-files -z -- '*.nix' 'flake.lock'
-    git -C "$1" ls-files -z --others --exclude-standard -- '*.nix' 'flake.lock'
-  } | sort -zu | while IFS= read -r -d '' file; do
-      if [ -f "$1/$file" ]; then hash=$(sha256sum -- "$1/$file" | cut -d' ' -f1); else hash=missing; fi
-      printf '%s\t%s\n' "$file" "$hash"
-    done
+    git -C "$1" diff --binary "$(diff_base "$1")" -- '*.nix' 'flake.lock'
+    untracked_manifest "$1" '*.nix' 'flake.lock'
+  } | sha256sum | cut -d' ' -f1
 }
 
 quiet() {
@@ -64,7 +104,7 @@ answer() {
 }
 
 turn() {
-  local format=text dir=$PWD arg event root state manifest work status problem report limit lock
+  local format=text dir=$PWD arg event root state manifest_all manifest_nix all_changed nix_changed work status problem report limit lock
   [ -z "${NO_MISTAKES_GATE:-}" ] || return 0
   for arg; do
     case $arg in
@@ -93,22 +133,37 @@ turn() {
   [ -f "$root/flake.nix" ] || return 0
   state=${XDG_STATE_HOME:-$HOME/.local/state}/playbook/turn/$(printf '%s' "$root" | sha256sum | cut -c1-16)
   mkdir -p "$state"
-  manifest=$(nix_manifest "$root")
+  manifest_all=$(files_manifest "$root")
+  manifest_nix=$(nix_manifest "$root")
   exec {lock}>"$state/lock"
   flock -n "$lock" || return 0
-  if [ ! -f "$state/nix-manifest" ]; then
-    printf '%s' "$manifest" >"$state/nix-manifest"
+  if [ ! -f "$state/files-manifest" ] || [ ! -f "$state/nix-manifest" ]; then
+    printf '%s' "$manifest_all" >"$state/files-manifest"
+    printf '%s' "$manifest_nix" >"$state/nix-manifest"
     return 0
   fi
-  [ "$(cat "$state/nix-manifest")" != "$manifest" ] || return 0
-  printf '%s' "$manifest" >"$state/nix-manifest"
+  all_changed=0
+  nix_changed=0
+  if [ "$(cat "$state/files-manifest")" != "$manifest_all" ]; then
+    all_changed=1
+  fi
+  if [ "$(cat "$state/nix-manifest")" != "$manifest_nix" ]; then
+    nix_changed=1
+  fi
+  if [ "$all_changed" -eq 0 ] && [ "$nix_changed" -eq 0 ]; then
+    return 0
+  fi
+  printf '%s' "$manifest_all" >"$state/files-manifest"
+  printf '%s' "$manifest_nix" >"$state/nix-manifest"
 
   limit=${PLAYBOOK_TURN_TIMEOUT:-270}
   work=$(mktemp -d)
   status=0
-  (cd "$root" && timeout --kill-after=10 "$limit" nix run --option warn-dirty false "$root#turn-check") >"$work/out" 2>"$work/err" </dev/null || status=$?
-  manifest=$(nix_manifest "$root")
-  printf '%s' "$manifest" >"$state/nix-manifest"
+  (cd "$root" && PLAYBOOK_TURN_NIX_CHANGED="$nix_changed" timeout --kill-after=10 "$limit" nix run --option warn-dirty false "$root#turn-check") >"$work/out" 2>"$work/err" </dev/null || status=$?
+  manifest_all=$(files_manifest "$root")
+  manifest_nix=$(nix_manifest "$root")
+  printf '%s' "$manifest_all" >"$state/files-manifest"
+  printf '%s' "$manifest_nix" >"$state/nix-manifest"
   exec {lock}>&-
 
   problem=0

@@ -46,7 +46,7 @@ else
 fi
 
 if ! grep -q "BEGIN:nextjs-agent-rules" AGENTS.md 2>/dev/null; then
-  cat > AGENTS.md << 'EOF'
+  cat >AGENTS.md <<'EOF'
 <!-- BEGIN:nextjs-agent-rules -->
 
 # Next.js: ALWAYS read docs before coding
@@ -57,7 +57,7 @@ Before any Next.js work, find and read the relevant doc in `node_modules/next/di
 EOF
 fi
 
-cat > CLAUDE.md << 'EOF'
+cat >CLAUDE.md <<'EOF'
 @AGENTS.md
 EOF
 
@@ -72,7 +72,7 @@ for (const file of ["eslint.config.mjs", "next.config.ts", "next.config.mjs", "n
 }
 EOF
 
-cat > .prettierrc << 'EOF'
+cat >.prettierrc <<'EOF'
 {
   "semi": true,
   "singleQuote": true,
@@ -81,7 +81,7 @@ cat > .prettierrc << 'EOF'
 }
 EOF
 
-cat > .prettierignore << 'EOF'
+cat >.prettierignore <<'EOF'
 .next/
 node_modules/
 out/
@@ -115,7 +115,7 @@ EOF
 
 npm install -D prettier husky lint-staged systomic oxlint stylelint --ignore-scripts
 
-cat > .oxlintrc.json << 'EOF'
+cat >.oxlintrc.json <<'EOF'
 {
   "extends": [
     "./node_modules/systomic/configs/recommended.json",
@@ -131,14 +131,14 @@ cat > .oxlintrc.json << 'EOF'
 }
 EOF
 
-cat > stylelint.config.mjs << 'EOF'
+cat >stylelint.config.mjs <<'EOF'
 const config = { extends: ['systomic/configs/stylelint.mjs'] };
 
 export default config;
 EOF
 
 mkdir -p .husky
-cat > .husky/pre-commit << 'EOF'
+cat >.husky/pre-commit <<'EOF'
 if command -v lint-staged >/dev/null 2>&1; then
   exec lint-staged
 fi
@@ -148,7 +148,7 @@ EOF
 chmod +x .husky/pre-commit
 
 if ! grep -q "Auto-install dependencies when entering" .envrc 2>/dev/null; then
-  cat >> .envrc << 'EOF'
+  cat >>.envrc <<'EOF'
 
 # Auto-install dependencies when entering the directory
 if [ -f package.json ] && [ ! -d node_modules ]; then

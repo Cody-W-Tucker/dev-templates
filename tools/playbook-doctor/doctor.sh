@@ -144,6 +144,14 @@ if ! $floating; then
 
 fi
 
+if [ -f flake.nix ]; then
+  if nix eval --raw ".#formatter.$system.name" >/dev/null 2>&1; then
+    pass "formatter: flake exports a formatter for nix fmt"
+  else
+    note "formatter" "The flake has no formatter output, so nix fmt cannot format files when a turn ends. Add a treefmt formatter and a checks.formatting check as the playbook's skills/playbook-bootstrap/references/wire.md shows."
+  fi
+fi
+
 shell_inputs=$(input_drvs ".#devShells.$system.default")
 if $floating; then
   :
