@@ -2,6 +2,7 @@
   pkgs,
   astGrep,
   playbook-lsp,
+  playbook-turn-check,
   script,
   ...
 }:
@@ -14,6 +15,7 @@ script {
     gnugrep
     jq
     playbook-lsp
+    playbook-turn-check
     util-linux
   ];
   inherit (astGrep) env;

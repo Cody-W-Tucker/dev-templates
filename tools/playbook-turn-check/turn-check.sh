@@ -39,6 +39,9 @@ last_error() {
 }
 
 format_changed() {
+  if [ -n "${PLAYBOOK_TURN_FORMATTER+set}" ] && [ -z "$PLAYBOOK_TURN_FORMATTER" ]; then
+    return 0
+  fi
   local files err formatted file base=HEAD
   git rev-parse --verify -q HEAD >/dev/null 2>&1 || base=4b825dc642cb6eb9a060e54bf8d69288fbee4904
   local -a existing=()
@@ -57,8 +60,14 @@ format_changed() {
   for file in "${files[@]}"; do
     before["$file"]=$(sha256sum -- "$file" | cut -d' ' -f1)
   done
+  local -a formatter
+  if [ -n "${PLAYBOOK_TURN_FORMATTER+set}" ]; then
+    formatter=(env "PRJ_ROOT=$root" "$PLAYBOOK_TURN_FORMATTER")
+  else
+    formatter=(nix fmt --option warn-dirty false --)
+  fi
   err=$(mktemp)
-  if ! nix fmt --option warn-dirty false -- "${files[@]}" >/dev/null 2>"$err"; then
+  if ! "${formatter[@]}" "${files[@]}" >/dev/null 2>"$err"; then
     if ! grep -q "does not provide attribute" "$err"; then
       section "The project's formatter (nix fmt) failed on the changed files:"
       clean <"$err" | tail -n 20 | sed 's/^/  /'
