@@ -177,7 +177,7 @@ let
 in
 {
   roots = builtins.length roots;
-  names = names;
+  inherit names;
   needs = map (n: {
     inherit (n) name experience partOf;
     roots = builtins.filter (r: nameSet ? ${r}) (servedBy n);

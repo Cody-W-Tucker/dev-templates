@@ -49,7 +49,6 @@ let
   result = import ../../tools/playbook-roots/roots.nix source host;
   servedOf = name: (lib.findFirst (n: n.name == name) { roots = null; } result.needs).roots;
   rootNames = map (r: r.root) result.unserved;
-  at = name: (lib.findFirst (r: r.root == name) { at = [ ]; } result.unserved).at;
 in
 assert lib.assertMsg (
   rootNames == [

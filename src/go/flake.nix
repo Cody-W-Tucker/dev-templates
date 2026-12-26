@@ -80,7 +80,7 @@
       output = name: lib.mapAttrs (_: outputs: outputs.${name}) perSystem;
     in
     {
-      overlays.default = final: prev: {
+      overlays.default = final: _prev: {
         go = final."go_1_${toString goVersion}";
       };
 

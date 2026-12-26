@@ -98,9 +98,9 @@
       output = name: lib.mapAttrs (_: outputs: outputs.${name}) perSystem;
     in
     {
-      overlays.default = final: prev: rec {
-        nodejs = prev.nodejs;
-        yarn = (prev.yarn.override { inherit nodejs; });
+      overlays.default = _final: prev: rec {
+        inherit (prev) nodejs;
+        yarn = prev.yarn.override { inherit nodejs; };
       };
 
       packages = output "packages";
