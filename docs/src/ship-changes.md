@@ -18,19 +18,21 @@ If another pull request merges first and leaves your green branch behind, No Mis
 
 After the merge lands, finishing prints a cleanup command for each worktree the merged work left behind. Run it and the worktree and its branch go only when they hold nothing the merge lacks. When they hold uncommitted files or commits outside the merge, it refuses and your agent asks you first.
 
-## Stacked pull requests for multi-part work
+## Sprints for multi-part goals
 
-When a change splits into pieces, each layer travels as its own small pull request stacked on the layer below it. You authorize the ordered layers when you ask for a plan.
+A multi-part or cross-repo goal runs as a sprint by default. Your main agent is the orchestrator and gives each part to its own subagent.
+
+Each part is built in its own worktree from the sprint branch. A sprint status command lists each part, its pull request and its state.
+
+Each part ships through a light review run aimed at the sprint branch, without the lint step. When its checks pass, it merges into the sprint branch without waiting for your answer. Repository gates still run on every part.
+
+Decisions answered on part pull requests carry into the sprint run as settled, so review does not re-raise them. One pull request then carries the whole sprint into the default branch. That sprint pull request waits for your review and authorization.
+
+## Stacked pull requests when you ask for layers
+
+Use a stack when you ask for separately reviewed, ordered layers. You also use one when you add to work whose pull request is still open, outside a sprint part. Each layer then travels as its own small pull request stacked on the layer below it.
 
 Layers can be built in parallel and shipped bottom to top so every pull request shows only its own diff. Review catches issues piece by piece, and finishing from the top layer merges every layer together, one squashed commit per layer.
-
-## Sprints for parallel pieces
-
-When pieces can be built side by side rather than stacked, a sprint collects them on one branch for the goal. Your agent starts each part in its own worktree from that sprint branch, and a sprint status command lists each part with its pull request and state.
-
-Each part ships through a light review run aimed at the sprint branch. Formatting runs before shipping, and the run skips the lint step, so a part merges on its pull request gate alone without waiting for your answer.
-
-Decisions answered on part pull requests carry into the sprint run as settled, so review does not re-raise them. One pull request then carries the whole sprint into the default branch, and that is the review you authorize.
 
 ## What runs without you
 
