@@ -28,11 +28,6 @@ project_sprint_parts() {
       branch=${branch%.projectsprint}
       [ -n "$branch" ] && printf '%s\n' "$branch"
     done < <(git -C "$dir" config --local --get-regexp '^branch\..*\.projectsprint$' 2>/dev/null || true)
-    while IFS= read -r branch; do
-      if [[ "$branch" == "part/$goal/"* ]]; then
-        printf '%s\n' "$branch"
-      fi
-    done < <(git -C "$dir" for-each-ref --format='%(refname:short)' refs/heads 2>/dev/null || true)
   } | sort -u
 }
 
