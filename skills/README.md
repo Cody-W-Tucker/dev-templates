@@ -10,7 +10,7 @@ This directory holds the agent skills the playbook ships. Projects receive them 
 | `playbook-update` | Operator | Moves a project to a newer playbook version and fixes what it reports. |
 | `playbook-verify` | Operator | Chooses and builds the checks that prove user-facing behavior in a project. |
 | `playbook-workarounds` | Model | Declares dated workarounds and resolves expiry and obsolete warnings. |
-| `playbook-ship` | Model | Chooses the delivery route, splits stacked pull requests, and ships, monitors, and finishes a change. |
+| `playbook-ship` | Model | Chooses the delivery route for a one-off change, sprint or stack, and ships, monitors, and finishes it. |
 | `playbook-report-issue` | Model | Offers to file a playbook bug when the playbook caused friction. |
 | `playbook-request-feature` | Model | Offers to send a proven lesson or improvement back upstream. |
 
