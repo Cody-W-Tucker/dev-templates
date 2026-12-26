@@ -165,16 +165,16 @@ if ! $floating; then
   turn_name=$(nix eval --raw ".#packages.$system.turn-check.name" 2>/dev/null || true)
   case "$turn_name" in
     playbook-turn-check) pass "end of turn: packages.$system.turn-check is playbook-turn-check" ;;
-    "") fail "end of turn" "Expose playbook-turn-check as packages.$system.turn-check, so every harness runs it with nix run .#turn-check when an agent turn ends." ;;
+    "") fail "end of turn" "Expose playbook-turn-check as packages.$system.turn-check, so every harness runs the end-of-turn check when an agent turn ends." ;;
     *) pass "end of turn: packages.$system.turn-check is this project's own check, $turn_name" ;;
   esac
 
 fi
 
 if command -v playbook-harness >/dev/null 2>&1; then
-  pass "harness: playbook-harness runs .#turn-check when an agent turn ends"
+  pass "harness: playbook-harness runs the end-of-turn check when an agent turn ends"
 else
-  fail "harness" "Enable programs.playbook from this flake's homeManagerModules.default in the system configuration, so every coding agent runs .#turn-check at the end of its turn and sees the rules while it edits."
+  fail "harness" "Enable programs.playbook from this flake's homeManagerModules.default in the system configuration, so every coding agent runs the end-of-turn check at the end of its turn and sees the rules while it edits."
 fi
 
 if [ -f .claude/settings.json ] && jq -e '[.hooks.Stop[]?.hooks[]?.command] | any(. == "nix run .#turn-check")' .claude/settings.json >/dev/null 2>&1; then
