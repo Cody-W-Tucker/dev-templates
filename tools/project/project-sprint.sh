@@ -43,9 +43,9 @@ project_sprint_print_parts() {
   mapfile -t parts < <({
     project_sprint_parts "$goal" "$dir"
     if [ -n "$pulls" ]; then
-      jq -r --arg base "sprint/$goal" '
+      jq -r --arg base "sprint/$goal" --arg repo "$repo" '
         (if type == "array" and length > 0 and (.[0] | type) == "array" then [.[][]] else . end)
-        | .[]? | select((.base.ref // "") == $base) | .head.ref // empty
+        | .[]? | select((.base.ref // "") == $base and ((.head.repo.full_name // "") | ascii_downcase) == ($repo | ascii_downcase)) | .head.ref // empty
       ' <<<"$pulls" 2>/dev/null || true
     fi
   } | sort -u | awk 'NF')
@@ -145,9 +145,9 @@ project_sprint_ship() {
   base_uri=$(jq -rn --arg v "$branch" '$v | @uri')
   pulls=$(gh api --hostname github.com --paginate --slurp "repos/$repo/pulls?state=closed&base=$base_uri&per_page=100") ||
     project_error "Could not read merged part pull requests for $branch from GitHub."
-  parts_json=$(jq -c --arg base "$branch" '
+  parts_json=$(jq -c --arg base "$branch" --arg repo "$repo" '
     (if type == "array" and length > 0 and (.[0] | type) == "array" then [.[][]] else . end)
-    | map(select(.merged_at != null and (.base.ref // "") == $base))
+    | map(select(.merged_at != null and (.base.ref // "") == $base and ((.head.repo.full_name // "") | ascii_downcase) == ($repo | ascii_downcase)))
     | sort_by(.merged_at)
   ' <<<"$pulls") ||
     project_error "Could not read merged part pull requests for $branch from GitHub."
