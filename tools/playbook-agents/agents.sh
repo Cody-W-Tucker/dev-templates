@@ -74,7 +74,7 @@ agents_layers() {
   while [ $# -gt 0 ]; do
     case "$1" in
       --global)
-        [ $# -ge 2 ] && [ -f "$2" ] || {
+        [ $# -ge 2 ] && [ -f "$2" ] && [ -r "$2" ] || {
           echo "playbook-agents layers: --global needs a readable file." >&2
           exit 2
         }
