@@ -38,7 +38,8 @@ The agent that writes a change never verifies it: the `no-mistakes` pipeline doe
 
 ### Project-level skills
 
-Working agents can load four model-invocable project skills whenever a task calls for them:
+Working agents can load five model-invocable project skills whenever a task calls for them:
+- `playbook-invariants`: names the states, allowed moves and rules only the project knows, then protects each with the smallest type, guard or check. Lint covers the mistakes visible in any code.
 - `playbook-report-issue`: offers to file a bug report when a playbook check, skill, or tool behaves incorrectly, sending only after the person agrees.
 - `playbook-request-feature`: proposes upstreaming a new cross-project rule, check improvement, or lesson discovered in a project back to the playbook once the person approves.
 - `playbook-ship`: chooses the route before writing a repository file, splits multi-part work into stacked pull requests, and submits, monitors, and finishes a change through `project ship`.

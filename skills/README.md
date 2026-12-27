@@ -13,6 +13,7 @@ This directory holds the agent skills the playbook ships. Projects receive them 
 | `playbook-ship` | Model | Chooses the delivery route for a one-off change, sprint or stack, and ships, monitors, and finishes it. |
 | `playbook-report-issue` | Model | Offers to file a playbook bug when the playbook caused friction. |
 | `playbook-request-feature` | Model | Offers to send a proven lesson or improvement back upstream. |
+| `playbook-invariants` | Model | Names project-only states and rules, then protects each with the smallest type, guard or check. |
 
 Each skill directory has a `SKILL.md` and optional `references/` guides. `submission.md` holds the shared issue submission procedure for the report and feature-request skills. Those two skills follow the GitHub issue templates in `.github/ISSUE_TEMPLATE/`.
 

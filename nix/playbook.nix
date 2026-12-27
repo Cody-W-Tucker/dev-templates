@@ -53,6 +53,7 @@ in
     ;
   skillDirs = lib.concatStringsSep " " (lib.attrValues skills);
   modelInvocableSkills = [
+    "playbook-invariants"
     "playbook-report-issue"
     "playbook-request-feature"
     "playbook-ship"
