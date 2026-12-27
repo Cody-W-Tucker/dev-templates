@@ -11,4 +11,37 @@ while read -r file; do
     status=1
   fi
 done < <(rule_files rules)
+baseline_declaration=$(mktemp)
+while IFS='|' read -r text expected; do
+  printf '%b' "$text" >"$baseline_declaration"
+  if declaration_readable "$baseline_declaration"; then
+    got=$(declared_languages | paste -sd ' ' -)
+  else
+    got=refused
+  fi
+  if [ "$got" != "$expected" ]; then
+    echo "A declaration written '$text' gave '$got', not '$expected'." >&2
+    status=1
+  fi
+done <<'EOF'
+languages:\n  - bash\n  - nix\n|bash nix
+languages: [bash, nix]\n|bash nix
+languages: [bash, nix] # why\n|bash nix
+languages: [bash # why]\n|refused
+languages: [bash nix]\n|refused
+languages:\n  - bash\nlanguages:\n  - nix\n|refused
+languages:\n\nlanguages:\n  - bash\n|refused
+languages: [bash]\nlanguages: [nix]\n|refused
+languages:\n|
+languages: []\n|
+languages: [\n  bash\n]\n|refused
+languages: bash\n|refused
+language:\n  - bash\n|refused
+languages:\n bash\n|refused
+languages:\n# note\n  - bash\n|bash
+languages:\n  # note\n\n  - bash # why\n|bash
+languages:\n- bash\n|bash
+languages:\n  -bash\n|refused
+languages:\n  - bash\noff:\n  - nix\n|bash
+EOF
 [ "$status" -eq 0 ] || exit "$status"

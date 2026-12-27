@@ -11,6 +11,7 @@ let
       coreutils
       findutils
       gawk
+      gnugrep
     ];
     env.PLAYBOOK_CHECKS = "${../../checks}";
     files = [

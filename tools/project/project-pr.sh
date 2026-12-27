@@ -491,7 +491,7 @@ project_worktree_of() {
 project_remove() {
   [ "$#" -eq 2 ] && [[ "$1" != -* && "$2" =~ ^[0-9a-f]{40}$ ]] || project_error "$(project_usage remove)"
   git check-ref-format "refs/heads/$1" || project_error "$(project_usage remove)"
-  local branch=$1 sha=$2 primary tip worktree
+  local branch=$1 sha=$2 primary tip worktree repo merged
   primary=$(project_primary)
   tip=$(git -C "$primary" rev-parse --verify --quiet "refs/heads/$branch^{commit}") ||
     project_error "There is no local branch $branch."
@@ -505,6 +505,11 @@ project_remove() {
   [ "$worktree" != "$primary" ] || project_error "$branch is checked out in the primary checkout; switch it to the default branch first."
   [ -z "$(git -C "$worktree" status --porcelain)" ] ||
     project_error "$worktree has changes or untracked files the PR lacks; ask the person before removing it."
+  repo=$(project_repo)
+  merged=$(gh api --hostname github.com "repos/$repo/pulls?state=closed&head=${repo%%/*}:$(jq -rn --arg v "$branch" '$v | @uri')&per_page=100") ||
+    project_error "Could not ask GitHub whether $branch merged at $sha, so nothing was removed."
+  jq -e --arg sha "$sha" 'any(.[]; .merged_at != null and .head.sha == $sha)' <<<"$merged" >/dev/null ||
+    project_error "No merged PR from $branch has the head $sha, so nothing was removed; ask the person before removing it."
   wt -C "$primary" remove --foreground --no-hooks --yes -D "$branch" >&2
   printf 'Removed %s and its worktree %s.\n' "$branch" "$worktree"
 }
