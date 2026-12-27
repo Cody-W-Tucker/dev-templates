@@ -184,7 +184,7 @@ upstream_base() {
 
 added() {
   local base baseref list host key base_json state work fresh lost
-  local base_hosts_cache base_list base_ok current_failed base_failed notice
+  local base_hosts_cache base_list base_ok current_failed base_failed current_cmds base_cmds notice
   [ -f flake.nix ] || return 0
   base=$(upstream_base) || return 0
   [ -n "$(git diff "$base" --name-only -- '*.nix' flake.lock)" ] || return 0
@@ -239,16 +239,20 @@ added() {
   printf '{"roots":0,"unserved":[],"lost":[],"names":[]}' >"$work/empty.json"
   current_failed=""
   base_failed=""
+  current_cmds=""
+  base_cmds=""
   while IFS= read -r host; do
     key=$(printf '%s' "$host" | sha256sum | cut -c1-16)
     if [ ! -s "$work/$key.json" ]; then
       current_failed="${current_failed:+$current_failed, }$host"
+      current_cmds="${current_cmds:+$current_cmds; }nix eval .#nixosConfigurations.$host.config.system.build.toplevel.drvPath"
       continue
     fi
     if grep -Fxq -- "$host" <<<"$base_list"; then
       base_json="$state/$base-$key.json"
       if [ ! -s "$base_json" ]; then
         base_failed="${base_failed:+$base_failed, }$host"
+        base_cmds="${base_cmds:+$base_cmds; }nix eval \"$baseref#nixosConfigurations.$host.config.system.build.toplevel.drvPath\""
         continue
       fi
     else
@@ -264,20 +268,20 @@ added() {
   done <<<"$list"
   notice=""
   if [ -n "$current_failed" ]; then
-    notice="current version does not evaluate for $current_failed (nix eval .#nixosConfigurations.<host>.config.system.build.toplevel.drvPath shows why)"
+    notice="current version does not evaluate for $current_failed ($current_cmds)"
   fi
   if [ -n "$base_failed" ]; then
     if [ -n "$notice" ]; then
       notice="$notice; "
     fi
-    notice="${notice}base version does not evaluate for $base_failed (nix eval \"$baseref#nixosConfigurations.<host>.config.system.build.toplevel.drvPath\" shows why)"
+    notice="${notice}base version does not evaluate for $base_failed ($base_cmds)"
   fi
   fresh=$(cat "$work/fresh" 2>/dev/null || true)
   lost=$(cat "$work/lost" 2>/dev/null || true)
   rm -rf "$work"
 
   if [ -n "$notice" ]; then
-    heading "Could not compare these hosts with the base, so nothing is listed: $notice."
+    heading "Could not compare these hosts with the base, so nothing is listed for them: $notice."
   fi
   if [ -n "$fresh" ]; then
     heading "Roots this change adds that no need explains. Nothing in the project uses them, so their reason lives outside the code. Where someone relies on one and the reason is not obvious, declare the need in playbook.needs beside the code that serves it; otherwise leave it:"
