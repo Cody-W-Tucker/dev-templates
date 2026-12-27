@@ -27,11 +27,32 @@ fi
 
 ageKeyFile=${SOPS_AGE_KEY_FILE:-${XDG_CONFIG_HOME:-$HOME/.config}/sops/age/keys.txt}
 if [ ! -f "$ageKeyFile" ]; then
+  if [ -f "$secretsFile" ]; then
+    echo "$secretsFile needs its original age key at $ageKeyFile; restore it before adding $name. Nothing was changed." >&2
+    exit 1
+  fi
   mkdir -p "$(dirname "$ageKeyFile")"
   age-keygen -o "$ageKeyFile"
   echo "Created your age key at $ageKeyFile. Back it up outside this repository: without it, no one can edit this server's secrets."
 fi
-adminRecipient=$(age-keygen -y "$ageKeyFile")
+
+if ! identityOutput=$(age-keygen -y "$ageKeyFile" 2>/dev/null); then
+  echo "Could not read age identities from $ageKeyFile; nothing was changed." >&2
+  exit 1
+fi
+adminRecipients=()
+while IFS= read -r recipient; do
+  [ -n "$recipient" ] || continue
+  if ! [[ $recipient =~ ^age1[0-9a-z]+$ ]]; then
+    echo "Could not read age identities from $ageKeyFile; nothing was changed." >&2
+    exit 1
+  fi
+  adminRecipients+=("$recipient")
+done <<<"$identityOutput"
+if [ "${#adminRecipients[@]}" -eq 0 ]; then
+  echo "Could not read age identities from $ageKeyFile; nothing was changed." >&2
+  exit 1
+fi
 
 sopsWithKey() {
   env -u SOPS_AGE_KEY -u SOPS_AGE_KEY_CMD -u SOPS_AGE_SSH_PRIVATE_KEY_FILE -u SOPS_AGE_SSH_PRIVATE_KEY_CMD \
@@ -79,9 +100,32 @@ for index in "${exactIndices[@]}"; do
   fi
 done
 
+adminRecipient=""
 if [ "${#exactIndices[@]}" -gt 0 ]; then
+  for index in "${exactIndices[@]}"; do
+    match=""
+    while IFS= read -r candidate; do
+      for known in "${adminRecipients[@]}"; do
+        if [ "$candidate" = "$known" ]; then
+          match=$candidate
+          break
+        fi
+      done
+      if [ -n "$match" ]; then
+        break
+      fi
+    done < <(jq -r --argjson index "$index" '.creation_rules[$index].key_groups[0].age[]' <<<"$rulesJson")
+    if [ -z "$match" ]; then
+      echo "The rule for $pathRegex in .sops.yaml does not list any age key from $ageKeyFile; vps-add-host will not guess which recipient is the server's. Edit the recipients in .sops.yaml by hand and run: sops updatekeys $secretsFile" >&2
+      exit 1
+    fi
+    if [ -z "$adminRecipient" ]; then
+      adminRecipient=$match
+    fi
+  done
   limit=${exactIndices[0]}
 else
+  adminRecipient=${adminRecipients[0]}
   limit=$(jq '(.creation_rules // []) | length' <<<"$rulesJson")
 fi
 
@@ -101,14 +145,39 @@ if [ -n "$earlierMatches" ]; then
 fi
 
 if [ -f "$secretsFile" ]; then
-  if ! sopsWithKey decrypt "$secretsFile" >/dev/null 2>&1; then
-    echo "Cannot decrypt $secretsFile with $ageKeyFile. Restore that key or fix the file's recipients before adding $name; nothing was changed." >&2
+  if [ "${#exactIndices[@]}" -eq 0 ]; then
+    echo "There is no creation rule for $pathRegex in .sops.yaml; vps-add-host will not create one over existing secrets. Edit the recipients in .sops.yaml by hand and run: sops updatekeys $secretsFile" >&2
+    exit 1
+  fi
+  if ! secretsJson=$(yq -o=json '.' "$secretsFile" 2>/dev/null); then
+    echo "Could not read sops metadata from $secretsFile; nothing was changed." >&2
+    exit 1
+  fi
+  if ! jq -e --arg admin "$adminRecipient" '
+    .sops as $sops
+    | (($sops | type) == "object")
+    and ([($sops | keys)[] | select(. != "age" and . != "lastmodified" and . != "mac" and . != "version" and . != "unencrypted_suffix" and . != "encrypted_suffix" and . != "unencrypted_regex" and . != "encrypted_regex" and . != "unencrypted_comment_regex" and . != "encrypted_comment_regex" and . != "partial_encryption" and . != "shamir_threshold")] | length) == 0
+    and (($sops.age | type) == "array")
+    and (($sops.age | length) >= 1)
+    and ($sops.age | all(type == "object"))
+    and ($sops.age | all((.recipient? | type) == "string"))
+    and ([$sops.age[].recipient] | index($admin) != null)
+    and ([$sops.age[] | select(.recipient != $admin)] | length <= 1)
+  ' >/dev/null <<<"$secretsJson"; then
+    echo "The recipients in $secretsFile are not covered by the rule for $pathRegex; vps-add-host will not drop them. Edit the recipients in .sops.yaml by hand and run: sops updatekeys $secretsFile" >&2
+    exit 1
+  fi
+  if ! sopsWithKey decrypt "$secretsFile" >/dev/null; then
+    echo "Could not decrypt $secretsFile with $ageKeyFile. Restore that key or fix the file's recipients before adding $name; nothing was changed." >&2
     exit 1
   fi
 fi
 
 echo "Reading $target's SSH host key and hardware configuration. Check the host fingerprint against your provider's console."
-hostRecipient=$(ssh "$target" cat /etc/ssh/ssh_host_ed25519_key.pub | ssh-to-age)
+if ! hostRecipient=$(ssh "$target" cat /etc/ssh/ssh_host_ed25519_key.pub | ssh-to-age) || ! [[ $hostRecipient =~ ^age1[0-9a-z]+$ ]]; then
+  echo "Could not read one SSH host key recipient from $target; nothing was changed." >&2
+  exit 1
+fi
 hardware=$(ssh "$target" cat /etc/nixos/hardware-configuration.nix)
 provider=$(ssh "$target" cat /etc/nixos/configuration.nix)
 
@@ -181,13 +250,13 @@ mkdir -p "$workDir/secrets"
 newSecrets="$workDir/secrets/$name.yaml"
 if [ -f "$secretsFile" ]; then
   cp "$secretsFile" "$newSecrets"
-  if ! (cd "$workDir" && sopsWithKey updatekeys --yes "secrets/$name.yaml" >/dev/null 2>&1); then
+  if ! (cd "$workDir" && sopsWithKey updatekeys --yes "secrets/$name.yaml" >/dev/null); then
     echo "Could not re-encrypt $secretsFile for the new host; $secretsFile was left unchanged. Fix the sops updatekeys error and run vps-add-host again." >&2
     exit 1
   fi
 else
   if ! printf 'created: "%s"\n' "$(date -u +%Y-%m-%d)" |
-    sopsWithKey encrypt --filename-override "$secretsFile" --input-type yaml --output-type yaml --output "$newSecrets" /dev/stdin >/dev/null 2>&1; then
+    sopsWithKey encrypt --filename-override "$secretsFile" --input-type yaml --output-type yaml --output "$newSecrets" /dev/stdin >/dev/null; then
     echo "Could not encrypt $secretsFile; run vps-add-host again after fixing the sops error." >&2
     exit 1
   fi
@@ -197,7 +266,7 @@ if ! yq -o=json '.' "$newSecrets" | jq -e --arg host "$hostRecipient" '(.sops.ag
   echo "sops did not add $hostRecipient to the recipients of $secretsFile; $secretsFile was left unchanged. Edit the rule in .sops.yaml by hand and run: sops updatekeys $secretsFile" >&2
   exit 1
 fi
-if ! sopsWithKey decrypt "$newSecrets" >/dev/null 2>&1; then
+if ! sopsWithKey decrypt "$newSecrets" >/dev/null; then
   echo "Could not decrypt the updated $secretsFile with $ageKeyFile; $secretsFile was left unchanged." >&2
   exit 1
 fi

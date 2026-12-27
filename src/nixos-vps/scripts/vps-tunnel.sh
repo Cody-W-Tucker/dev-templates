@@ -25,12 +25,27 @@ if [ -z "$hostnames" ]; then
 fi
 
 workDir=""
+secretsTmp=""
+tunnelTmp=""
 cleanup() {
   if [ -n "$workDir" ]; then
     rm -rf "$workDir"
   fi
+  if [ -n "$secretsTmp" ]; then
+    rm -f "$secretsTmp"
+  fi
+  if [ -n "$tunnelTmp" ]; then
+    rm -f "$tunnelTmp"
+  fi
 }
 trap cleanup EXIT
+
+writeTunnelFile() {
+  tunnelTmp=$(mktemp "$hostDir/.cloudflared.nix.XXXXXX")
+  printf '{\n  vps.cloudflared.tunnelId = "%s";\n}\n' "$1" >"$tunnelTmp"
+  mv "$tunnelTmp" "$tunnelFile"
+  tunnelTmp=""
+}
 
 certReady=false
 ensureCert() {
@@ -47,14 +62,15 @@ if [ -f "$tunnelFile" ]; then
   tunnelId=$(nix eval --raw ".#nixosConfigurations.$name.config.vps.cloudflared.tunnelId")
   echo "Using $name's tunnel $tunnelId."
 else
-  workDir=$(mktemp -d ".vps-tunnel.XXXXXX")
-  cp "$secretsFile" "$workDir/preflight.yaml"
-  if ! printf '"{}"' | sops set --input-type yaml --output-type yaml --value-stdin "$workDir/preflight.yaml" '["cloudflared-credentials"]' >/dev/null 2>&1; then
+  workDir=$(mktemp -d)
+  preflight="$workDir/preflight.yaml"
+  cp "$secretsFile" "$preflight"
+  if ! printf '"{}"' | sops set --input-type yaml --output-type yaml --value-stdin "$preflight" '["cloudflared-credentials"]' >/dev/null; then
     echo "Cannot decrypt and edit $secretsFile; nothing was created. Restore the age key that can edit it and run vps-tunnel again." >&2
     exit 1
   fi
 
-  if ! savedCredentials=$(sops decrypt --output-type json "$secretsFile" 2>/dev/null | jq -r '.["cloudflared-credentials"] // empty'); then
+  if ! savedCredentials=$(sops decrypt --output-type json "$secretsFile" | jq -r '.["cloudflared-credentials"] // empty'); then
     echo "Cannot read $secretsFile; nothing was created." >&2
     exit 1
   fi
@@ -72,8 +88,7 @@ else
 
   if [ -n "$savedTunnelId" ]; then
     tunnelId=$savedTunnelId
-    printf '{\n  vps.cloudflared.tunnelId = "%s";\n}\n' "$tunnelId" >"$workDir/cloudflared.nix"
-    mv "$workDir/cloudflared.nix" "$tunnelFile"
+    writeTunnelFile "$tunnelId"
     git add "$tunnelFile" "$secretsFile"
     echo "Using tunnel $tunnelId stored in $secretsFile; wrote $tunnelFile."
   else
@@ -88,9 +103,11 @@ else
       echo "cloudflared created a tunnel but did not write its TunnelID to $credentials." >&2
       exit 1
     fi
-    cp "$secretsFile" "$workDir/secrets.yaml"
-    if ! jq -Rs . <"$credentials" | sops set --input-type yaml --output-type yaml --value-stdin "$workDir/secrets.yaml" '["cloudflared-credentials"]' >/dev/null 2>&1; then
-      rm -f "$workDir/secrets.yaml"
+    secretsTmp=$(mktemp ".vps-secrets.XXXXXX")
+    cp "$secretsFile" "$secretsTmp"
+    if ! jq -Rs . <"$credentials" | sops set --input-type yaml --output-type yaml --value-stdin "$secretsTmp" '["cloudflared-credentials"]' >/dev/null 2>&1; then
+      rm -f "$secretsTmp"
+      secretsTmp=""
       if cloudflared tunnel delete "$tunnelId"; then
         echo "Could not store the credentials for tunnel $tunnelId in $secretsFile; deleted the tunnel and left $secretsFile unchanged." >&2
       else
@@ -98,9 +115,9 @@ else
       fi
       exit 1
     fi
-    mv "$workDir/secrets.yaml" "$secretsFile"
-    printf '{\n  vps.cloudflared.tunnelId = "%s";\n}\n' "$tunnelId" >"$workDir/cloudflared.nix"
-    mv "$workDir/cloudflared.nix" "$tunnelFile"
+    mv "$secretsTmp" "$secretsFile"
+    secretsTmp=""
+    writeTunnelFile "$tunnelId"
     git add "$tunnelFile" "$secretsFile"
     echo "Created tunnel $tunnelId; its credentials are in $secretsFile and its ID in $tunnelFile."
   fi
