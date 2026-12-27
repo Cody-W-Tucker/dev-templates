@@ -7,5 +7,4 @@ Read the root `AGENTS.md` first.
 - `playbook.nix` reads every `integration.json` for offers and skill linking. It skips records with `status: retired`; keep the record and recipe instead of deleting them.
 - An integration covers an outside tool that fits only some projects. Keep adapters for a downstream project in that project; the record and package stay neutral.
 - When the package ships a skill, install it at `$out/share/skills/<skill>` and name that skill in `integration.json`.
-- Update `integrations/README.md` when an integration is added, retired, or changes status.
 - Verify the package build and run `playbook-integrations check`. The pipeline runs lint and builds.

@@ -10,6 +10,10 @@ document:
     Edit docs/src/ only when what a human sees, chooses or expects changed, or on an explicit documentation request.
     Ignore review-only implementation notes (flags, schemas, guards, internal helpers) unless they change human experience.
     Compress or reorganize a page around its reader question instead of bolting on per-PR paragraphs, and sweep docs/src/ for stale mentions when behavior changes or is removed.
+    You are also the only writer of folder README.md files and of skills/ text that this change makes false.
+    There, correct a false statement or a README table row in as few words as the old one, and prefer deleting to adding.
+    Never describe how a tool works inside; its code and commit messages hold that. Leave the text alone when it is still true.
+    Do not touch src/<template>/ files or skill text the change itself wrote.
     On adoption, replace the seeded introduction and list the first pages in SUMMARY.md. Keep README.md at 40 lines or fewer.
 
 review:
