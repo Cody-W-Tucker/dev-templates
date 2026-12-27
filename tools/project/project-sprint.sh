@@ -142,7 +142,7 @@ project_sprint_status() {
 
 project_sprint_ship() {
   [ "$#" -eq 1 ] || project_error "$(project_usage sprint)"
-  local goal=$1 branch primary worktree remote repo base_uri pulls parts_json intent_file status=0 merge_sha left_out_json included=()
+  local goal=$1 branch primary worktree remote repo base_uri pulls parts_json intent_file status=0 landed number merge_sha left_out_json included=()
   project_sprint_check_goal "$goal"
   branch="sprint/$goal"
   command -v no-mistakes >/dev/null || project_error "Install and initialize No Mistakes first."
@@ -181,12 +181,14 @@ project_sprint_ship() {
     | sort_by(.merged_at)
   ' <<<"$pulls") ||
     project_error "Could not read merged part pull requests for $branch from GitHub."
-  while IFS= read -r merge_sha; do
+  landed=$(git log --format=%s HEAD | sed -nE 's/^.*\(#([0-9]+)\)$/\1/p') ||
+    project_error "Could not read the commits on $branch."
+  while read -r number merge_sha; do
     [ -n "$merge_sha" ] || continue
-    if git merge-base --is-ancestor "$merge_sha" HEAD 2>/dev/null; then
+    if git merge-base --is-ancestor "$merge_sha" HEAD 2>/dev/null || grep -qx -- "$number" <<<"$landed"; then
       included+=("$merge_sha")
     fi
-  done < <(jq -r '.[].merge_commit_sha // empty' <<<"$parts_json")
+  done < <(jq -r '.[] | select(.merge_commit_sha != null) | "\(.number) \(.merge_commit_sha)"' <<<"$parts_json")
   left_out_json=$(jq -c '
     map(select(.merge_commit_sha != null and (.merge_commit_sha | IN($ARGS.positional[]) | not)))
   ' --args ${included[@]+"${included[@]}"} <<<"$parts_json") ||
@@ -205,8 +207,8 @@ project_sprint_ship() {
   if ! jq -r --arg base "$branch" '
     def part_intent:
       (.body // "") | gsub("\r"; "")
-      | (split("## Intent\n") | if length > 1 then .[1] else .[0] end)
-      | split("\n## ")[0] | sub("^\\s+"; "") | sub("\\s+$"; "");
+      | (split("## Intent\n") | if length > 1 then .[1:] | join("## Intent\n") else .[0] // "" end)
+      | (split("\n## What Changed\n")[0] // "") | sub("^\\s+"; "") | sub("\\s+$"; "");
     "Sprint \($base) delivers these merged part pull requests:\n\n" +
     (map("## Part PR #\(.number): \(.title)\n\(.html_url)\n\n\(part_intent)\n") | join("\n")) +
     "\nDecisions already answered on the part PRs, including roots and needs raised by review, are settled; do not re-raise them in this run.\n"
