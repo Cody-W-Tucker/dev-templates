@@ -21,12 +21,13 @@ function flush_word(   iskw) {
     cmd_pos = 1
   }
   if (set_cmd) {
-    if (word == "pipefail" && set_prev_opt) pipefail = 1
-    if (word ~ /^-[^-]*o/) set_prev_opt = 1
+    if (word == "pipefail" && set_prev_opt) pipefail = (set_prev_sign == "-")
+    if (word ~ /^[-+][^-+]*o/) { set_prev_opt = 1; set_prev_sign = substr(word, 1, 1) }
     else set_prev_opt = 0
   } else if (cmd_pos && word == "set") {
     set_cmd = 1
     set_prev_opt = 0
+    set_prev_sign = "-"
     iskw = 1
     cmd_pos = 0
   }
@@ -37,6 +38,27 @@ function reset_cmd() {
   flush_word()
   set_cmd = 0
   set_prev_opt = 0
+}
+function push_pf() {
+  pf_top++
+  pf_saved[pf_top] = pipefail
+}
+function pop_pf() {
+  if (pf_top > 0) { pipefail = pf_saved[pf_top]; pf_top-- }
+}
+function push_paren(kind) {
+  paren_top++
+  paren_kind[paren_top] = kind
+  push_pf()
+}
+function pop_paren(   kind) {
+  kind = paren_kind[paren_top]
+  paren_top--
+  pop_pf()
+  return kind
+}
+function note_pipe() {
+  if ((case_depth == 0 || case_state[case_depth] != 1) && !pipefail) unguarded = 1
 }
 function process(line,   i, n, c, d, prev, delim, strip, q) {
   n = length(line)
@@ -56,6 +78,11 @@ function process(line,   i, n, c, d, prev, delim, strip, q) {
     }
     if (dq) {
       if (c == "\\") { i += 2; continue }
+      if (c == "`") { dq = 0; bt = 1; bt_dq = 1; push_pf(); cmd_pos = 1; i++; continue }
+      if (c == "$" && substr(line, i + 1, 1) == "(") {
+        if (substr(line, i + 2, 1) == "(") { dq = 0; arith = 1; arith_dq = 1; i += 3; continue }
+        dq = 0; push_paren("dq"); cmd_pos = 1; i += 2; continue
+      }
       if (c == "\"") dq = 0
       i++
       continue
@@ -64,6 +91,13 @@ function process(line,   i, n, c, d, prev, delim, strip, q) {
     if (c == "\"") { flush_word(); dq = 1; cmd_pos = 0; i++; continue }
     if (c == "$" && substr(line, i + 1, 1) == "\047") { flush_word(); ansi = 1; cmd_pos = 0; i += 2; continue }
     if (c == "\\") { flush_word(); cmd_pos = 0; i += 2; continue }
+    if (c == "`") {
+      flush_word()
+      if (bt) { bt = 0; pop_pf(); if (bt_dq) { dq = 1; bt_dq = 0 }; cmd_pos = 0 }
+      else { bt = 1; bt_dq = 0; push_pf(); cmd_pos = 1 }
+      i++
+      continue
+    }
     if (c == "#") {
       prev = i > 1 ? substr(line, i - 1, 1) : " "
       if (prev ~ /[ \t;|&(){}]/) { flush_word(); break }
@@ -79,7 +113,7 @@ function process(line,   i, n, c, d, prev, delim, strip, q) {
     }
     if (arith > 0) {
       if (substr(line, i, 2) == "((") { arith++; i += 2; continue }
-      if (substr(line, i, 2) == "))") { arith--; i += 2; continue }
+      if (substr(line, i, 2) == "))") { arith--; if (arith == 0 && arith_dq) { dq = 1; arith_dq = 0 }; i += 2; continue }
       i++
       continue
     }
@@ -121,15 +155,13 @@ function process(line,   i, n, c, d, prev, delim, strip, q) {
         continue
       }
       if (substr(line, i, 2) == "|&") {
-        if (case_depth == 0 || case_state[case_depth] != 1) pipe = 1
+        note_pipe()
         reset_cmd()
         cmd_pos = 1
         i += 2
         continue
       }
-      if (i == 1 || substr(line, i - 1, 1) != ">") {
-        if (case_depth == 0 || case_state[case_depth] != 1) pipe = 1
-      }
+      if (i == 1 || substr(line, i - 1, 1) != ">") note_pipe()
       reset_cmd()
       cmd_pos = 1
       i++
@@ -160,7 +192,21 @@ function process(line,   i, n, c, d, prev, delim, strip, q) {
       i++
       continue
     }
-    if (c == "(" || c == ")" || c == "{" || c == "}") {
+    if (c == "(") {
+      flush_word()
+      if (!(case_depth > 0 && case_state[case_depth] == 1)) push_paren("gen")
+      cmd_pos = 1
+      i++
+      continue
+    }
+    if (c == ")") {
+      flush_word()
+      if (paren_top > 0 && pop_paren() == "dq") { dq = 1; cmd_pos = 0; i++; continue }
+      cmd_pos = 1
+      i++
+      continue
+    }
+    if (c == "{" || c == "}") {
       flush_word()
       cmd_pos = 1
       i++
@@ -184,10 +230,16 @@ BEGIN {
   sq = 0
   dq = 0
   ansi = 0
-  pipe = 0
+  bt = 0
+  bt_dq = 0
+  arith_dq = 0
+  unguarded = 0
   pipefail = 0
+  pf_top = 0
+  paren_top = 0
   set_cmd = 0
   set_prev_opt = 0
+  set_prev_sign = "-"
   cmd_pos = 1
 }
 {
@@ -210,7 +262,7 @@ BEGIN {
 }
 END {
   if (pending != "") process(pending)
-  print (pipe && !pipefail) ? 1 : 0
+  print unguarded ? 1 : 0
 }
 ' <<<"$1"
 }
@@ -236,9 +288,11 @@ playbook_check_workflows() {
       continue
     fi
     if ! entries=$(jq -r '
-      select(type == "object")
-      | . as $wf
-      | ($wf.jobs // {}) as $jobs
+      if type != "object" then error("top-level document is not a workflow object")
+      elif (.jobs | type) != "object" then error("workflow jobs is not an object")
+      else
+      (. as $wf
+      | ($wf.jobs) as $jobs
       | ($wf.defaults.run.shell // "") as $wfshell
       | $jobs | to_entries[]
       | .key as $job
@@ -253,7 +307,8 @@ playbook_check_workflows() {
       | (($s.name // "") | tostring) as $name
       | (if ($name | length) > 0 then $name elif ($s.id // "") != "" then ($s.id | tostring) else "step \($index + 1)" end) as $step
       | [($job | tostring | @base64), ($step | @base64), ($shell | tostring | @base64), ($windows | tostring), ($s.run | @base64)]
-      | join("|")
+      | join("|"))
+      end
     ' <<<"$json" 2>&1); then
       echo "$rel: cannot read workflow YAML (${entries//$'\n'/ }); fix the YAML so the pipe check runs." >&2
       status=1

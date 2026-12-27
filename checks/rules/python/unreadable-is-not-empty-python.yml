@@ -14,7 +14,7 @@ utils:
       - kind: dictionary
         regex: '^\{\}$'
       - kind: string
-        regex: "^(\"\"|'')$"
+        regex: '^([bB]?(""|''''|""""""|''''''''''''))$'
       - kind: integer
         regex: '^0$'
       - kind: tuple
@@ -41,7 +41,7 @@ rule:
               regex: '.*'
         - has:
             field: value
-            regex: '\b(Exception|OSError|IOError|PermissionError|URLError|HTTPError|RequestException|SubprocessError|CalledProcessError|TimeoutExpired|TimeoutError|ConnectionError)\b'
+            regex: '\b(BaseException|Exception|OSError|IOError|PermissionError|URLError|HTTPError|RequestException|SubprocessError|CalledProcessError|TimeoutExpired|TimeoutError|ConnectionError)\b'
     - any:
         - has:
             kind: block

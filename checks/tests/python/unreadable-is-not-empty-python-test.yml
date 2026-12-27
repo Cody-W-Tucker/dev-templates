@@ -144,3 +144,28 @@ invalid:
             run()
         except OSError:
             rows = []
+  - |
+    try:
+        run()
+    except BaseException:
+        return []
+  - |
+    try:
+        run()
+    except OSError:
+        rows: list[Row] = []
+  - |
+    try:
+        run()
+    except OSError:
+        return b""
+  - |
+    try:
+        run()
+    except OSError:
+        return ''''''
+  - |
+    try:
+        run()
+    except OSError:
+        return """"""
