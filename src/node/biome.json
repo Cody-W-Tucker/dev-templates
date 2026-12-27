@@ -25,6 +25,10 @@
 				},
 				"useMaxParams": { "level": "error", "options": { "max": 7 } }
 			},
+			"nursery": {
+				"noFloatingPromises": "info",
+				"useExhaustiveSwitchCases": "error"
+			},
 			"style": {
 				"noNonNullAssertion": "error"
 			},

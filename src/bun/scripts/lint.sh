@@ -9,3 +9,8 @@ if ! report=$(biome lint --error-on-warnings --no-errors-on-unmatched 2>&1); the
   printf '%s\n' "$report"
   exit 1
 fi
+
+if [[ "$report" =~ (^|$'\n')Found\ [0-9]+\ info ]]; then
+  echo "biome lint hints (not failing the lint):"
+  printf '%s\n' "$report"
+fi
