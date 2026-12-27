@@ -28,6 +28,7 @@ Every shell includes Prettier from your locked playbook version for Markdown you
 
 - **Python:** Lint requires type annotations on function parameters and return values.
 - **Astro:** The template builds an agent-readable site with Markdown copies, `llms.txt`, a sitemap and a `robots.txt` policy that allows search and AI input while denying training. Initializing an Astro project preserves your existing setup and stops without overwriting conflicting files.
+- **Next.js:** Initializing a Next.js project in an existing directory preserves your setup and stops without overwriting conflicting files.
 
 ## How it's built
 
