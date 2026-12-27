@@ -11,13 +11,29 @@ create_astro=(npm create --yes astro@latest . -- --template minimal --install --
 if [ -n "$(ls -A . 2>/dev/null)" ]; then
   echo "Working around Astro's empty directory requirement..."
 
-  TEMP_DIR=".astro-init-tmp"
-  rm -rf "$TEMP_DIR"
-  mkdir -p "$TEMP_DIR"
+  WORK_DIR=$(mktemp -d .astro-init-tmp.XXXXXX)
+  trap 'rm -rf "$WORK_DIR"' EXIT
+  TEMP_DIR="$WORK_DIR/app"
+  mkdir "$TEMP_DIR"
 
   (cd "$TEMP_DIR" && "${create_astro[@]}")
 
   conflicts=()
+  check_conflict() {
+    local rel=$1 ancestor=$1
+    if [ -e "$rel" ] || [ -L "$rel" ]; then
+      conflicts+=("$rel")
+      return
+    fi
+    while [[ $ancestor == */* ]]; do
+      ancestor=${ancestor%/*}
+      if { [ -e "$ancestor" ] || [ -L "$ancestor" ]; } && [ ! -d "$ancestor" ]; then
+        conflicts+=("$rel")
+        return
+      fi
+    done
+  }
+
   while IFS= read -r -d '' generated; do
     rel=${generated#"$TEMP_DIR"/}
     case "$rel" in
@@ -28,25 +44,15 @@ if [ -n "$(ls -A . 2>/dev/null)" ]; then
         continue
         ;;
     esac
-    if [ -e "$rel" ] || [ -L "$rel" ]; then
-      conflicts+=("$rel")
-    else
-      ancestor="$rel"
-      while true; do
-        case "$ancestor" in
-          */*) ancestor=${ancestor%/*} ;;
-          *) break ;;
-        esac
-        if { [ -e "$ancestor" ] || [ -L "$ancestor" ]; } && [ ! -d "$ancestor" ]; then
-          conflicts+=("$rel")
-          break
-        fi
-      done
-    fi
+    check_conflict "$rel"
   done < <(find "$TEMP_DIR" \( -type f -o -type l \) -print0 | sort -z)
 
+  for written in src/styles/global.css src/components/JsonLd.astro src/pages/robots.txt.ts stylelint.config.mjs eslint.config.mjs .prettierrc .prettierignore .husky/pre-commit; do
+    check_conflict "$written"
+  done
+
   if [ "${#conflicts[@]}" -gt 0 ]; then
-    rm -rf "$TEMP_DIR"
+    rm -rf "$WORK_DIR"
     echo "astro-init stopped without changing anything: these files already exist and Astro would replace them:" >&2
     printf '  %s\n' "${conflicts[@]}" >&2
     echo "Move or remove them, then run astro-init again." >&2
@@ -76,7 +82,7 @@ if [ -n "$(ls -A . 2>/dev/null)" ]; then
     mkdir -p "$(dirname "$rel")"
     mv "$generated" "$rel"
   done < <(find "$TEMP_DIR" \( -type f -o -type l \) -print0)
-  rm -rf "$TEMP_DIR"
+  rm -rf "$WORK_DIR"
 
   PROJECT_NAME=$(basename "$PWD") node -e '
 const fs = require("fs");
