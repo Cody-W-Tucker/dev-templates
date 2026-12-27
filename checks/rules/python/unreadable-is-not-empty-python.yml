@@ -20,7 +20,7 @@ utils:
       - kind: tuple
         regex: '^\(\)$'
       - kind: call
-        regex: '^(set|dict|list)\(\s*\)$'
+        regex: '^(set|dict|list|tuple|frozenset|bytearray)\(\s*\)$'
   returns-empty:
     kind: return_statement
     has:

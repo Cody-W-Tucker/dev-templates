@@ -22,17 +22,21 @@ playbook_check_workflows() {
     if ! entries=$(jq -r '
       if type != "object" then error("top-level document is not a workflow object")
       elif (.jobs | type) != "object" then error("workflow jobs is not an object")
+      elif (.jobs | length) == 0 then error("workflow jobs is empty")
       else
         . as $wf
         | ($wf.defaults.run.shell // "") as $wfshell
         | ($wf.jobs | to_entries[])
         | .key as $job
         | .value as $j
+        | if ($j | type) != "object" then error("job \($job) is not an object") else . end
         | ($j.defaults.run.shell // $wfshell // "") as $jshell
         | (($j["runs-on"] | tostring | ascii_downcase) | contains("windows")) as $windows
+        | if ($j | has("steps")) and (($j.steps | type) != "array") then error("job \($job) steps is not a list") else . end
         | (($j.steps // []) | to_entries[])
         | .key as $index
         | .value as $s
+        | if ($s | type) != "object" then error("job \($job) step \($index + 1) is not an object") else . end
         | select(($s.run | type) == "string")
         | ($s.shell // $jshell // "") as $shell
         | (($s.name // "") | tostring) as $name
@@ -60,16 +64,26 @@ playbook_check_workflows() {
       fi
       if jq -e '
         def lit: [.Parts[]? | select(.Type == "Lit") | .Value] | join("");
-        def set_pf:
+        def set_on:
           .Type == "CallExpr"
           and ((.Args | length) >= 3)
           and ((.Args[0] | lit) == "set")
           and ([.Args[1:][] | lit] as $a
                | any(range(0; ($a | length) - 1);
                      ($a[.] | test("^-[^-]*o")) and ($a[. + 1] == "pipefail")));
-        ([(.Stmts // [])[] | select(.Cmd | set_pf) | .Pos.Offset]) as $sets
+        def set_off:
+          .Type == "CallExpr"
+          and ((.Args | length) >= 3)
+          and ((.Args[0] | lit) == "set")
+          and ([.Args[1:][] | lit] as $a
+               | any(range(0; ($a | length) - 1);
+                     ($a[.] | test("^\\+[^+]*o")) and ($a[. + 1] == "pipefail")));
+        ([(.Stmts // [])[] | select(.Cmd | set_on) | {offset: .Pos.Offset, on: true}]
+         + [( .Stmts // [])[] | select(.Cmd | set_off) | {offset: .Pos.Offset, on: false}]
+         | sort_by(.offset)) as $toggles
         | any(.. | objects | select(.Type? == "BinaryCmd" and (.Op == "|" or .Op == "|&")) | .OpPos.Offset;
-              . as $p | all($sets[]; . > $p))
+            . as $p
+            | ([$toggles[] | select(.offset < $p)] | last | .on | not))
       ' <<<"$ast" >/dev/null; then
         echo "$rel: job '$job' step '$step' pipes commands without pipefail, so a failed left side reads as success. GitHub's default bash -e has no pipefail; set 'shell: bash' on the step or 'defaults: run: shell: bash' in the job or workflow, which gives -eo pipefail." >&2
         status=1

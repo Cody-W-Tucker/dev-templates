@@ -93,6 +93,21 @@ invalid:
   - |
     try:
         run()
+    except OSError:
+        return tuple()
+  - |
+    try:
+        run()
+    except OSError:
+        return frozenset()
+  - |
+    try:
+        run()
+    except OSError:
+        return bytearray()
+  - |
+    try:
+        run()
     except (ValueError, OSError):
         return 0
   - |
