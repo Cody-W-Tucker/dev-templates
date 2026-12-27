@@ -40,13 +40,21 @@ project_sprint_parts() {
 }
 
 project_sprint_print_parts() {
-  local goal=$1 dir=${2-.} filter=${3:-all} repo base_uri pulls branch pr line printed=0
+  local goal=$1 dir=${2-.} filter=${3:-all} repo base_uri pulls branch pr line printed=0 unreadable=false
   local -a parts=()
   repo=$( (project_repo) 2>/dev/null) || repo=""
   pulls=""
   if [ -n "$repo" ]; then
     base_uri=$(jq -rn --arg v "sprint/$goal" '$v | @uri')
-    pulls=$(gh api --hostname github.com --paginate --slurp "repos/$repo/pulls?state=all&base=$base_uri&per_page=100" 2>/dev/null) || pulls=""
+    if ! pulls=$(gh api --hostname github.com --paginate --slurp "repos/$repo/pulls?state=all&base=$base_uri&per_page=100" 2>/dev/null); then
+      pulls=""
+      unreadable=true
+    elif ! jq -e 'type == "array"' <<<"$pulls" >/dev/null 2>&1; then
+      pulls=""
+      unreadable=true
+    fi
+  else
+    unreadable=true
   fi
   mapfile -t parts < <({
     project_sprint_parts "$goal" "$dir"
@@ -62,8 +70,11 @@ project_sprint_print_parts() {
   else
     printf 'Parts:\n'
   fi
+  if [ "$unreadable" = true ]; then
+    printf '  Could not read the part PR list from GitHub; this list may be incomplete.\n'
+  fi
   if [ "${#parts[@]}" -eq 0 ]; then
-    printf '  none\n'
+    [ "$unreadable" = true ] || printf '  none\n'
     return 0
   fi
   for branch in "${parts[@]}"; do
@@ -93,7 +104,7 @@ project_sprint_print_parts() {
     printf '  %s: %s\n' "$branch" "$line"
     printed=1
   done
-  if [ "$filter" = unmerged ] && [ "$printed" -eq 0 ]; then
+  if [ "$filter" = unmerged ] && [ "$printed" -eq 0 ] && [ "$unreadable" = false ]; then
     printf '  none\n'
   fi
 }

@@ -165,7 +165,8 @@ project_start_undo() {
       fi
     fi
   fi
-  if [ "$branch_existed" = false ] && git -C "$primary" show-ref --verify --quiet "refs/heads/$branch"; then
+  if [ "$branch_existed" = false ] && [ -z "$(project_worktree_of "$primary" "$branch")" ] &&
+    git -C "$primary" show-ref --verify --quiet "refs/heads/$branch"; then
     git -C "$primary" branch -D -- "$branch" >/dev/null 2>&1 ||
       git -C "$primary" update-ref -d "refs/heads/$branch" >/dev/null 2>&1 || true
   fi
@@ -173,6 +174,7 @@ project_start_undo() {
 
 project_start_record() {
   local primary=$1 branch=$2 branch_existed=$3 worktree_existed=$4 key value failed=false
+  local remaining="" removals="" worktree="" command
   shift 4
   if ! project_record_owner "$branch"; then
     failed=true
@@ -184,17 +186,26 @@ project_start_record() {
     git config --local "branch.$branch.$key" "$value" || failed=true
   done
   if [ "$failed" = true ]; then
-    local remaining=""
     project_start_undo "$primary" "$branch" "$branch_existed" "$worktree_existed"
-    if [ "$worktree_existed" = false ] && [ -n "$(project_worktree_of "$primary" "$branch")" ]; then
-      remaining="the worktree"
+    if [ "$worktree_existed" = false ]; then
+      worktree=$(project_worktree_of "$primary" "$branch")
+      if [ -n "$worktree" ]; then
+        remaining="the worktree at $worktree"
+        printf -v command 'git -C %q worktree remove --force %q' "$primary" "$worktree"
+        removals=$command
+      fi
     fi
     if [ "$branch_existed" = false ] && git -C "$primary" show-ref --verify --quiet "refs/heads/$branch"; then
       [ -z "$remaining" ] || remaining="$remaining and "
-      remaining="${remaining}the branch"
+      remaining="${remaining}the branch $branch"
+      printf -v command 'git -C %q branch -D -- %q' "$primary" "$branch"
+      removals="${removals:+$removals; }$command"
     fi
     if [ -n "$remaining" ]; then
-      project_error "Could not record the labels for $branch, so $remaining this command created could not be removed. Fix the Git config failure and run project start again."
+      project_error "Could not record the labels for $branch. Still present from this command: $remaining. Remove with: $removals. Fix the Git config failure and run project start again."
+    fi
+    if [ "$branch_existed" = false ] && [ "$worktree_existed" = false ]; then
+      project_error "Could not record the labels for $branch, so the worktree and branch this command created were removed. Fix the Git config failure and run project start again."
     fi
     project_error "Could not record the labels for $branch, so only state this command created was removed. Fix the Git config failure and run project start again."
   fi
