@@ -203,7 +203,8 @@ jobs:
             echo "No update pull request to mark ready."
             exit 0
           fi
-          if [ "$(gh pr view "$PR" --json isDraft --jq .isDraft)" = 'true' ]; then
+          is_draft=$(gh pr view "$PR" --json isDraft --jq .isDraft)
+          if [ "$is_draft" = 'true' ]; then
             gh pr ready "$PR"
           fi
       - name: Keep the pull request a draft
@@ -218,13 +219,20 @@ jobs:
             echo "No update pull request to keep as a draft."
             exit 0
           fi
-          if [ "$(gh pr view "$PR" --json isDraft --jq .isDraft)" = 'true' ]; then
+          is_draft=$(gh pr view "$PR" --json isDraft --jq .isDraft)
+          if [ "$is_draft" = 'true' ]; then
             exit 0
           fi
           node_id=$(gh pr view "$PR" --json id --jq .id)
           gh api graphql -f query="$CONVERT_TO_DRAFT" -f id="$node_id" >/dev/null
       - name: Fail when the check failed
         if: needs.evaluate.outputs.outcome != 'success'
+        env:
+          PR: ${{ steps.pr.outputs.pull-request-number }}
         run: |
-          echo "The updated lock fails its check; the update pull request is a draft." >&2
+          if [ -z "$PR" ]; then
+            echo "The updated lock fails its check; no ready update pull request." >&2
+          else
+            echo "The updated lock fails its check; the update pull request is a draft." >&2
+          fi
           exit 1
