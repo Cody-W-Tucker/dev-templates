@@ -3,6 +3,14 @@ project_sprint_of() {
   git -C "$dir" config --local --get "branch.$branch.projectSprint" 2>/dev/null || true
 }
 
+project_sprint_refuse_unlabelled_part() {
+  local branch=$1 goal
+  [[ "$branch" =~ ^part/([^/]+)/([^/]+)$ ]] || return 0
+  goal=${BASH_REMATCH[1]}
+  [ -n "$(project_sprint_of "$branch")" ] && return 0
+  project_error "Branch $branch has no recorded sprint. Record it with: git config --local branch.$branch.projectSprint $goal, then run the command again."
+}
+
 project_sprint_check_goal() {
   [[ "$1" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] ||
     project_error "Use a lowercase-hyphenated sprint goal, such as login-flow."

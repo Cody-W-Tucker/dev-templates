@@ -288,9 +288,7 @@ project_ship() {
       project_error "Ship the sprint with: project sprint ship ${branch#sprint/}"
     fi
     sprint_goal=$(project_sprint_of "$branch")
-    if [ -z "$sprint_goal" ] && [[ "$branch" =~ ^part/([^/]+)/([^/]+)$ ]]; then
-      project_error "Branch $branch has no recorded sprint. Record it with: git config --local branch.$branch.projectSprint ${BASH_REMATCH[1]}, then ship again."
-    fi
+    project_sprint_refuse_unlabelled_part "$branch"
     if [ -n "$sprint_goal" ] && [ -n "$requested_base" ]; then
       project_error "A sprint part ships to sprint/$sprint_goal; do not pass --base."
     fi

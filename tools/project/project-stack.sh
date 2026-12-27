@@ -187,6 +187,7 @@ project_stack_restack() {
   if [ -n "$sprint_goal" ]; then
     project_error "$branch is a sprint part of sprint/$sprint_goal and stays on sprint/$sprint_goal. Dependent parts start after the part they need lands."
   fi
+  project_sprint_refuse_unlabelled_part "$branch"
   [ -z "$(git status --porcelain)" ] || project_error "Commit or clean changes in $branch before restacking it."
   default=$(project_default_branch)
   [ "$branch" != "$default" ] || project_error "The default branch is not a layer."
