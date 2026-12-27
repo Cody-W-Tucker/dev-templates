@@ -79,8 +79,8 @@ if [ -n "$(ls -A . 2>/dev/null)" ]; then
     exit 1
   fi
 
-  if { [ -e AGENTS.md ] || [ -L AGENTS.md ]; } && [ -e "$TEMP_DIR/AGENTS.md" ]; then
-    if ! grep -q "BEGIN:nextjs-agent-rules" AGENTS.md 2>/dev/null; then
+  if { [ -e AGENTS.md ] || [ -L AGENTS.md ]; } && { [ -e "$TEMP_DIR/AGENTS.md" ] || [ -L "$TEMP_DIR/AGENTS.md" ]; }; then
+    if [ -f "$TEMP_DIR/AGENTS.md" ] && ! grep -q "BEGIN:nextjs-agent-rules" AGENTS.md 2>/dev/null; then
       printf '\n' >>AGENTS.md
       cat "$TEMP_DIR/AGENTS.md" >>AGENTS.md
     fi
@@ -99,14 +99,22 @@ if [ -n "$(ls -A . 2>/dev/null)" ]; then
     done <"$source"
   }
 
-  if { [ -e .gitignore ] || [ -L .gitignore ]; } && [ -e "$TEMP_DIR/.gitignore" ]; then
-    merge_lines .gitignore "$TEMP_DIR/.gitignore"
+  if { [ -e .gitignore ] || [ -L .gitignore ]; } && { [ -e "$TEMP_DIR/.gitignore" ] || [ -L "$TEMP_DIR/.gitignore" ]; }; then
+    if [ -f "$TEMP_DIR/.gitignore" ]; then
+      merge_lines .gitignore "$TEMP_DIR/.gitignore"
+    fi
     rm "$TEMP_DIR/.gitignore"
   fi
 
-  if { [ -e .envrc ] || [ -L .envrc ]; } && [ -e "$TEMP_DIR/.envrc" ]; then
-    merge_lines .envrc "$TEMP_DIR/.envrc"
+  if { [ -e .envrc ] || [ -L .envrc ]; } && { [ -e "$TEMP_DIR/.envrc" ] || [ -L "$TEMP_DIR/.envrc" ]; }; then
+    if [ -f "$TEMP_DIR/.envrc" ]; then
+      merge_lines .envrc "$TEMP_DIR/.envrc"
+    fi
     rm "$TEMP_DIR/.envrc"
+  fi
+
+  if { [ -e CLAUDE.md ] || [ -L CLAUDE.md ]; } && { [ -e "$TEMP_DIR/CLAUDE.md" ] || [ -L "$TEMP_DIR/CLAUDE.md" ]; }; then
+    rm "$TEMP_DIR/CLAUDE.md"
   fi
 
   while IFS= read -r -d '' generated; do
