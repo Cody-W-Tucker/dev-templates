@@ -7,24 +7,17 @@ Every coding agent harness calls this; the project decides what it checks.
 
 turn  When an agent turn ends and any tracked or untracked file differs
       from the previous turn's recorded state, run the project's end-of-turn
-      check and hand its report back to the agent. The project's formatter
-      is resolved once per Nix state and cached. When a .nix file or
-      flake.lock changed it formats changed files first, saves that state,
-      then runs nix run .#turn-check with PLAYBOOK_TURN_NIX_CHANGED=1 and
-      an empty PLAYBOOK_TURN_FORMATTER so it does not format again.
-      Otherwise it runs the playbook's format-only check with the cached
-      formatter and PLAYBOOK_TURN_NIX_CHANGED=0, and does not advance the
-      saved Nix state. A .nix file or flake.lock that differs from the
-      upstream branch on the first turn runs the Nix check once. A state
-      edited while a check runs is checked on the next turn. If the
-      formatter cannot be resolved it runs the full turn-check instead. An
-      unchanged state is checked once, a turn that ends while a check still
-      runs starts none, a check that takes longer than
-      PLAYBOOK_TURN_TIMEOUT seconds (default 270) is stopped, and nothing
-      runs inside a No Mistakes pipeline or in a project without a
-      turn-check package. The check exits 1 with its report on stdout when
-      the agent must act, and 0 otherwise; anything it prints on success
-      reaches the person.
+      check and hand its report back to the agent. When a .nix file or
+      flake.lock changed it runs nix run .#turn-check with
+      PLAYBOOK_TURN_NIX_CHANGED=1. Otherwise it runs the playbook's
+      format-only check with the project's formatter, resolved once per Nix
+      state and cached, and PLAYBOOK_TURN_NIX_CHANGED=0. An unchanged state
+      is checked once, a turn that ends while a check still runs starts
+      none, a check that takes longer than PLAYBOOK_TURN_TIMEOUT seconds
+      (default 270) is stopped, and nothing runs inside a No Mistakes
+      pipeline or in a project without a turn-check package. The check
+      exits 1 with its report on stdout when the agent must act, and 0
+      otherwise; anything it prints on success reaches the person.
 
         --hook=claude       Answer as a Claude Code or Codex Stop hook.
         --hook=antigravity  Read an Antigravity Stop event on stdin and answer it.

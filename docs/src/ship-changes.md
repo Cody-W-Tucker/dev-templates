@@ -22,11 +22,11 @@ After the merge lands, finishing prints a cleanup command for each worktree the 
 
 A multi-part or cross-repo goal runs as a sprint by default. Your main agent is the orchestrator and gives each part to its own subagent.
 
-Each part is built in its own worktree from the sprint branch and stays on it. A sprint status command lists each part, its pull request and its state, with merged parts shown as merged.
+Each part is built in its own worktree from the sprint branch and stays there. Sprint status lists each part, its pull request and state, merged parts marked merged.
 
 Each part ships through a light review run aimed at the sprint branch, without the lint step. When its checks pass, it merges into the sprint branch without waiting for your answer. Repository gates still run on every part.
 
-Decisions answered on part pull requests carry into the sprint run as settled, so review does not re-raise them. When the sprint ships, unmerged parts are listed and shipping continues. A merged part that landed after the branch was synced is named and left out until you sync and ship again. One pull request then carries the sprint into the default branch. That sprint pull request waits for your review and authorization.
+Decisions answered on part pull requests carry into the sprint run as settled, so review does not re-raise them. When the sprint ships, unmerged parts are listed and shipping continues; a merged part that landed after sync is left out until you sync and ship again. One pull request then carries the sprint into the default branch and waits for your review and authorization.
 
 ## Stacked pull requests when you ask for layers
 
@@ -42,7 +42,7 @@ Shared GitHub workflows are one-time opt-ins for each repository:
 | --- | --- |
 | Pull request checks | Every pull request runs the PR gate. Independent CI and the manual build run only for pull requests into the default branch. Merging requires authorization and green runs on the exact reviewed head. |
 | Repository protection | GitHub branch rulesets enforce pull requests, squash merges and required checks; a repository that cannot meet one requirement records a reasoned exception on its default branch. |
-| Scheduled input updates | An opt-in workflow updates `flake.lock` on a schedule or manual dispatch and runs your flake checks. When inputs change, it opens a pull request, as a draft when the check fails. The run stays red until a later passing run makes the pull request ready. A failed update fails the run and opens no pull request. |
+| Scheduled input updates | An opt-in workflow updates `flake.lock` on a schedule or manual dispatch and runs your flake checks. When inputs change, it opens a pull request — draft if checks fail, ready when a later run passes; a failed update opens none. |
 
 ## What your authorization covers
 
