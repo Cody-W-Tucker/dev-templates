@@ -43,7 +43,7 @@ warn_dev_shell() {
 }
 
 evaluate_env() {
-  local tmp_file err_file mktemp_error created=0
+  local tmp_file err_file mktemp_error cache_error created=0
   if ! mktemp_error=$(mktemp "$env_file.XXXXXX" 2>&1); then
     printf '%s\n' "$mktemp_error" | warn_dev_shell
     return 1
@@ -52,20 +52,25 @@ evaluate_env() {
   err_file=$tmp_file.err
   trap 'rm -f -- "$tmp_file" "$err_file"' EXIT
   if PATH=$agent_path nix print-dev-env --option warn-dirty false "$root" >"$tmp_file" 2>"$err_file"; then
-    mv -f -- "$tmp_file" "$env_file"
+    if cache_error=$(mv -f -- "$tmp_file" "$env_file" 2>&1); then
+      rm -f -- "$tmp_file" "$err_file"
+      trap - EXIT
+      return 0
+    fi
     rm -f -- "$tmp_file" "$err_file"
     trap - EXIT
-    return 0
+    printf '%s\n' "$cache_error" | warn_dev_shell
+    return 1
   fi
   : >"$tmp_file"
   if [ -e "$env_file" ]; then
-    if [ ! -s "$env_file" ]; then
-      touch -- "$env_file" 2>/dev/null || true
+    if [ ! -s "$env_file" ] && ! cache_error=$(touch -- "$env_file" 2>&1); then
+      printf '%s\n' "$cache_error" | warn_dev_shell
     fi
-  elif ln "$tmp_file" "$env_file" 2>/dev/null; then
+  elif cache_error=$(ln "$tmp_file" "$env_file" 2>&1); then
     created=1
-  else
-    [ -e "$env_file" ]
+  elif [ ! -e "$env_file" ]; then
+    printf '%s\n' "$cache_error" | warn_dev_shell
   fi
   if [ "$created" -eq 1 ] && [ ! -s "$env_file" ]; then
     warn_dev_shell <"$err_file"
@@ -83,10 +88,30 @@ if [ ! -e "$env_file" ]; then
     printf '%s\n' "$mkdir_error" | warn_dev_shell
   fi
 elif stale; then
-  if (exec 9<"$env_file"; flock -n 9 && stale && touch -- "$env_file"); then
-    evaluate_env || true
-    find "$cache" -maxdepth 1 \( -name '*.sh' -o -name '*.sh.*' \) -type f -mmin +1440 -delete 2>/dev/null || true
-  fi
+  claim_status=0
+  claim_error=$(
+    {
+      exec 9<"$env_file"
+      flock_status=0
+      flock -n 9 || flock_status=$?
+      if [ "$flock_status" -ne 0 ]; then
+        if [ "$flock_status" -eq 1 ]; then
+          exit 10
+        fi
+        exit 12
+      fi
+      stale || exit 11
+      touch -- "$env_file" || exit 12
+    } 2>&1
+  ) || claim_status=$?
+  case $claim_status in
+    0)
+      evaluate_env || true
+      find "$cache" -maxdepth 1 \( -name '*.sh' -o -name '*.sh.*' \) -type f -mmin +1440 -delete 2>/dev/null || true
+      ;;
+    10 | 11) ;;
+    *) printf '%s\n' "$claim_error" | warn_dev_shell ;;
+  esac
 fi
 
 [ -s "$env_file" ] || run "$@"
