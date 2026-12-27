@@ -6,6 +6,7 @@
 }:
 let
   linted = [
+    ".github"
     "flake.nix"
     "nix"
     "checks"
@@ -25,6 +26,7 @@ let
     "src/python"
     "src/shell"
     "src/nixos-vps"
+    "starter/github"
   ];
 in
 pkgs.runCommandLocal "playbook-lint" { } ''

@@ -1,0 +1,15 @@
+{
+  "id": "unreadable-is-not-empty",
+  "status": "new",
+  "form": "check",
+  "when": "You are about to handle a failed read, request or lookup by returning an empty list, dict, string, tuple or zero.",
+  "notice": "An unreadable file or failed lookup is not an empty result: callers cannot tell missing or empty from broken, so they carry on with data the code never read.",
+  "do": "Let the error propagate, or raise or return something the caller must check for failure. Absence checks like FileNotFoundError and parse checks like ValueError can still return an empty value when missing is a valid answer.",
+  "origin": "Cleanup scans of agent-written projects kept finding error handlers that turn unreadable files and failed requests into empty lists, dicts, strings and zero, so callers cannot tell missing from broken.",
+  "retire_when": "Agents propagate or report read and lookup failures instead of returning an empty value, so the rule stops firing in agent turns.",
+  "signals": 1,
+  "reviewed": "2026-12-27",
+  "mechanism": [
+    "checks/rules/python/unreadable-is-not-empty-python.yml"
+  ]
+}

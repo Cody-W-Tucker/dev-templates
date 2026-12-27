@@ -1,0 +1,229 @@
+id: unreadable-is-not-empty-python
+valid:
+  - |
+    try:
+        run()
+    except OSError:
+        logger.warning("failed")
+        return None
+  - |
+    try:
+        run()
+    except OSError:
+        return False
+  - |
+    try:
+        run()
+    except FileNotFoundError:
+        return []
+  - |
+    try:
+        run()
+    except ValueError:
+        return {}
+  - |
+    try:
+        run()
+    except (FileNotFoundError, ValueError):
+        return 0
+  - |
+    try:
+        run()
+    except OSError:
+        raise
+  - |
+    try:
+        run()
+    except OSError:
+        partial = ""
+        if error.stdout:
+            partial += "out"
+        return {"state": "failed", "excerpt": partial}
+  - |
+    try:
+        run()
+    except OSError:
+        return read([])
+invalid:
+  - |
+    try:
+        run()
+    except:
+        return []
+  - |
+    try:
+        run()
+    except Exception:
+        return {}
+  - |
+    try:
+        run()
+    except OSError:
+        return ""
+  - |
+    try:
+        run()
+    except OSError:
+        return ''
+  - |
+    try:
+        run()
+    except OSError:
+        return 0
+  - |
+    try:
+        run()
+    except OSError:
+        return ()
+  - |
+    try:
+        run()
+    except OSError:
+        return set()
+  - |
+    try:
+        run()
+    except OSError:
+        return dict()
+  - |
+    try:
+        run()
+    except OSError:
+        return list()
+  - |
+    try:
+        run()
+    except OSError:
+        return tuple()
+  - |
+    try:
+        run()
+    except OSError:
+        return frozenset()
+  - |
+    try:
+        run()
+    except OSError:
+        return bytearray()
+  - |
+    try:
+        run()
+    except OSError:
+        return str()
+  - |
+    try:
+        run()
+    except OSError:
+        return bytes()
+  - |
+    try:
+        run()
+    except OSError:
+        return int()
+  - |
+    try:
+        run()
+    except OSError:
+        return float()
+  - |
+    try:
+        run()
+    except OSError:
+        return complex()
+  - |
+    try:
+        run()
+    except OSError:
+        return 0.0
+  - |
+    try:
+        run()
+    except OSError:
+        return [
+        ]
+  - |
+    try:
+        run()
+    except OSError:
+        return {
+        }
+  - |
+    try:
+        run()
+    except OSError:
+        return (
+        )
+  - |
+    try:
+        run()
+    except (ValueError, OSError):
+        return 0
+  - |
+    try:
+        run()
+    except urllib.error.URLError:
+        return {}
+  - |
+    try:
+        run()
+    except requests.exceptions.RequestException as error:
+        return []
+  - |
+    try:
+        run()
+    except (KeyError, subprocess.CalledProcessError):
+        return ""
+  - |
+    try:
+        run()
+    except PermissionError:
+        return []
+  - |
+    try:
+        run()
+    except TimeoutError:
+        return 0
+  - |
+    try:
+        run()
+    except ConnectionError:
+        return {}
+  - |
+    try:
+        run()
+    except OSError as error:
+        print(f"failed: {error}")
+        return []
+  - |
+    try:
+        run()
+    except OSError:
+        rows = []
+  - |
+    def f():
+        count = 0
+        count += 1
+        try:
+            run()
+        except OSError:
+            rows = []
+  - |
+    try:
+        run()
+    except BaseException:
+        return []
+  - |
+    try:
+        run()
+    except OSError:
+        rows: list[Row] = []
+  - |
+    try:
+        run()
+    except OSError:
+        return b""
+  - |
+    try:
+        run()
+    except OSError:
+        return """"""

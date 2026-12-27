@@ -8,6 +8,8 @@ Deterministic checks in `nix flake check` and end-of-turn evaluation carry every
 
 In a Nix project, the deterministic pass also lints Nix files for evaluation patterns that make builds slow. A warning fails lint, and its automatic fix applies when you ask lint to fix findings. Silence one finding with a rule-specific `# nixperf: ignore[...]` comment; that exact directive is the one Nix comment the no-comments rule accepts.
 
+Workflow steps get a similar guard. Lint fails a piped `run:` step without a configured shell or a top-level `pipefail` setting. It names the file, job and step and points to `shell: bash`; a failed left side otherwise reads as success. Unreadable workflow YAML and unparseable scripts fail the same way.
+
 | Project surface | How it is verified |
 | --- | --- |
 | System or server configuration | Boot a throwaway virtual machine from the real declaration and use the service as a client would. |
@@ -34,4 +36,5 @@ The agent that writes a change never verifies it: the No Mistakes pipeline does.
 - [Nix evaluation lint](https://github.com/ryantm/nixperf)
 - [No-automated-tests lint rules](../../checks/rules/)
 - [Stateful model integration](../../integrations/tear/integration.json)
+- [Playbook lint](../../tools/playbook-lint/)
 - [Shared agent instructions](../../starter/agents/AGENTS.md)
