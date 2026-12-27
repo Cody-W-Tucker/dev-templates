@@ -53,6 +53,12 @@ expect_pipe 1 brace-group-pipeline-segment 'a | { set -o pipefail; b | c; }
 d | e'
 expect_pipe 1 brace-group-first-segment '{ set -o pipefail; a; } | b
 c | d'
+expect_pipe 1 brace-group-redirect-then-pipe '{ set -o pipefail; fetch; } 2>&1 | tar xz'
+expect_pipe 1 brace-group-background-leak '{ set -o pipefail; } &
+a | b'
+expect_pipe 0 brace-group-redirect-same-shell '{ set -o pipefail; } 2>&1
+a | b'
+expect_pipe 0 brace-group-and-and-unscoped '{ set -o pipefail; } && a | b'
 expect_pipe 0 brace-expansion-is-not-a-group 'echo {a,b}
 set -o pipefail
 a | b'

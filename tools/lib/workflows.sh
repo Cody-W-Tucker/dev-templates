@@ -187,9 +187,10 @@ function process(line,   i, n, c, d, prev, delim, strip, q, prev_word, nxt, isfu
       continue
     }
     if (c == "&") {
-      commit_pending()
-      if (substr(line, i, 2) == "&&") i += 2
-      else i++
+      if (i > 1 && substr(line, i - 1, 1) == ">") { word = word c; i++; continue }
+      if (substr(line, i, 2) == "&>") { word = word c substr(line, i + 1, 1); i += 2; continue }
+      if (substr(line, i, 2) == "&&") { commit_pending(); i += 2 }
+      else { pipe_decide(); i++ }
       reset_cmd()
       cmd_pos = 1
       continue
