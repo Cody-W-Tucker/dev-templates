@@ -18,6 +18,7 @@ script (
     ];
     files = astGrep.files ++ [
       ../lib/frontmatter.sh
+      ../lib/workflows.sh
       ./lint.sh
     ];
   }

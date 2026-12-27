@@ -1,0 +1,69 @@
+id: unreadable-is-not-empty-python
+language: python
+severity: hint
+ignores:
+  - '**/tests/**'
+  - '**/test/**'
+  - '**/test_*.py'
+  - '**/*_test.py'
+utils:
+  empty-value:
+    any:
+      - kind: list
+        regex: '^\[\]$'
+      - kind: dictionary
+        regex: '^\{\}$'
+      - kind: string
+        regex: "^(\"\"|'')$"
+      - kind: integer
+        regex: '^0$'
+      - kind: tuple
+        regex: '^\(\)$'
+      - kind: call
+        regex: '^(set|dict|list)\(\s*\)$'
+  returns-empty:
+    kind: return_statement
+    has:
+      matches: empty-value
+      stopBy: neighbor
+  assigns-empty:
+    kind: assignment
+    has:
+      field: right
+      matches: empty-value
+rule:
+  kind: except_clause
+  all:
+    - any:
+        - not:
+            has:
+              field: value
+              regex: '.*'
+        - has:
+            field: value
+            regex: '\b(Exception|OSError|IOError|PermissionError|URLError|HTTPError|RequestException|SubprocessError|CalledProcessError|TimeoutExpired|TimeoutError|ConnectionError)\b'
+    - any:
+        - has:
+            kind: block
+            has:
+              stopBy: end
+              matches: returns-empty
+        - all:
+            - has:
+                kind: block
+                has:
+                  stopBy: end
+                  matches: assigns-empty
+            - not:
+                has:
+                  kind: block
+                  has:
+                    stopBy: end
+                    kind: augmented_assignment
+message: >-
+  This handler turns an unreadable read or failed lookup into an empty value,
+  so the caller cannot tell missing or empty from broken and carries on with
+  data the code never read. Let the error propagate, or raise or return
+  something the caller must check for failure.
+metadata:
+  lesson: unreadable-is-not-empty
