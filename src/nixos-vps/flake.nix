@@ -66,8 +66,10 @@
 
           vps-add-host = mkScript "vps-add-host" [
             pkgs.age
+            pkgs.coreutils
             pkgs.git
             pkgs.gnused
+            pkgs.jq
             pkgs.mkpasswd
             pkgs.openssh
             pkgs.sops
