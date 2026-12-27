@@ -34,9 +34,15 @@ env_file=$cache/$key.sh
 claim_dir=
 claim_inode=
 
+old_enough() {
+  local mtime now
+  mtime=$(stat -c '%Y' -- "$1" 2>/dev/null) || return 1
+  now=$(date +%s) || return 1
+  [ $((now - mtime)) -ge 60 ]
+}
+
 stale() {
-  [ -e "$env_file" ] && [ ! -s "$env_file" ] &&
-    [ -n "$(find "$env_file" -maxdepth 0 -mmin +0 -print -quit 2>/dev/null)" ]
+  [ -e "$env_file" ] && [ ! -s "$env_file" ] && old_enough "$env_file"
 }
 
 proc_rest() {
@@ -96,26 +102,17 @@ acquire_claim() {
     claim_still_mine || return 1
     return 0
   fi
-  local captured pid start
-  captured=$env_file.retry/pid.reclaim.$$
-  if mv -- "$env_file.retry/pid" "$captured" 2>/dev/null; then
-    read -r pid start <<< "$(cat -- "$captured" 2>/dev/null || true)"
-    if holder_alive "$pid" "$start"; then
-      mv -- "$captured" "$env_file.retry/pid" 2>/dev/null || true
-      return 1
-    fi
-    case $pid in
-      '' | *[!0-9]*)
-        if [ -z "$(find "$env_file.retry" -maxdepth 0 -mmin +0 -print -quit 2>/dev/null)" ]; then
-          mv -- "$captured" "$env_file.retry/pid" 2>/dev/null || true
-          return 1
-        fi
-        ;;
-    esac
-    rm -f -- "$captured" 2>/dev/null || true
-  else
-    [ -n "$(find "$env_file.retry" -maxdepth 0 -mmin +0 -print -quit 2>/dev/null)" ] || return 1
+  local pid start
+  read -r pid start <<< "$(cat -- "$env_file.retry/pid" 2>/dev/null || true)"
+  if holder_alive "$pid" "$start"; then
+    return 1
   fi
+  case $pid in
+    '' | *[!0-9]*)
+      old_enough "$env_file.retry" || return 1
+      ;;
+  esac
+  rm -f -- "$env_file.retry/pid" 2>/dev/null || true
   rmdir -- "$env_file.retry" 2>/dev/null || return 1
   mkdir -- "$env_file.retry" 2>/dev/null || return 1
   claim_inode=$(stat -c '%i' -- "$env_file.retry" 2>/dev/null || true)
