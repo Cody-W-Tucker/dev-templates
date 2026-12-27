@@ -26,7 +26,7 @@ Each part is built in its own worktree from the sprint branch and stays on it. A
 
 Each part ships through a light review run aimed at the sprint branch, without the lint step. When its checks pass, it merges into the sprint branch without waiting for your answer. Repository gates still run on every part.
 
-Decisions answered on part pull requests carry into the sprint run as settled, so review does not re-raise them. When the sprint ships, unmerged parts are listed and shipping continues. One pull request then carries the whole sprint into the default branch. That sprint pull request waits for your review and authorization.
+Decisions answered on part pull requests carry into the sprint run as settled, so review does not re-raise them. When the sprint ships, unmerged parts are listed and shipping continues. A merged part that landed after the branch was synced is named and left out until you sync and ship again. One pull request then carries the sprint into the default branch. That sprint pull request waits for your review and authorization.
 
 ## Stacked pull requests when you ask for layers
 
