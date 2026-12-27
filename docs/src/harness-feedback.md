@@ -13,7 +13,7 @@ Instead of waiting for a pull request to fail, checks surface directly in the se
 
 ## Consistent agent shell
 
-Turning on the playbook agent shell in Claude Code, OpenCode and Pi runs every agent command inside a consistent baseline runtime layered with the project flake's default dev shell. It never loads or approves `.envrc`, so projects keep their dev shells lean and reproducible.
+Turning on the playbook agent shell in Claude Code, OpenCode and Pi runs every agent command inside a consistent baseline runtime layered with the project flake's default dev shell. If the dev shell fails to load, your command still runs in the baseline shell. You see one short warning, and the shell is retried after about a minute. It never loads or approves `.envrc`, so projects keep their dev shells lean and reproducible.
 
 ## Shared skills and daemon
 
