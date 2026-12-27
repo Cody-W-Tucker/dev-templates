@@ -31,6 +31,7 @@ key=$(
   } | sha256sum | cut -c1-32
 )
 env_file=$cache/$key.sh
+claim_fd=
 
 stale() {
   [ -e "$env_file" ] && [ ! -s "$env_file" ] &&
@@ -42,6 +43,14 @@ warn_dev_shell() {
   { grep -v '^[[:space:]]*$' || true; } | tail -n 5 | cut -c 1-200 | sed 's/^/  /' >&2
 }
 
+load_dev_env() {
+  if [ -n "${claim_fd-}" ]; then
+    PATH=$agent_path nix print-dev-env --option warn-dirty false "$root" {claim_fd}>&- >"$1" 2>"$2"
+  else
+    PATH=$agent_path nix print-dev-env --option warn-dirty false "$root" >"$1" 2>"$2"
+  fi
+}
+
 evaluate_env() {
   local tmp_file err_file mktemp_error cache_error created=0
   if ! mktemp_error=$(mktemp "$env_file.XXXXXX" 2>&1); then
@@ -51,7 +60,7 @@ evaluate_env() {
   tmp_file=$mktemp_error
   err_file=$tmp_file.err
   trap 'rm -f -- "$tmp_file" "$err_file"' EXIT
-  if PATH=$agent_path nix print-dev-env --option warn-dirty false "$root" 9<&- >"$tmp_file" 2>"$err_file"; then
+  if load_dev_env "$tmp_file" "$err_file"; then
     if cache_error=$(mv -f -- "$tmp_file" "$env_file" 2>&1); then
       rm -f -- "$tmp_file" "$err_file"
       trap - EXIT
@@ -88,9 +97,9 @@ if [ ! -e "$env_file" ]; then
     printf '%s\n' "$mkdir_error" | warn_dev_shell
   fi
 elif stale; then
-  if { exec 9<"$env_file"; } 2>/dev/null; then
+  if { exec {claim_fd}<"$env_file"; } 2>/dev/null; then
     flock_status=0
-    flock_error=$(flock -n 9 2>&1) || flock_status=$?
+    flock_error=$(flock -n "$claim_fd" 2>&1) || flock_status=$?
     if [ "$flock_status" -ne 0 ]; then
       if [ "$flock_status" -ne 1 ]; then
         printf '%s\n' "$flock_error" | warn_dev_shell
@@ -103,7 +112,8 @@ elif stale; then
         printf '%s\n' "$touch_error" | warn_dev_shell
       fi
     fi
-    exec 9<&-
+    exec {claim_fd}<&-
+    claim_fd=
   fi
 fi
 
