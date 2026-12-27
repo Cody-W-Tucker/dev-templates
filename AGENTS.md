@@ -1,6 +1,6 @@
 # dev-templates
 
-Before editing, read [the shared instructions](starter/agents/AGENTS.md) for checks, delivery and reporting. This repository owns that file. Run its tools as `nix run .#<tool>` and use `nix develop . --command <command>` without loading `.envrc`. The Document step owns `docs/src/` and the root `README.md`. Folder `README.md` files are not the manual: update them in the change when the folder's `AGENTS.md` says to. Document and Review run `nix run .#playbook-docs -- rules`.
+Before editing, read [the shared instructions](starter/agents/AGENTS.md) for checks, delivery and reporting. This repository owns that file. Run its tools as `nix run .#<tool>` and use `nix develop . --command <command>` without loading `.envrc`. The Document step is the only writer of documentation: `docs/src/`, `README.md` files and skill text that a change makes false. Edit a skill yourself only when the request is about that skill. Document and Review run `nix run .#playbook-docs -- rules`.
 
 A folder's `README.md` tells a person what the folder does. Its `AGENTS.md`, where present, tells an agent only what it needs when editing there: conventions, invariants, verification, and gotchas. Read it first.
 

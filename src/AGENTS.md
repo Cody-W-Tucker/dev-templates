@@ -12,4 +12,3 @@ Read the root `AGENTS.md` first.
 - Also wire `packages.turn-check`, `.no-mistakes.yaml`, and `.envrc` with `use flake`.
 - Turn checks evaluate. Lint and builds belong to No Mistakes.
 - Verify a changed template with `nix develop` in its directory.
-- Update `src/README.md` when the template registry changes.

@@ -79,6 +79,31 @@ nix_manifest() {
   } | sha256sum | cut -d' ' -f1
 }
 
+upstream_base() {
+  local branch base
+  branch=$(git -C "$1" symbolic-ref -q --short refs/remotes/origin/HEAD 2>/dev/null || echo origin/main)
+  base=$(git -C "$1" merge-base HEAD "$branch" 2>/dev/null || git -C "$1" rev-parse -q --verify HEAD 2>/dev/null || true)
+  if [ -n "$base" ]; then
+    printf '%s\n' "$base"
+  else
+    printf '4b825dc642cb6eb9a060e54bf8d69288fbee4904\n'
+  fi
+}
+
+nix_differs_from_base() {
+  local base
+  base=$(upstream_base "$1")
+  [ -n "$(git -C "$1" diff --name-only "$base" -- '*.nix' 'flake.lock' 2>/dev/null)" ] && return 0
+  [ -n "$(git -C "$1" ls-files --others --exclude-standard -- '*.nix' 'flake.lock' 2>/dev/null)" ]
+}
+
+bounded() {
+  local fd=$lock
+  local seconds=$1
+  shift
+  timeout --kill-after=10 "$seconds" bash -c "exec $fd>&-; exec \"\$@\"" bash "$@"
+}
+
 quiet() {
   grep -vE '^(warning: Git tree .* is dirty|copying path |building |these [0-9]+ (derivations|paths) will be|this (derivation|path) will be|  /nix/store/|evaluating |unpacking |downloading )' || true
 }
@@ -87,6 +112,31 @@ remaining_time() {
   local left=$((turn_deadline - $(date +%s)))
   [ "$left" -gt 0 ] || left=1
   printf '%s\n' "$left"
+}
+
+record_phase() {
+  local desc=$1 phase_status=$2 phase_out=$3 phase_err=$4 part
+  if [ "$phase_status" -eq 124 ] || [ "$phase_status" -eq 137 ]; then
+    timed_out=1
+    part="$desc did not finish within ${limit}s and was stopped; this state is not checked again until the project changes."
+  elif [ "$phase_status" -eq 0 ]; then
+    part=$(cat "$phase_out")
+  elif [ ! -s "$phase_out" ] && grep -q "does not provide attribute" "$phase_err"; then
+    part=""
+  else
+    problem=1
+    part=$(
+      cat "$phase_out"
+      quiet <"$phase_err" | tail -n 60
+    )
+    [[ $part == *[![:space:]]* ]] || part="$desc exited with status $phase_status and printed no report."
+  fi
+  [[ $part == *[![:space:]]* ]] || return 0
+  if [[ $report == *[![:space:]]* ]]; then
+    report+=$'\n\n'$part
+  else
+    report=$part
+  fi
 }
 
 answer() {
@@ -112,8 +162,9 @@ answer() {
 }
 
 turn() {
-  local format=text dir=$PWD arg event root state manifest_all manifest_nix all_changed nix_changed work status problem report limit lock
+  local format=text dir=$PWD arg event root state manifest_all manifest_nix all_changed nix_changed work problem report limit lock
   local cache_key cache_has cache_formatter cache_ok system resolve formatter_out formatter_main check_desc turn_deadline
+  local fmt_status eval_status timed_out
   [ -z "${NO_MISTAKES_GATE:-}" ] || return 0
   for arg; do
     case $arg in
@@ -142,25 +193,36 @@ turn() {
   [ -f "$root/flake.nix" ] || return 0
   state=${XDG_STATE_HOME:-$HOME/.local/state}/playbook/turn/$(printf '%s' "$root" | sha256sum | cut -c1-16)
   mkdir -p "$state"
+  exec {lock}>"$state/lock"
+  flock -n "$lock" || {
+    exec {lock}>&-
+    return 0
+  }
   manifest_all=$(files_manifest "$root")
   manifest_nix=$(nix_manifest "$root")
-  exec {lock}>"$state/lock"
-  flock -n "$lock" || return 0
-  if [ ! -f "$state/files-manifest" ] || [ ! -f "$state/nix-manifest" ]; then
-    printf '%s' "$manifest_all" >"$state/files-manifest"
-    printf '%s' "$manifest_nix" >"$state/nix-manifest"
-    return 0
-  fi
   all_changed=0
   nix_changed=0
-  if [ "$(cat "$state/files-manifest")" != "$manifest_all" ]; then
-    all_changed=1
-  fi
-  if [ "$(cat "$state/nix-manifest")" != "$manifest_nix" ]; then
-    nix_changed=1
-  fi
-  if [ "$all_changed" -eq 0 ] && [ "$nix_changed" -eq 0 ]; then
-    return 0
+  if [ ! -f "$state/files-manifest" ] || [ ! -f "$state/nix-manifest" ]; then
+    if nix_differs_from_base "$root"; then
+      all_changed=1
+      nix_changed=1
+    else
+      printf '%s' "$manifest_all" >"$state/files-manifest"
+      printf '%s' "$manifest_nix" >"$state/nix-manifest"
+      exec {lock}>&-
+      return 0
+    fi
+  else
+    if [ "$(cat "$state/files-manifest")" != "$manifest_all" ]; then
+      all_changed=1
+    fi
+    if [ "$(cat "$state/nix-manifest")" != "$manifest_nix" ]; then
+      nix_changed=1
+    fi
+    if [ "$all_changed" -eq 0 ] && [ "$nix_changed" -eq 0 ]; then
+      exec {lock}>&-
+      return 0
+    fi
   fi
   printf '%s' "$manifest_all" >"$state/files-manifest"
   printf '%s' "$manifest_nix" >"$state/nix-manifest"
@@ -168,115 +230,135 @@ turn() {
   limit=${PLAYBOOK_TURN_TIMEOUT:-270}
   turn_deadline=$(( $(date +%s) + limit ))
   work=$(mktemp -d)
-  : >"$work/out"
-  : >"$work/err"
-  status=0
-  if [ "$nix_changed" -eq 1 ]; then
-    check_desc="nix run .#turn-check"
-    (cd "$root" && PLAYBOOK_TURN_NIX_CHANGED=1 timeout --kill-after=10 "$(remaining_time)" nix run --option warn-dirty false "$root#turn-check") >"$work/out" 2>"$work/err" </dev/null || status=$?
-  else
-    cache_key=
+  : >"$work/fmt.out"
+  : >"$work/fmt.err"
+  : >"$work/eval.out"
+  : >"$work/eval.err"
+  fmt_status=0
+  eval_status=0
+  timed_out=0
+  problem=0
+  report=
+
+  cache_key=
+  cache_has=0
+  cache_formatter=
+  if [ -f "$state/cache" ]; then
+    {
+      IFS= read -r cache_key || true
+      IFS= read -r cache_has || true
+      IFS= read -r cache_formatter || true
+    } <"$state/cache"
+  fi
+  resolve=1
+  cache_ok=0
+  if [ "$cache_key" = "$manifest_nix" ] && { [ "$cache_has" = 0 ] || [ "$cache_has" = 1 ]; }; then
+    if [ "$cache_has" = 0 ] || [ -z "$cache_formatter" ] || [ -x "$cache_formatter" ]; then
+      cache_ok=1
+    fi
+  fi
+  if [ "$cache_ok" -eq 0 ]; then
     cache_has=0
     cache_formatter=
-    if [ -f "$state/cache" ]; then
-      {
-        IFS= read -r cache_key || true
-        IFS= read -r cache_has || true
-        IFS= read -r cache_formatter || true
-      } <"$state/cache"
-    fi
-    resolve=1
-    cache_ok=0
-    if [ "$cache_key" = "$manifest_nix" ] && { [ "$cache_has" = 0 ] || [ "$cache_has" = 1 ]; }; then
-      if [ "$cache_has" = 0 ] || [ -z "$cache_formatter" ] || [ -x "$cache_formatter" ]; then
-        cache_ok=1
+    system=$(bounded "$(remaining_time)" nix eval --raw --impure --expr builtins.currentSystem 2>/dev/null) || resolve=0
+    if [ "$resolve" -eq 1 ]; then
+      if bounded "$(remaining_time)" nix eval --json --option warn-dirty false "$root#packages.$system" --apply 'p: builtins.hasAttr "turn-check" p' >"$work/has" 2>"$work/has.err"; then
+        :
+      elif grep -q "does not provide attribute" "$work/has.err"; then
+        : >"$work/has"
+      else
+        resolve=0
       fi
     fi
-    if [ "$cache_ok" -eq 0 ]; then
-      cache_has=0
-      cache_formatter=
-      system=$(timeout --kill-after=10 "$(remaining_time)" nix eval --raw --impure --expr builtins.currentSystem 2>/dev/null) || resolve=0
-      if [ "$resolve" -eq 1 ]; then
-        if timeout --kill-after=10 "$(remaining_time)" nix eval --json --option warn-dirty false "$root#packages.$system" --apply 'p: builtins.hasAttr "turn-check" p' >"$work/has" 2>"$work/has.err"; then
-          :
-        elif grep -q "does not provide attribute" "$work/has.err"; then
-          : >"$work/has"
-        else
+    if [ "$resolve" -eq 1 ] && [ "$(cat "$work/has")" = true ]; then
+      cache_has=1
+    fi
+    if [ "$resolve" -eq 1 ] && [ "$cache_has" -eq 1 ]; then
+      if bounded "$(remaining_time)" nix eval --json --option warn-dirty false "$root#formatter.$system" --apply 'f: { out = f.outPath; main = f.meta.mainProgram or ""; }' >"$work/formatter" 2>"$work/formatter.err"; then
+        formatter_out=$(jq -r '.out // ""' "$work/formatter")
+        formatter_main=$(jq -r '.main // ""' "$work/formatter")
+        if [ -z "$formatter_out" ]; then
           resolve=0
-        fi
-      fi
-      if [ "$resolve" -eq 1 ] && [ "$(cat "$work/has")" = true ]; then
-        cache_has=1
-      fi
-      if [ "$resolve" -eq 1 ] && [ "$cache_has" -eq 1 ]; then
-        if timeout --kill-after=10 "$(remaining_time)" nix eval --json --option warn-dirty false "$root#formatter.$system" --apply 'f: { out = f.outPath; main = f.meta.mainProgram or ""; }' >"$work/formatter" 2>"$work/formatter.err"; then
-          formatter_out=$(jq -r '.out // ""' "$work/formatter")
-          formatter_main=$(jq -r '.main // ""' "$work/formatter")
-          if [ -z "$formatter_out" ]; then
-            resolve=0
-          elif timeout --kill-after=10 "$(remaining_time)" nix build --no-link --print-out-paths --option warn-dirty false "$root#formatter.$system" >"$work/build.out" 2>"$work/build.err"; then
-            formatter_out=$(head -n 1 "$work/build.out")
-            if [ -z "$formatter_main" ]; then
-              local -a bins=()
-              local candidate
-              for candidate in "$formatter_out"/bin/*; do
-                if [ -f "$candidate" ] && [ -x "$candidate" ]; then
-                  bins+=("${candidate##*/}")
-                fi
-              done
-              if [ "${#bins[@]}" -eq 1 ]; then
-                formatter_main=${bins[0]}
+        elif [ -n "$formatter_main" ] && [ -x "$formatter_out/bin/$formatter_main" ]; then
+          cache_formatter="$formatter_out/bin/$formatter_main"
+        elif bounded "$(remaining_time)" nix build --no-link --print-out-paths --option warn-dirty false "$root#formatter.$system" >"$work/build.out" 2>"$work/build.err"; then
+          formatter_out=$(head -n 1 "$work/build.out")
+          if [ -z "$formatter_main" ]; then
+            local -a bins=()
+            local candidate
+            for candidate in "$formatter_out"/bin/*; do
+              if [ -f "$candidate" ] && [ -x "$candidate" ]; then
+                bins+=("${candidate##*/}")
               fi
+            done
+            if [ "${#bins[@]}" -eq 1 ]; then
+              formatter_main=${bins[0]}
             fi
-            if [ -n "$formatter_main" ] && [ -x "$formatter_out/bin/$formatter_main" ]; then
-              cache_formatter="$formatter_out/bin/$formatter_main"
-            else
-              resolve=0
-            fi
-          elif grep -q "does not provide attribute" "$work/build.err"; then
-            cache_formatter=
+          fi
+          if [ -n "$formatter_main" ] && [ -x "$formatter_out/bin/$formatter_main" ]; then
+            cache_formatter="$formatter_out/bin/$formatter_main"
           else
             resolve=0
           fi
-        elif grep -q "does not provide attribute" "$work/formatter.err"; then
+        elif grep -q "does not provide attribute" "$work/build.err"; then
           cache_formatter=
         else
           resolve=0
         fi
-      fi
-      if [ "$resolve" -eq 1 ]; then
-        printf '%s\n%s\n%s\n' "$manifest_nix" "$cache_has" "$cache_formatter" >"$state/cache"
+      elif grep -q "does not provide attribute" "$work/formatter.err"; then
+        cache_formatter=
+      else
+        resolve=0
       fi
     fi
-    if [ "$resolve" -eq 0 ]; then
-      check_desc="nix run .#turn-check"
-      (cd "$root" && PLAYBOOK_TURN_NIX_CHANGED=0 timeout --kill-after=10 "$(remaining_time)" nix run --option warn-dirty false "$root#turn-check") >"$work/out" 2>"$work/err" </dev/null || status=$?
-    elif [ "$cache_has" -eq 1 ]; then
-      check_desc="playbook-turn-check"
-      (cd "$root" && PLAYBOOK_TURN_NIX_CHANGED=0 PLAYBOOK_TURN_FORMATTER="$cache_formatter" timeout --kill-after=10 "$(remaining_time)" playbook-turn-check) >"$work/out" 2>"$work/err" </dev/null || status=$?
+    if [ "$resolve" -eq 1 ]; then
+      printf '%s\n%s\n%s\n' "$manifest_nix" "$cache_has" "$cache_formatter" >"$state/cache"
     fi
   fi
-  manifest_all=$(files_manifest "$root")
-  manifest_nix=$(nix_manifest "$root")
-  printf '%s' "$manifest_all" >"$state/files-manifest"
-  printf '%s' "$manifest_nix" >"$state/nix-manifest"
-  exec {lock}>&-
 
-  problem=0
-  if [ "$status" -eq 124 ] || [ "$status" -eq 137 ]; then
-    report="$check_desc did not finish within ${limit}s and was stopped; this state is not checked again until the project changes."
-  elif [ "$status" -eq 0 ]; then
-    report=$(cat "$work/out")
-  elif [ ! -s "$work/out" ] && grep -q "does not provide attribute" "$work/err"; then
-    report=""
-  else
-    problem=1
-    report=$(
-      cat "$work/out"
-      quiet <"$work/err" | tail -n 60
-    )
-    [[ $report == *[![:space:]]* ]] || report="$check_desc exited with status $status and printed no report."
+  if [ "$resolve" -eq 0 ]; then
+    check_desc="nix run .#turn-check"
+    (
+      cd "$root"
+      PLAYBOOK_TURN_NIX_CHANGED="$nix_changed" bounded "$(remaining_time)" nix run --option warn-dirty false "$root#turn-check"
+    ) >"$work/eval.out" 2>"$work/eval.err" </dev/null || eval_status=$?
+    record_phase "$check_desc" "$eval_status" "$work/eval.out" "$work/eval.err"
+  elif [ "$cache_has" -eq 1 ]; then
+    if [ -n "$cache_formatter" ]; then
+      (
+        cd "$root"
+        PLAYBOOK_TURN_NIX_CHANGED=0 PLAYBOOK_TURN_FORMATTER="$cache_formatter" bounded "$(remaining_time)" playbook-turn-check
+      ) >"$work/fmt.out" 2>"$work/fmt.err" </dev/null || fmt_status=$?
+      if [ "$nix_changed" -eq 1 ]; then
+        manifest_all=$(files_manifest "$root")
+        manifest_nix=$(nix_manifest "$root")
+        printf '%s' "$manifest_all" >"$state/files-manifest"
+        printf '%s' "$manifest_nix" >"$state/nix-manifest"
+        if [ "$resolve" -eq 1 ] && [ "$cache_has" -eq 1 ] && [ -n "$cache_formatter" ]; then
+          printf '%s\n%s\n%s\n' "$manifest_nix" 1 "$cache_formatter" >"$state/cache"
+        fi
+      else
+        manifest_all=$(files_manifest "$root")
+        printf '%s' "$manifest_all" >"$state/files-manifest"
+      fi
+      record_phase "playbook-turn-check" "$fmt_status" "$work/fmt.out" "$work/fmt.err"
+    fi
+    if [ "$nix_changed" -eq 1 ] && [ "$timed_out" -eq 0 ]; then
+      if [ -z "$cache_formatter" ]; then
+        manifest_all=$(files_manifest "$root")
+        manifest_nix=$(nix_manifest "$root")
+        printf '%s' "$manifest_all" >"$state/files-manifest"
+        printf '%s' "$manifest_nix" >"$state/nix-manifest"
+      fi
+      check_desc="nix run .#turn-check"
+      (
+        cd "$root"
+        PLAYBOOK_TURN_NIX_CHANGED=1 PLAYBOOK_TURN_FORMATTER='' bounded "$(remaining_time)" nix run --option warn-dirty false "$root#turn-check"
+      ) >"$work/eval.out" 2>"$work/eval.err" </dev/null || eval_status=$?
+      record_phase "$check_desc" "$eval_status" "$work/eval.out" "$work/eval.err"
+    fi
   fi
+  exec {lock}>&-
   rm -rf "$work"
   answer "$format" "$problem" "$report"
 }

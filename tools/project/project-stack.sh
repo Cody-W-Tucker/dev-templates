@@ -177,12 +177,17 @@ project_rebase_guard() {
 
 project_stack_restack() {
   [ "$#" -le 1 ] || project_error "$(project_usage stack)"
-  local root primary branch parent default
+  local root primary branch parent default sprint_goal
   root=$(git rev-parse --show-toplevel)
   primary=$(project_primary)
   [ "$root" != "$primary" ] || project_error "Run project stack restack from a layer's worktree, not the primary checkout."
   project_rebase_guard
   branch=$(git symbolic-ref --short --quiet HEAD) || project_error "Run project stack restack on a named branch."
+  sprint_goal=$(project_sprint_of "$branch")
+  if [ -n "$sprint_goal" ]; then
+    project_error "$branch is a sprint part of sprint/$sprint_goal and stays on sprint/$sprint_goal. Dependent parts start after the part they need lands."
+  fi
+  project_sprint_refuse_unlabelled_part "$branch"
   [ -z "$(git status --porcelain)" ] || project_error "Commit or clean changes in $branch before restacking it."
   default=$(project_default_branch)
   [ "$branch" != "$default" ] || project_error "The default branch is not a layer."

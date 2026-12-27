@@ -8,11 +8,11 @@ Instead of waiting for a pull request to fail, checks surface directly in the se
 
 - **Editor diagnostics:** Claude Code, OpenCode, Pi and optionally Grok receive live ast-grep diagnostics from your locked playbook rules and local `checks/rules/` as code is edited.
 - **Pre-call guardrails:** Ratchet checks each tool call in Claude Code, Codex and Antigravity CLI — and each shell command in OpenCode — against rules compiled from your project's Markdown guidance. It blocks forbidden actions before they run or holds them for your approval.
-- **End-of-turn checks:** When any file changed since the previous turn, the check runs. It formats every changed file your flake's formatter covers and lists them. When `.nix` files or `flake.lock` changed, it also reports untracked `.nix` files and hosts that stopped evaluating. It skips runs inside a No Mistakes pipeline. If formatting fails, your agent must fix it; without a formatter, files stay untouched.
+- **End-of-turn checks:** When files changed — a new worktree's first turn included if its Nix differs from upstream — it formats and lists them and, when Nix changed, reports untracked `.nix` files and hosts that stopped evaluating. Edits made during a check wait for the next turn. It skips No Mistakes pipelines; if formatting fails, your agent fixes it, and without a formatter files stay untouched.
 
 ## Consistent agent shell
 
-Turning on the playbook agent shell in Claude Code, OpenCode and Pi runs every agent command inside a consistent baseline runtime layered with the project flake's default dev shell. It never loads or approves `.envrc`, so projects keep their dev shells lean and reproducible.
+Turning on the playbook agent shell in Claude Code, OpenCode and Pi runs every agent command inside a consistent baseline runtime layered with the project flake's default dev shell. If the dev shell fails to load, your command still runs in the baseline with one short warning, retried after about a minute. It never loads or approves `.envrc`, so projects keep their dev shells lean and reproducible.
 
 ## Shared skills and daemon
 

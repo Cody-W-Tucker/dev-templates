@@ -43,6 +43,7 @@ let
           coreutils
           findutils
           git
+          util-linux
         ]
       );
     };
