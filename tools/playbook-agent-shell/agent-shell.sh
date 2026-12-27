@@ -51,7 +51,7 @@ evaluate_env() {
   tmp_file=$mktemp_error
   err_file=$tmp_file.err
   trap 'rm -f -- "$tmp_file" "$err_file"' EXIT
-  if PATH=$agent_path nix print-dev-env --option warn-dirty false "$root" >"$tmp_file" 2>"$err_file"; then
+  if PATH=$agent_path nix print-dev-env --option warn-dirty false "$root" 9<&- >"$tmp_file" 2>"$err_file"; then
     if cache_error=$(mv -f -- "$tmp_file" "$env_file" 2>&1); then
       rm -f -- "$tmp_file" "$err_file"
       trap - EXIT
@@ -88,30 +88,23 @@ if [ ! -e "$env_file" ]; then
     printf '%s\n' "$mkdir_error" | warn_dev_shell
   fi
 elif stale; then
-  claim_status=0
-  claim_error=$(
-    {
-      exec 9<"$env_file"
-      flock_status=0
-      flock -n 9 || flock_status=$?
-      if [ "$flock_status" -ne 0 ]; then
-        if [ "$flock_status" -eq 1 ]; then
-          exit 10
-        fi
-        exit 12
+  if { exec 9<"$env_file"; } 2>/dev/null; then
+    flock_status=0
+    flock_error=$(flock -n 9 2>&1) || flock_status=$?
+    if [ "$flock_status" -ne 0 ]; then
+      if [ "$flock_status" -ne 1 ]; then
+        printf '%s\n' "$flock_error" | warn_dev_shell
       fi
-      stale || exit 11
-      touch -- "$env_file" || exit 12
-    } 2>&1
-  ) || claim_status=$?
-  case $claim_status in
-    0)
-      evaluate_env || true
-      find "$cache" -maxdepth 1 \( -name '*.sh' -o -name '*.sh.*' \) -type f -mmin +1440 -delete 2>/dev/null || true
-      ;;
-    10 | 11) ;;
-    *) printf '%s\n' "$claim_error" | warn_dev_shell ;;
-  esac
+    elif stale; then
+      if touch_error=$(touch -- "$env_file" 2>&1); then
+        evaluate_env || true
+        find "$cache" -maxdepth 1 \( -name '*.sh' -o -name '*.sh.*' \) -type f -mmin +1440 -delete 2>/dev/null || true
+      else
+        printf '%s\n' "$touch_error" | warn_dev_shell
+      fi
+    fi
+    exec 9<&-
+  fi
 fi
 
 [ -s "$env_file" ] || run "$@"
