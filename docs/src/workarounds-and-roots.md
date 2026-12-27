@@ -21,7 +21,7 @@ flowchart LR
 
 A root is an external entry point nothing inside the repository calls — a service a phone reaches, a package a person runs, or an exported command another tool invokes.
 
-You declare a need beside the code that serves it, naming the human experience someone relies on. When a pull request adds an unexplained root, or removes the roots behind an existing need, review raises it as a question. You decide whether the experience is worth keeping or the dead surface should go.
+You declare a need beside the code that serves it, naming the human experience someone relies on. When a pull request adds an unexplained root, or removes the roots behind an existing need, review raises it as a question. When the flake does not evaluate, the report says so instead of claiming there are no hosts. When a host cannot be compared with the base, the report names it and lists nothing for it. You decide whether the experience is worth keeping or the dead surface should go.
 
 ## How it's built
 
