@@ -221,7 +221,7 @@ export default [
     },
     rules: systomicRules,
   },
-  { ignores: ['dist/', 'node_modules/', '.astro/', '.agents/', '.claude/'] },
+  { ignores: ['dist/', 'node_modules/', '.astro/', '.agents/', '.claude/', '**/.*.{js,cjs,mjs,ts}'] },
 ];
 EOF
 
