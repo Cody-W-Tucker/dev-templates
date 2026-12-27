@@ -32,32 +32,101 @@ key=$(
 )
 env_file=$cache/$key.sh
 claim_dir=
+claim_inode=
 
 stale() {
   [ -e "$env_file" ] && [ ! -s "$env_file" ] &&
     [ -n "$(find "$env_file" -maxdepth 0 -mmin +0 -print -quit 2>/dev/null)" ]
 }
 
-acquire_claim() {
-  mkdir -- "$env_file.retry" 2>/dev/null && return 0
-  local pid
-  pid=$(cat -- "$env_file.retry/pid" 2>/dev/null || true)
+proc_rest() {
+  local s
+  s=$(cat -- "/proc/$1/stat" 2>/dev/null || true)
+  [ -n "$s" ] || return 1
+  printf '%s\n' "${s##*) }"
+}
+
+claim_token() {
+  local rest
+  rest=$(proc_rest "$$") || rest=
+  if [ -n "$rest" ]; then
+    local -a f=()
+    read -ra f <<< "$rest"
+    if [ -n "${f[19]-}" ]; then
+      printf '%s %s\n' "$$" "${f[19]}"
+      return 0
+    fi
+  fi
+  printf '%s\n' "$$"
+}
+
+holder_alive() {
+  local pid=$1 start=${2-}
   case $pid in
-    '' | *[!0-9]*)
-      [ -n "$(find "$env_file.retry" -maxdepth 0 -mmin +0 -print -quit 2>/dev/null)" ] || return 1
-      ;;
-    *)
-      kill -0 "$pid" 2>/dev/null && return 1
-      ;;
+    '' | *[!0-9]*) return 1 ;;
   esac
-  rm -f -- "$env_file.retry/pid" 2>/dev/null || true
+  if [ -n "$start" ]; then
+    local rest
+    rest=$(proc_rest "$pid") || return 1
+    local -a f=()
+    read -ra f <<< "$rest"
+    case ${f[0]-} in
+      Z | X | x) return 1 ;;
+    esac
+    [ "${f[19]-}" = "$start" ]
+    return $?
+  fi
+  kill -0 "$pid" 2>/dev/null
+}
+
+write_claim_token() {
+  printf '%s\n' "$(claim_token)" > "$env_file.retry/pid" 2>/dev/null || true
+}
+
+claim_still_mine() {
+  [ -n "$claim_inode" ] &&
+    [ "$(stat -c '%i' -- "$env_file.retry" 2>/dev/null || true)" = "$claim_inode" ] &&
+    [ "$(cat -- "$env_file.retry/pid" 2>/dev/null || true)" = "$(claim_token)" ]
+}
+
+acquire_claim() {
+  if mkdir -- "$env_file.retry" 2>/dev/null; then
+    claim_inode=$(stat -c '%i' -- "$env_file.retry" 2>/dev/null || true)
+    write_claim_token
+    claim_still_mine || return 1
+    return 0
+  fi
+  local captured pid start
+  captured=$env_file.retry/pid.reclaim.$$
+  if mv -- "$env_file.retry/pid" "$captured" 2>/dev/null; then
+    read -r pid start <<< "$(cat -- "$captured" 2>/dev/null || true)"
+    if holder_alive "$pid" "$start"; then
+      mv -- "$captured" "$env_file.retry/pid" 2>/dev/null || true
+      return 1
+    fi
+    case $pid in
+      '' | *[!0-9]*)
+        if [ -z "$(find "$env_file.retry" -maxdepth 0 -mmin +0 -print -quit 2>/dev/null)" ]; then
+          mv -- "$captured" "$env_file.retry/pid" 2>/dev/null || true
+          return 1
+        fi
+        ;;
+    esac
+    rm -f -- "$captured" 2>/dev/null || true
+  else
+    [ -n "$(find "$env_file.retry" -maxdepth 0 -mmin +0 -print -quit 2>/dev/null)" ] || return 1
+  fi
   rmdir -- "$env_file.retry" 2>/dev/null || return 1
-  mkdir -- "$env_file.retry" 2>/dev/null
+  mkdir -- "$env_file.retry" 2>/dev/null || return 1
+  claim_inode=$(stat -c '%i' -- "$env_file.retry" 2>/dev/null || true)
+  write_claim_token
+  claim_still_mine || return 1
+  return 0
 }
 
 release_claim() {
   [ -n "$claim_dir" ] || return 0
-  [ "$(cat -- "$claim_dir/pid" 2>/dev/null || true)" = "$$" ] || return 0
+  claim_still_mine || return 0
   rm -f -- "$claim_dir/pid" 2>/dev/null || true
   rmdir -- "$claim_dir" 2>/dev/null || true
 }
@@ -106,7 +175,6 @@ if [ ! -e "$env_file" ]; then
 elif stale; then
   if acquire_claim; then
     claim_dir=$env_file.retry
-    printf '%s\n' "$$" > "$claim_dir/pid" 2>/dev/null || true
     if stale; then
       evaluate_env || true
     fi
