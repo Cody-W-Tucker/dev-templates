@@ -76,7 +76,7 @@ else
   fi
   savedTunnelId=""
   if [ -n "$savedCredentials" ]; then
-    if ! savedTunnelId=$(printf '%s' "$savedCredentials" | jq -r '.TunnelID // empty' 2>/dev/null); then
+    if ! savedTunnelId=$(printf '%s' "$savedCredentials" | jq -r 'if (.TunnelID | type) == "string" then .TunnelID else empty end' 2>/dev/null); then
       echo "$secretsFile has cloudflared-credentials that are not valid JSON; fix them before creating another tunnel." >&2
       exit 1
     fi
