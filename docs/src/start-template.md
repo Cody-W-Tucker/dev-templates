@@ -29,6 +29,7 @@ Every shell includes Prettier from your locked playbook version for Markdown you
 - **Python:** Lint requires type annotations on function parameters and return values.
 - **Node, Bun, Go and Astro:** Lint fails on a switch with an unhandled case. Unawaited async work warns in Astro and shows as a non-failing hint in Node and Bun.
 - **Astro:** The template builds an agent-readable site with Markdown copies, `llms.txt`, a sitemap and a `robots.txt` policy that allows search and AI input while denying training. Initializing an Astro project preserves your existing setup and stops without overwriting conflicting files.
+- **Next.js:** Initializing a Next.js project in an existing directory preserves your setup and stops without overwriting conflicting files.
 
 ## How it's built
 
