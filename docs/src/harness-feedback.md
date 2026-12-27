@@ -23,7 +23,7 @@ On Linux, Home Manager manages the No Mistakes background daemon. Switching to a
 ## How it's built
 
 - [Home Manager module](../../nix/home-manager/default.nix)
-- [Harness hook and LSP bridge](../../tools/playbook-harness/)
+- [Harness hook and LSP bridge](../../harness/playbook-harness/)
 - [End-of-turn evaluator](../../tools/playbook-turn-check/)
-- [Agent shell runtime](../../tools/playbook-agent-shell/)
+- [Agent shell runtime](../../harness/playbook-agent-shell/)
 - [Ratchet guardrail package](../../vendor/ratchet/default.nix)

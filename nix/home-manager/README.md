@@ -6,7 +6,7 @@ This directory holds the Home Manager module `programs.playbook`. Enable it once
 programs.playbook.enable = true;
 ```
 
-The module adds configuration for each harness that Home Manager has an option for and that is enabled.
+The module adds configuration for each harness that Home Manager has an option for and that is enabled. The packages only it installs, `playbook-harness` and `playbook-agent-shell`, live in `harness/`.
 
 ## Options
 

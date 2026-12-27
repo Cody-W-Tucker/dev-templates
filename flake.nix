@@ -46,6 +46,7 @@
           load = mkLoad { inherit lib call; };
           packages =
             load ./tools
+            // load ./harness
             // load ./vendor
             // load ./integrations
             // {

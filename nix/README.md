@@ -2,7 +2,7 @@
 
 This directory holds the flake plumbing, modules, and checks behind the playbook's outputs.
 
-The root `flake.nix` wires outputs and loads recipes from `tools/`, `vendor/`, `integrations/`, and `nix/checks/` through `import-dir.nix`. `playbook.nix` holds shared paths, source filters, packaged skills, lesson metadata, and integration metadata.
+The root `flake.nix` wires outputs and loads recipes from `tools/`, `harness/`, `vendor/`, `integrations/`, and `nix/checks/` through `import-dir.nix`. `playbook.nix` holds shared paths, source filters, packaged skills, lesson metadata, and integration metadata.
 
 ## Layout
 

@@ -10,6 +10,7 @@ let
     "nix"
     "checks"
     "tools"
+    "harness"
     "vendor"
     "integrations"
     "skills"
