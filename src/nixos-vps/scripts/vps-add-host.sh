@@ -247,8 +247,6 @@ else
   pathRegex="$pathRegex" adminRecipient="$adminRecipient" hostRecipient="$hostRecipient" \
     yq -i ".creation_rules[${exactIndices[0]}] = {\"path_regex\": strenv(pathRegex), \"key_groups\": [{\"age\": [strenv(adminRecipient), strenv(hostRecipient)]}]}" "$workDir/.sops.yaml"
 fi
-mv "$workDir/.sops.yaml" .sops.yaml
-cp .sops.yaml "$workDir/.sops.yaml"
 
 mkdir -p "$workDir/secrets"
 newSecrets="$workDir/secrets/$name.yaml"
@@ -260,7 +258,7 @@ if [ -f "$secretsFile" ]; then
   fi
 else
   if ! printf 'created: "%s"\n' "$(date -u +%Y-%m-%d)" |
-    sopsWithKey encrypt --filename-override "$secretsFile" --input-type yaml --output-type yaml --output "$newSecrets" /dev/stdin >/dev/null; then
+    (cd "$workDir" && sopsWithKey encrypt --filename-override "secrets/$name.yaml" --input-type yaml --output-type yaml --output "secrets/$name.yaml" /dev/stdin >/dev/null); then
     echo "Could not encrypt $secretsFile; run vps-add-host again after fixing the sops error." >&2
     exit 1
   fi
@@ -276,6 +274,7 @@ if ! sopsWithKey decrypt "$newSecrets" >/dev/null; then
 fi
 mkdir -p "$(dirname "$secretsFile")"
 mv "$newSecrets" "$secretsFile"
+mv "$workDir/.sops.yaml" .sops.yaml
 
 mkdir -p "$(dirname "$hostDir")"
 mv "$workDir/host" "$hostDir"

@@ -9,10 +9,8 @@ fi
 if [ -n "$(ls -A . 2>/dev/null)" ]; then
   echo "Working around create-next-app's empty directory requirement..."
 
-  TEMP_DIR="nextjs-init-tmp"
+  TEMP_DIR=$(mktemp -d nextjs-init-tmp.XXXXXX)
   trap 'rm -rf "$TEMP_DIR"' EXIT
-  rm -rf "$TEMP_DIR"
-  mkdir -p "$TEMP_DIR"
 
   npm create next-app@latest "$TEMP_DIR" -- \
     --ts \
