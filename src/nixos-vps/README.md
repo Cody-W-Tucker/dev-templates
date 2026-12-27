@@ -105,7 +105,8 @@ A container takes a secret holding `KEY=value` lines as an environment file:
 
 Give every secret `restartUnits`, so a changed value restarts the service that reads it.
 To rotate a value, edit it with sops and deploy.
-To replace a server or your age key, change its recipients in `.sops.yaml` and run `sops updatekeys secrets/web1.yaml`.
+To replace a server, remove `hosts/web1` and run `vps-add-host web1 root@<address>` again: it keeps the secrets and re-encrypts them for the new server.
+To replace your age key, change its recipients in `.sops.yaml` and run `sops updatekeys secrets/web1.yaml`.
 
 ## Publish a site
 
@@ -126,6 +127,7 @@ vps-deploy web1 admin@203.0.113.10
 The first run opens a browser once to log this machine into Cloudflare.
 It creates a tunnel named after the server, stores its credentials in `secrets/web1.yaml`, writes its ID to `hosts/web1/cloudflared.nix`, and points each hostname's DNS at it.
 For a new hostname, add the line and run both commands again; the tunnel is reused.
+If a `vps-tunnel` run stops after storing credentials, run it again to finish.
 
 To serve a site straight from the server instead, nginx gets a Let's Encrypt certificate once the hostname's DNS points at the server:
 
