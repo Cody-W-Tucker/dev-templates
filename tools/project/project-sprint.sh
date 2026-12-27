@@ -3,6 +3,14 @@ project_sprint_of() {
   git -C "$dir" config --local --get "branch.$branch.projectSprint" 2>/dev/null || true
 }
 
+project_sprint_refuse_unlabelled_part() {
+  local branch=$1 goal
+  [[ "$branch" =~ ^part/([^/]+)/([^/]+)$ ]] || return 0
+  goal=${BASH_REMATCH[1]}
+  [ -n "$(project_sprint_of "$branch")" ] && return 0
+  project_error "Branch $branch has no recorded sprint. Record it with: git config --local branch.$branch.projectSprint $goal, then run the command again."
+}
+
 project_sprint_check_goal() {
   [[ "$1" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] ||
     project_error "Use a lowercase-hyphenated sprint goal, such as login-flow."
@@ -32,13 +40,21 @@ project_sprint_parts() {
 }
 
 project_sprint_print_parts() {
-  local goal=$1 dir=${2-.} repo base_uri pulls branch pr line
+  local goal=$1 dir=${2-.} filter=${3:-all} repo base_uri pulls branch pr line printed=0 unreadable=false
   local -a parts=()
   repo=$( (project_repo) 2>/dev/null) || repo=""
   pulls=""
   if [ -n "$repo" ]; then
     base_uri=$(jq -rn --arg v "sprint/$goal" '$v | @uri')
-    pulls=$(gh api --hostname github.com --paginate --slurp "repos/$repo/pulls?state=all&base=$base_uri&per_page=100" 2>/dev/null) || pulls=""
+    if ! pulls=$(gh api --hostname github.com --paginate --slurp "repos/$repo/pulls?state=all&base=$base_uri&per_page=100" 2>/dev/null); then
+      pulls=""
+      unreadable=true
+    elif ! jq -e 'type == "array"' <<<"$pulls" >/dev/null 2>&1; then
+      pulls=""
+      unreadable=true
+    fi
+  else
+    unreadable=true
   fi
   mapfile -t parts < <({
     project_sprint_parts "$goal" "$dir"
@@ -49,30 +65,48 @@ project_sprint_print_parts() {
       ' <<<"$pulls" 2>/dev/null || true
     fi
   } | sort -u | awk 'NF')
-  printf 'Parts:\n'
+  if [ "$filter" = unmerged ]; then
+    printf 'Parts not merged:\n'
+  else
+    printf 'Parts:\n'
+  fi
+  if [ "$unreadable" = true ]; then
+    printf '  Could not read the part PR list from GitHub; this list may be incomplete.\n'
+  fi
   if [ "${#parts[@]}" -eq 0 ]; then
-    printf '  none\n'
+    [ "$unreadable" = true ] || printf '  none\n'
     return 0
   fi
   for branch in "${parts[@]}"; do
     if [ -z "$repo" ]; then
       printf '  %s: PR unknown (GitHub query failed)\n' "$branch"
+      printed=1
       continue
     fi
     if ! pr=$(gh api --hostname github.com "repos/$repo/pulls?state=all&head=${repo%%/*}:$branch" --jq '.[0] // empty' 2>/dev/null); then
       printf '  %s: PR unknown (GitHub query failed)\n' "$branch"
+      printed=1
       continue
     fi
     if [ -z "$pr" ]; then
       printf '  %s: no PR\n' "$branch"
+      printed=1
       continue
     fi
-    if ! line=$(jq -r 'if .number == null then error("missing") else "#\(.number) \(if .merged then "merged" elif .state != "open" then .state elif .draft then "draft" else "open" end)" end' <<<"$pr" 2>/dev/null); then
+    if ! line=$(jq -r 'if .number == null then error("missing") else "#\(.number) \(if .merged_at != null then "merged" elif .state != "open" then .state elif .draft then "draft" else "open" end)" end' <<<"$pr" 2>/dev/null); then
       printf '  %s: PR unknown (GitHub query failed)\n' "$branch"
+      printed=1
+      continue
+    fi
+    if [ "$filter" = unmerged ] && [[ "$line" == *" merged" ]]; then
       continue
     fi
     printf '  %s: %s\n' "$branch" "$line"
+    printed=1
   done
+  if [ "$filter" = unmerged ] && [ "$printed" -eq 0 ] && [ "$unreadable" = false ]; then
+    printf '  none\n'
+  fi
 }
 
 project_sprint_print_status() {
@@ -94,12 +128,8 @@ project_sprint_start() {
   [ -z "$remote" ] || project_error "Origin already has $branch."
   git fetch -q origin "refs/heads/$default:refs/remotes/origin/$default" ||
     project_error "Could not fetch origin's $default."
-  git branch "$branch" "refs/remotes/origin/$default" ||
-    project_error "Could not create $branch."
-  if ! git push -q -u origin "$branch"; then
-    git branch -D -- "$branch" >/dev/null 2>&1 || true
+  git push -q origin "refs/remotes/origin/$default:refs/heads/$branch" ||
     project_error "Could not push $branch to origin."
-  fi
   printf 'Created %s from origin/%s and pushed it.\n' "$branch" "$default"
   printf 'Start a part with: project start --sprint %s <part>\n' "$goal"
 }
@@ -112,7 +142,7 @@ project_sprint_status() {
 
 project_sprint_ship() {
   [ "$#" -eq 1 ] || project_error "$(project_usage sprint)"
-  local goal=$1 branch primary worktree remote repo base_uri pulls parts_json intent_file status=0 merge_sha filtered_json
+  local goal=$1 branch primary worktree remote repo base_uri pulls parts_json intent_file status=0 merge_sha filtered_json left_out_json
   project_sprint_check_goal "$goal"
   branch="sprint/$goal"
   command -v no-mistakes >/dev/null || project_error "Install and initialize No Mistakes first."
@@ -151,19 +181,26 @@ project_sprint_ship() {
     | sort_by(.merged_at)
   ' <<<"$pulls") ||
     project_error "Could not read merged part pull requests for $branch from GitHub."
-  git fetch -q origin "refs/heads/$branch:refs/remotes/origin/$branch" ||
-    project_error "Could not fetch origin's $branch."
   filtered_json='[]'
+  left_out_json='[]'
   while IFS= read -r merge_sha; do
     [ -n "$merge_sha" ] || continue
-    if git merge-base --is-ancestor "$merge_sha" "refs/remotes/origin/$branch" 2>/dev/null; then
+    if git merge-base --is-ancestor "$merge_sha" HEAD 2>/dev/null; then
       filtered_json=$(jq -cn --arg sha "$merge_sha" --argjson filtered "$filtered_json" --argjson parts "$parts_json" '$filtered + ($parts | map(select(.merge_commit_sha == $sha)))') ||
+        project_error "Could not read merged part pull requests for $branch from GitHub."
+    else
+      left_out_json=$(jq -cn --arg sha "$merge_sha" --argjson left_out "$left_out_json" --argjson parts "$parts_json" '$left_out + ($parts | map(select(.merge_commit_sha == $sha)))') ||
         project_error "Could not read merged part pull requests for $branch from GitHub."
     fi
   done < <(jq -r '.[].merge_commit_sha // empty' <<<"$parts_json")
   parts_json=$filtered_json
+  if [ "$(jq 'length' <<<"$left_out_json")" -gt 0 ]; then
+    printf 'Merged part PRs targeting %s are not in the submitted HEAD, so they were left out: %s. If one landed on this sprint after the branch was synced, run project sprint ship %s again.\n' \
+      "$branch" "$(jq -r 'map("#\(.number)") | join(", ")' <<<"$left_out_json")" "$goal" >&2
+  fi
   [ "$(jq 'length' <<<"$parts_json")" -gt 0 ] ||
     project_error "No merged part pull requests target $branch yet."
+  project_sprint_print_parts "$goal" "$worktree" unmerged >&2
   intent_file=$(mktemp)
   if ! jq -r --arg base "$branch" '
     def part_intent:

@@ -80,9 +80,7 @@ project_start() {
       project_error "Sprint branch sprint/$goal does not exist on origin. Start it with: project sprint start $goal"
     git fetch -q origin "refs/heads/sprint/$goal:refs/remotes/origin/sprint/$goal" ||
       project_error "Could not fetch origin's sprint/$goal."
-    project_start_worktree "$primary" "$branch" "origin/sprint/$goal" "${positional[1]-}"
-    project_record_owner "$branch"
-    git config --local "branch.$branch.projectSprint" "$goal"
+    project_start_worktree_record "$primary" "$branch" "origin/sprint/$goal" "${positional[1]-}" projectSprint "$goal"
     return
   fi
   local branch=${positional[0]} base
@@ -96,18 +94,15 @@ project_start() {
     [ "$from" != "$branch" ] || project_error "Use a layer branch name distinct from $from."
     git show-ref --verify --quiet "refs/heads/$from" ||
       project_error "Local branch $from does not exist."
-    project_start_worktree "$primary" "$branch" "$from" "${positional[1]-}"
-    project_record_owner "$branch"
-    git config --local "branch.$branch.projectStackParent" "$from"
-    git config --local "branch.$branch.projectStackBase" "$(git rev-parse "refs/heads/$from")"
+    project_start_worktree_record "$primary" "$branch" "$from" "${positional[1]-}" \
+      projectStackParent "$from" projectStackBase "$(git rev-parse "refs/heads/$from")"
     return
   fi
   base=$(project_default_branch)
   [ "$base" != "$branch" ] || project_error "Use a feature branch, not origin's default branch."
   git fetch origin "refs/heads/$base:refs/remotes/origin/$base"
-  project_start_worktree "$primary" "$branch" "origin/$base" "${positional[1]-}"
-  project_record_owner "$branch"
-  git config --local "branch.$branch.projectStackBase" "$(git rev-parse "refs/remotes/origin/$base")"
+  project_start_worktree_record "$primary" "$branch" "origin/$base" "${positional[1]-}" \
+    projectStackBase "$(git rev-parse "refs/remotes/origin/$base")"
 }
 
 project_start_worktree() {
@@ -158,6 +153,75 @@ project_record_owner() {
     fi
   fi
   git config --local "branch.$1.projectStarter" "$owner"
+}
+
+project_start_undo() {
+  local primary=$1 branch=$2 branch_existed=$3 worktree_existed=$4 worktree
+  if [ "$worktree_existed" = false ]; then
+    worktree=$(project_worktree_of "$primary" "$branch")
+    if [ -n "$worktree" ]; then
+      if ! wt -C "$primary" remove --foreground --no-hooks --yes --force --no-delete-branch "$branch" >/dev/null 2>&1; then
+        git -C "$primary" worktree remove --force "$worktree" >/dev/null 2>&1 || true
+      fi
+    fi
+  fi
+  if [ "$branch_existed" = false ] && [ -z "$(project_worktree_of "$primary" "$branch")" ] &&
+    git -C "$primary" show-ref --verify --quiet "refs/heads/$branch"; then
+    git -C "$primary" branch -D -- "$branch" >/dev/null 2>&1 ||
+      git -C "$primary" update-ref -d "refs/heads/$branch" >/dev/null 2>&1 || true
+  fi
+}
+
+project_start_record() {
+  local primary=$1 branch=$2 branch_existed=$3 worktree_existed=$4 key value failed=false
+  local remaining="" removals="" worktree="" command
+  shift 4
+  if ! project_record_owner "$branch"; then
+    failed=true
+  fi
+  while [ "$failed" = false ] && [ "$#" -gt 0 ]; do
+    key=$1
+    value=$2
+    shift 2
+    git config --local "branch.$branch.$key" "$value" || failed=true
+  done
+  if [ "$failed" = true ]; then
+    project_start_undo "$primary" "$branch" "$branch_existed" "$worktree_existed"
+    if [ "$worktree_existed" = false ]; then
+      worktree=$(project_worktree_of "$primary" "$branch")
+      if [ -n "$worktree" ]; then
+        remaining="the worktree at $worktree"
+        printf -v command 'git -C %q worktree remove --force %q' "$primary" "$worktree"
+        removals=$command
+      fi
+    fi
+    if [ "$branch_existed" = false ] && git -C "$primary" show-ref --verify --quiet "refs/heads/$branch"; then
+      [ -z "$remaining" ] || remaining="$remaining and "
+      remaining="${remaining}the branch $branch"
+      printf -v command 'git -C %q branch -D -- %q' "$primary" "$branch"
+      removals="${removals:+$removals; }$command"
+    fi
+    if [ -n "$remaining" ]; then
+      project_error "Could not record the labels for $branch. Still present from this command: $remaining. Remove with: $removals. Fix the Git config failure and run project start again."
+    fi
+    if [ "$branch_existed" = false ] && [ "$worktree_existed" = false ]; then
+      project_error "Could not record the labels for $branch, so the worktree and branch this command created were removed. Fix the Git config failure and run project start again."
+    fi
+    project_error "Could not record the labels for $branch, so only state this command created was removed. Fix the Git config failure and run project start again."
+  fi
+}
+
+project_start_worktree_record() {
+  local primary=$1 branch=$2 base=$3 directory=$4 branch_existed=false worktree_existed=false
+  shift 4
+  if git show-ref --verify --quiet "refs/heads/$branch"; then
+    branch_existed=true
+  fi
+  if [ -n "$(project_worktree_of "$primary" "$branch")" ]; then
+    worktree_existed=true
+  fi
+  project_start_worktree "$primary" "$branch" "$base" "$directory"
+  project_start_record "$primary" "$branch" "$branch_existed" "$worktree_existed" "$@"
 }
 
 project_protect_team_requested() {
@@ -235,6 +299,7 @@ project_ship() {
       project_error "Ship the sprint with: project sprint ship ${branch#sprint/}"
     fi
     sprint_goal=$(project_sprint_of "$branch")
+    project_sprint_refuse_unlabelled_part "$branch"
     if [ -n "$sprint_goal" ] && [ -n "$requested_base" ]; then
       project_error "A sprint part ships to sprint/$sprint_goal; do not pass --base."
     fi
