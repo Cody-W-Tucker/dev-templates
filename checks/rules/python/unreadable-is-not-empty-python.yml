@@ -17,10 +17,12 @@ utils:
         regex: '^([bBfFrRuU]*(""|''''|""""""|''''''''''''))$'
       - kind: integer
         regex: '^0$'
+      - kind: float
+        regex: '^0\.0+$'
       - kind: tuple
         regex: '^\(\s*\)$'
       - kind: call
-        regex: '^(set|dict|list|tuple|frozenset|bytearray|str|bytes|int)\(\s*\)$'
+        regex: '^(set|dict|list|tuple|frozenset|bytearray|str|bytes|int|float|complex)\(\s*\)$'
   returns-empty:
     kind: return_statement
     has:

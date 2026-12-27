@@ -124,6 +124,21 @@ invalid:
     try:
         run()
     except OSError:
+        return float()
+  - |
+    try:
+        run()
+    except OSError:
+        return complex()
+  - |
+    try:
+        run()
+    except OSError:
+        return 0.0
+  - |
+    try:
+        run()
+    except OSError:
         return [
         ]
   - |
