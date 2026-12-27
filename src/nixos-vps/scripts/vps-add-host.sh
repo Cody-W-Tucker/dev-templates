@@ -273,8 +273,8 @@ if ! sopsWithKey decrypt "$newSecrets" >/dev/null; then
   exit 1
 fi
 mkdir -p "$(dirname "$secretsFile")"
-mv "$newSecrets" "$secretsFile"
 mv "$workDir/.sops.yaml" .sops.yaml
+mv "$newSecrets" "$secretsFile"
 
 mkdir -p "$(dirname "$hostDir")"
 mv "$workDir/host" "$hostDir"

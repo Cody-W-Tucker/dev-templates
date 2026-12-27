@@ -9,8 +9,10 @@ fi
 if [ -n "$(ls -A . 2>/dev/null)" ]; then
   echo "Working around create-next-app's empty directory requirement..."
 
-  TEMP_DIR=$(mktemp -d nextjs-init-tmp.XXXXXX)
-  trap 'rm -rf "$TEMP_DIR"' EXIT
+  WORK_DIR=$(mktemp -d nextjs-init-tmp.XXXXXX)
+  trap 'rm -rf "$WORK_DIR"' EXIT
+  TEMP_DIR="$WORK_DIR/app"
+  mkdir "$TEMP_DIR"
 
   npm create next-app@latest "$TEMP_DIR" -- \
     --ts \
@@ -70,7 +72,7 @@ if [ -n "$(ls -A . 2>/dev/null)" ]; then
   done
 
   if [ "${#conflicts[@]}" -gt 0 ]; then
-    rm -rf "$TEMP_DIR"
+    rm -rf "$WORK_DIR"
     echo "nextjs-init stopped without changing anything: these files already exist and Next.js would replace them:" >&2
     printf '  %s\n' "${conflicts[@]}" >&2
     echo "Move or remove them, then run nextjs-init again." >&2
@@ -131,7 +133,7 @@ if [ -n "$(ls -A . 2>/dev/null)" ]; then
       mv -- "$generated" "$rel"
     fi
   done < <(find "$TEMP_DIR" -mindepth 1 -maxdepth 1 -print0 | sort -z)
-  rm -rf "$TEMP_DIR"
+  rm -rf "$WORK_DIR"
 
   PROJECT_NAME=$(basename "$PWD") node -e '
 const fs = require("fs");
