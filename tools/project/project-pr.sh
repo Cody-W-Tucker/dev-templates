@@ -184,8 +184,19 @@ project_start_record() {
     git config --local "branch.$branch.$key" "$value" || failed=true
   done
   if [ "$failed" = true ]; then
+    local remaining=""
     project_start_undo "$primary" "$branch" "$branch_existed" "$worktree_existed"
-    project_error "Could not record the labels for $branch, so the worktree and branch this command created were removed. Fix the Git config failure and run project start again."
+    if [ "$worktree_existed" = false ] && [ -n "$(project_worktree_of "$primary" "$branch")" ]; then
+      remaining="the worktree"
+    fi
+    if [ "$branch_existed" = false ] && git -C "$primary" show-ref --verify --quiet "refs/heads/$branch"; then
+      [ -z "$remaining" ] || remaining="$remaining and "
+      remaining="${remaining}the branch"
+    fi
+    if [ -n "$remaining" ]; then
+      project_error "Could not record the labels for $branch, so $remaining this command created could not be removed. Fix the Git config failure and run project start again."
+    fi
+    project_error "Could not record the labels for $branch, so only state this command created was removed. Fix the Git config failure and run project start again."
   fi
 }
 
