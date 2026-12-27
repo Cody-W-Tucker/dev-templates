@@ -39,6 +39,22 @@ EOF'
 expect_pipe 0 case-pattern-pipe $'case $x in
 a|b) run ;;
 esac'
+expect_pipe 1 function-body-pipefail-leak 'deploy() { set -o pipefail; fetch | tar xz; }
+fetch_logs | grep error'
+expect_pipe 0 function-body-guarded-inside 'deploy() { set -o pipefail; fetch | tar xz; }'
+expect_pipe 1 function-keyword-body-leak 'function deploy { set -o pipefail; fetch | tar xz; }
+fetch_logs | grep error'
+expect_pipe 1 function-body-param-expansion $'f() { echo ${x}; set -o pipefail; a | b; }
+c | d'
+expect_pipe 0 plain-brace-group-unscoped '{ set -o pipefail; }
+a | b'
+expect_pipe 1 brace-group-pipeline-segment 'a | { set -o pipefail; b | c; }
+d | e'
+expect_pipe 1 brace-group-first-segment '{ set -o pipefail; a; } | b
+c | d'
+expect_pipe 0 brace-expansion-is-not-a-group 'echo {a,b}
+set -o pipefail
+a | b'
 expect_pipe 0 or-is-not-a-pipe 'a || b'
 expect_pipe 1 pipe-and-stderr 'a |& b'
 expect_workflows() {

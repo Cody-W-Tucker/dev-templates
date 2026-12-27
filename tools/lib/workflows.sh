@@ -1,7 +1,8 @@
 workflow_script_has_pipe() {
   awk '
-function flush_word(   iskw) {
+function flush_word(   iskw, was_cmd) {
   if (word == "") return
+  was_cmd = cmd_pos
   iskw = 0
   if (case_depth > 0 && word == "esac") {
     case_depth--
@@ -32,12 +33,18 @@ function flush_word(   iskw) {
     cmd_pos = 0
   }
   if (!iskw) cmd_pos = 0
+  if (word == "function" && was_cmd) func_kw = 1
+  seg_candidate = 0
+  expect_func_body = 0
   word = ""
 }
 function reset_cmd() {
   flush_word()
   set_cmd = 0
   set_prev_opt = 0
+  seg_candidate = 0
+  expect_func_body = 0
+  func_kw = 0
 }
 function push_pf() {
   pf_top++
@@ -46,9 +53,10 @@ function push_pf() {
 function pop_pf() {
   if (pf_top > 0) { pipefail = pf_saved[pf_top]; pf_top-- }
 }
-function push_paren(kind) {
+function push_paren(kind, isfunc) {
   paren_top++
   paren_kind[paren_top] = kind
+  paren_func[paren_top] = isfunc ? 1 : 0
   push_pf()
 }
 function pop_paren(   kind) {
@@ -60,7 +68,13 @@ function pop_paren(   kind) {
 function note_pipe() {
   if ((case_depth == 0 || case_state[case_depth] != 1) && !pipefail) unguarded = 1
 }
-function process(line,   i, n, c, d, prev, delim, strip, q) {
+function commit_pending() {
+  while (brace_top > 0 && brace_mode[brace_top] == "closed") brace_top--
+}
+function pipe_decide() {
+  while (brace_top > 0 && brace_mode[brace_top] == "closed") { pipefail = brace_saved[brace_top]; brace_top-- }
+}
+function process(line,   i, n, c, d, prev, delim, strip, q, prev_word, nxt, isfunc, ff, pkind, cand, fbody, fkw, was_cmd2) {
   n = length(line)
   i = 1
   while (i <= n) {
@@ -81,7 +95,7 @@ function process(line,   i, n, c, d, prev, delim, strip, q) {
       if (c == "`") { dq = 0; bt = 1; bt_dq = 1; push_pf(); cmd_pos = 1; i++; continue }
       if (c == "$" && substr(line, i + 1, 1) == "(") {
         if (substr(line, i + 2, 1) == "(") { dq = 0; arith = 1; arith_dq = 1; i += 3; continue }
-        dq = 0; push_paren("dq"); cmd_pos = 1; i += 2; continue
+        dq = 0; push_paren("dq", 0); cmd_pos = 1; i += 2; continue
       }
       if (c == "\"") dq = 0
       i++
@@ -93,7 +107,7 @@ function process(line,   i, n, c, d, prev, delim, strip, q) {
     if (c == "\\") { flush_word(); cmd_pos = 0; i += 2; continue }
     if (c == "`") {
       flush_word()
-      if (bt) { bt = 0; pop_pf(); if (bt_dq) { dq = 1; bt_dq = 0 }; cmd_pos = 0 }
+      if (bt) { bt = 0; pop_pf(); commit_pending(); if (bt_dq) { dq = 1; bt_dq = 0 }; cmd_pos = 0 }
       else { bt = 1; bt_dq = 0; push_pf(); cmd_pos = 1 }
       i++
       continue
@@ -149,25 +163,29 @@ function process(line,   i, n, c, d, prev, delim, strip, q) {
     }
     if (c == "|") {
       if (substr(line, i, 2) == "||") {
+        commit_pending()
         reset_cmd()
         cmd_pos = 1
         i += 2
         continue
       }
       if (substr(line, i, 2) == "|&") {
+        pipe_decide()
         note_pipe()
         reset_cmd()
+        seg_candidate = 1
         cmd_pos = 1
         i += 2
         continue
       }
-      if (i == 1 || substr(line, i - 1, 1) != ">") note_pipe()
+      if (i == 1 || substr(line, i - 1, 1) != ">") { pipe_decide(); note_pipe(); seg_candidate = 1 }
       reset_cmd()
       cmd_pos = 1
       i++
       continue
     }
     if (c == "&") {
+      commit_pending()
       if (substr(line, i, 2) == "&&") i += 2
       else i++
       reset_cmd()
@@ -175,6 +193,7 @@ function process(line,   i, n, c, d, prev, delim, strip, q) {
       continue
     }
     if (c == ";") {
+      commit_pending()
       if (substr(line, i, 2) == ";;") {
         i += 2
         if (case_depth > 0) case_state[case_depth] = 1
@@ -193,21 +212,59 @@ function process(line,   i, n, c, d, prev, delim, strip, q) {
       continue
     }
     if (c == "(") {
+      isfunc = (cmd_pos && word ~ /^[A-Za-z_][A-Za-z0-9_]*$/)
       flush_word()
-      if (!(case_depth > 0 && case_state[case_depth] == 1)) push_paren("gen")
+      expect_func_body = 0
+      if (!(case_depth > 0 && case_state[case_depth] == 1)) push_paren("gen", isfunc)
       cmd_pos = 1
       i++
       continue
     }
     if (c == ")") {
       flush_word()
-      if (paren_top > 0 && pop_paren() == "dq") { dq = 1; cmd_pos = 0; i++; continue }
+      if (paren_top > 0) {
+        ff = paren_func[paren_top]
+        pkind = pop_paren()
+        commit_pending()
+        if (pkind == "dq") { dq = 1; cmd_pos = 0; i++; continue }
+        if (ff) expect_func_body = 1
+      }
       cmd_pos = 1
       i++
       continue
     }
-    if (c == "{" || c == "}") {
+    if (c == "{") {
+      was_cmd2 = cmd_pos
+      prev_word = word
+      cand = seg_candidate
+      fbody = expect_func_body
+      fkw = func_kw
       flush_word()
+      nxt = substr(line, i + 1, 1)
+      if ((was_cmd2 || fbody || fkw || cand) && !(prev_word ~ /\$$/) && (nxt == "" || nxt ~ /[ \t;|&]/)) {
+        brace_top++
+        brace_saved[brace_top] = pipefail
+        brace_mode[brace_top] = (fbody || fkw || cand) ? "scope" : "maybe"
+      } else {
+        brace_ignore++
+      }
+      expect_func_body = 0
+      func_kw = 0
+      seg_candidate = 0
+      cmd_pos = 1
+      i++
+      continue
+    }
+    if (c == "}") {
+      flush_word()
+      if (brace_ignore > 0) brace_ignore--
+      else if (brace_top > 0) {
+        commit_pending()
+        if (brace_top > 0) {
+          if (brace_mode[brace_top] == "scope") { pipefail = brace_saved[brace_top]; brace_top-- }
+          else brace_mode[brace_top] = "closed"
+        }
+      }
       cmd_pos = 1
       i++
       continue
@@ -216,6 +273,7 @@ function process(line,   i, n, c, d, prev, delim, strip, q) {
     i++
   }
   flush_word()
+  commit_pending()
   set_cmd = 0
   set_prev_opt = 0
   cmd_pos = 1
@@ -237,6 +295,11 @@ BEGIN {
   pipefail = 0
   pf_top = 0
   paren_top = 0
+  brace_top = 0
+  brace_ignore = 0
+  seg_candidate = 0
+  expect_func_body = 0
+  func_kw = 0
   set_cmd = 0
   set_prev_opt = 0
   set_prev_sign = "-"

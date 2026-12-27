@@ -14,7 +14,7 @@ utils:
       - kind: dictionary
         regex: '^\{\}$'
       - kind: string
-        regex: '^([bB]?(""|''''|""""""|''''''''''''))$'
+        regex: '^([bBfFrRuU]*(""|''''|""""""|''''''''''''))$'
       - kind: integer
         regex: '^0$'
       - kind: tuple
