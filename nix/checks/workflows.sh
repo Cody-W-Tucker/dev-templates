@@ -48,6 +48,7 @@ expect_pipe 1 function-body-param-expansion $'f() { echo ${x}; set -o pipefail; 
 c | d'
 expect_pipe 0 plain-brace-group-unscoped '{ set -o pipefail; }
 a | b'
+expect_pipe 1 brace-group-pipeline-segment-one-line 'a | { set -o pipefail; b | c; }; d | e'
 expect_pipe 1 brace-group-pipeline-segment 'a | { set -o pipefail; b | c; }
 d | e'
 expect_pipe 1 brace-group-first-segment '{ set -o pipefail; a; } | b

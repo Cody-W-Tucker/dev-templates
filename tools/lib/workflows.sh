@@ -74,7 +74,7 @@ function commit_pending() {
 function pipe_decide() {
   while (brace_top > 0 && brace_mode[brace_top] == "closed") { pipefail = brace_saved[brace_top]; brace_top-- }
 }
-function process(line,   i, n, c, d, prev, delim, strip, q, prev_word, nxt, isfunc, ff, pkind, cand, fbody, fkw, was_cmd2) {
+function process(line,   i, n, c, d, prev, delim, strip, q, prev_word, nxt, isfunc, ff, pkind, cand, fbody, fkw, was_cmd2, realpipe) {
   n = length(line)
   i = 1
   while (i <= n) {
@@ -178,8 +178,10 @@ function process(line,   i, n, c, d, prev, delim, strip, q, prev_word, nxt, isfu
         i += 2
         continue
       }
-      if (i == 1 || substr(line, i - 1, 1) != ">") { pipe_decide(); note_pipe(); seg_candidate = 1 }
+      realpipe = (i == 1 || substr(line, i - 1, 1) != ">")
+      if (realpipe) { pipe_decide(); note_pipe() }
       reset_cmd()
+      if (realpipe) seg_candidate = 1
       cmd_pos = 1
       i++
       continue
