@@ -8,7 +8,7 @@ A folder's `README.md` tells a person what the folder does. Its `AGENTS.md`, whe
 
 Read `STRATEGY.md` when scope is unclear. Ship proven mechanisms other projects can use unchanged. Keep adapters in the originating project and use neutral examples.
 
-- `flake.nix` wires outputs. Folder recipes and tools live in `tools/`, `vendor/`, `integrations/`, and `nix/checks/`. Keep shell out of Nix strings: use `writeShellApplication` with `errexit` and `pipefail`.
+- `flake.nix` wires outputs. Folder recipes and tools live in `tools/`, `harness/`, `vendor/`, `integrations/`, and `nix/checks/`. Keep shell out of Nix strings: use `writeShellApplication` with `errexit` and `pipefail`.
 - Prefer native linters. Add an ast-grep rule only for a recurring agent mistake with few false positives. See `checks/AGENTS.md`.
 - Follow an existing `src/` template and `skills/playbook-bootstrap/references/wire.md`. See `src/AGENTS.md` and `skills/AGENTS.md`.
 - Code carries no comments. Record lasting reasons in `STRATEGY.md` or the commit message.

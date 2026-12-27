@@ -21,7 +21,7 @@ Keep `README.md`, `index.md` and `SUMMARY.md` aligned with these questions. Leav
 
 - Check templates against `nix/templates.nix` and `src/*/flake.nix`. Template identifiers are not shell names.
 - Check adoption and upgrades against `skills/playbook-bootstrap`, `skills/playbook-update`, `tools/playbook-comments/` and `tools/playbook-doctor/doctor.sh`.
-- Check harness wiring against `nix/home-manager/default.nix`, `tools/playbook-harness/` and `tools/playbook-agent-shell/`.
+- Check harness wiring against `nix/home-manager/default.nix`, `harness/playbook-harness/` and `harness/playbook-agent-shell/`.
 - Check delivery, protection and scheduled updates against `starter/agents/AGENTS.md`, `skills/playbook-ship/references/ship.md` and `.github/workflows/`.
 - Check verification against `skills/playbook-verify/SKILL.md`.
 - Check workarounds and roots against `nix/workarounds.nix`, `nix/needs.nix` and `tools/playbook-roots/roots.sh`.
