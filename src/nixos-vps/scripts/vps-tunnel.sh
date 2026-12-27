@@ -98,9 +98,16 @@ else
       echo "Cloudflare refused to create a tunnel named $name. If one already exists from an earlier attempt, delete it with cloudflared tunnel delete $name and run vps-tunnel again." >&2
       exit 1
     fi
-    tunnelId=$(jq -r '.TunnelID // empty' "$credentials")
+    tunnelId=""
+    if ! tunnelId=$(jq -r 'if (.TunnelID | type) == "string" then .TunnelID else empty end' "$credentials" 2>/dev/null); then
+      tunnelId=""
+    fi
     if [ -z "$tunnelId" ]; then
-      echo "cloudflared created a tunnel but did not write its TunnelID to $credentials." >&2
+      if cloudflared tunnel delete "$name"; then
+        echo "cloudflared created a tunnel named $name but did not write a usable TunnelID to $credentials; deleted the tunnel." >&2
+      else
+        echo "cloudflared created a tunnel named $name but did not write a usable TunnelID to $credentials, and deleting it failed. Delete it with: cloudflared tunnel delete $name" >&2
+      fi
       exit 1
     fi
     secretsTmp=$(mktemp ".vps-secrets.XXXXXX")

@@ -26,6 +26,10 @@ if [ -e "$hostDir" ]; then
 fi
 
 ageKeyFile=${SOPS_AGE_KEY_FILE:-${XDG_CONFIG_HOME:-$HOME/.config}/sops/age/keys.txt}
+case "$ageKeyFile" in
+  /*) ;;
+  *) ageKeyFile="$PWD/$ageKeyFile" ;;
+esac
 if [ ! -f "$ageKeyFile" ]; then
   if [ -f "$secretsFile" ]; then
     echo "$secretsFile needs its original age key at $ageKeyFile; restore it before adding $name. Nothing was changed." >&2
