@@ -17,7 +17,7 @@ Run a tool from this repository as `nix run .#<tool> -- <args>`. The default pac
 | `playbook-docs` | Seeds and checks a project manual and prints writing rules (`init`, `rules`, `check`). |
 | `playbook-doctor` | Checks a project's playbook wiring and prints `ok`, `fix`, `note`, `gap`, and `offer` lines. |
 | `playbook-fit` | Matches playbook lessons to the project's languages and prints reference rules for open pairs. |
-| `playbook-harness` | Harness bridge for end-of-turn checks (`turn`), which run after any file change, and ast-grep diagnostics (`lsp`). |
+| `playbook-harness` | Harness bridge for end-of-turn checks (`turn`), which run after any file change and on a worktree's first turn when its Nix files differ from upstream, and ast-grep diagnostics (`lsp`). |
 | `playbook-integrations` | Lists, validates, and runs optional integration checks (`list`, `json`, `check`, `run`). |
 | `playbook-lessons` | Lists and validates lesson records in `checks/lessons/` (`list`, `json`, `window`, `check`). |
 | `playbook-lint` | Runs rule, skill, guidance, `nixperf`, and ast-grep checks and rejects `ast-grep-ignore`. |

@@ -10,6 +10,7 @@ script {
   name = "playbook-harness";
   runtimeInputs = with pkgs; [
     ast-grep
+    bash
     coreutils
     git
     gnugrep
