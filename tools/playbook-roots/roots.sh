@@ -281,7 +281,7 @@ added() {
   rm -rf "$work"
 
   if [ -n "$notice" ]; then
-    heading "Could not compare these hosts with the base, so nothing is listed for them: $notice."
+    heading "Could not compare these hosts with the base, so their roots are not listed: $notice."
   fi
   if [ -n "$fresh" ]; then
     heading "Roots this change adds that no need explains. Nothing in the project uses them, so their reason lives outside the code. Where someone relies on one and the reason is not obvious, declare the need in playbook.needs beside the code that serves it; otherwise leave it:"
