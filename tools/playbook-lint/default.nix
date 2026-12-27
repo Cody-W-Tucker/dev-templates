@@ -4,6 +4,7 @@
   nixperf,
   ratchet,
   script,
+  shfmt,
   yq-go,
 }:
 script (
@@ -14,6 +15,7 @@ script (
       jq
       nixperf
       ratchet
+      shfmt
       yq-go
     ];
     files = astGrep.files ++ [

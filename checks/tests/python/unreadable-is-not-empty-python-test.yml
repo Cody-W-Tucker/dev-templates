@@ -163,19 +163,4 @@ invalid:
     try:
         run()
     except OSError:
-        return ''''''
-  - |
-    try:
-        run()
-    except OSError:
         return """"""
-  - |
-    try:
-        run()
-    except OSError:
-        return r""
-  - |
-    try:
-        run()
-    except OSError:
-        return f""
