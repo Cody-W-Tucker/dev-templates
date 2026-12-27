@@ -35,7 +35,7 @@ claim_dir=
 
 stale() {
   [ -e "$env_file" ] && [ ! -s "$env_file" ] &&
-    [ -n "$(find "$env_file" -maxdepth 0 -mmin +1 -print -quit 2>/dev/null)" ]
+    [ -n "$(find "$env_file" -maxdepth 0 -mmin +0 -print -quit 2>/dev/null)" ]
 }
 
 warn_failure() {
@@ -78,16 +78,19 @@ evaluate_env() {
 if [ ! -e "$env_file" ]; then
   mkdir -p "$cache"
   evaluate_env || true
-  find "$cache" -maxdepth 1 -name '*.sh' -mmin +1440 -delete 2>/dev/null || true
+  find "$cache" -maxdepth 1 \( -name '*.sh' -o -name '*.sh.*' \) -mmin +1440 -delete 2>/dev/null || true
 elif stale; then
-  if mkdir -- "$env_file.retry" 2>/dev/null; then
+  if mkdir -- "$env_file.retry" 2>/dev/null || {
+    find "$env_file.retry" -maxdepth 0 -mmin +9 -delete 2>/dev/null || true
+    mkdir -- "$env_file.retry" 2>/dev/null
+  }; then
     claim_dir=$env_file.retry
     if stale; then
       evaluate_env || true
     fi
     rmdir -- "$claim_dir" 2>/dev/null || true
     claim_dir=
-    find "$cache" -maxdepth 1 -name '*.sh' -mmin +1440 -delete 2>/dev/null || true
+    find "$cache" -maxdepth 1 \( -name '*.sh' -o -name '*.sh.*' \) -mmin +1440 -delete 2>/dev/null || true
   fi
 fi
 
