@@ -142,7 +142,7 @@ project_sprint_status() {
 
 project_sprint_ship() {
   [ "$#" -eq 1 ] || project_error "$(project_usage sprint)"
-  local goal=$1 branch primary worktree remote repo base_uri pulls parts_json intent_file status=0 merge_sha filtered_json left_out_json
+  local goal=$1 branch primary worktree remote repo base_uri pulls parts_json intent_file status=0 merge_sha left_out_json included=()
   project_sprint_check_goal "$goal"
   branch="sprint/$goal"
   command -v no-mistakes >/dev/null || project_error "Install and initialize No Mistakes first."
@@ -181,19 +181,19 @@ project_sprint_ship() {
     | sort_by(.merged_at)
   ' <<<"$pulls") ||
     project_error "Could not read merged part pull requests for $branch from GitHub."
-  filtered_json='[]'
-  left_out_json='[]'
   while IFS= read -r merge_sha; do
     [ -n "$merge_sha" ] || continue
     if git merge-base --is-ancestor "$merge_sha" HEAD 2>/dev/null; then
-      filtered_json=$(jq -cn --arg sha "$merge_sha" --argjson filtered "$filtered_json" --argjson parts "$parts_json" '$filtered + ($parts | map(select(.merge_commit_sha == $sha)))') ||
-        project_error "Could not read merged part pull requests for $branch from GitHub."
-    else
-      left_out_json=$(jq -cn --arg sha "$merge_sha" --argjson left_out "$left_out_json" --argjson parts "$parts_json" '$left_out + ($parts | map(select(.merge_commit_sha == $sha)))') ||
-        project_error "Could not read merged part pull requests for $branch from GitHub."
+      included+=("$merge_sha")
     fi
   done < <(jq -r '.[].merge_commit_sha // empty' <<<"$parts_json")
-  parts_json=$filtered_json
+  left_out_json=$(jq -c '
+    map(select(.merge_commit_sha != null and (.merge_commit_sha | IN($ARGS.positional[]) | not)))
+  ' --args ${included[@]+"${included[@]}"} <<<"$parts_json") ||
+    project_error "Could not select the merged part pull requests for $branch."
+  parts_json=$(jq -c 'map(select(.merge_commit_sha | IN($ARGS.positional[])))' \
+    --args ${included[@]+"${included[@]}"} <<<"$parts_json") ||
+    project_error "Could not select the merged part pull requests for $branch."
   if [ "$(jq 'length' <<<"$left_out_json")" -gt 0 ]; then
     printf 'Merged part PRs targeting %s are not in the submitted HEAD, so they were left out: %s. If one landed on this sprint after the branch was synced, run project sprint ship %s again.\n' \
       "$branch" "$(jq -r 'map("#\(.number)") | join(", ")' <<<"$left_out_json")" "$goal" >&2
