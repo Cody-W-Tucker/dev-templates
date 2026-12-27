@@ -32,5 +32,11 @@ languages: []\n|
 languages: [\n  bash\n]\n|refused
 languages: bash\n|refused
 language:\n  - bash\n|refused
+languages:\n bash\n|refused
+languages:\n# note\n  - bash\n|bash
+languages:\n  # note\n\n  - bash # why\n|bash
+languages:\n- bash\n|bash
+languages:\n  -bash\n|refused
+languages:\n  - bash\noff:\n  - nix\n|bash
 EOF
 [ "$status" -eq 0 ] || exit "$status"

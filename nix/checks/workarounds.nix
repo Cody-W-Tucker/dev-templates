@@ -89,6 +89,8 @@ assert lib.assertMsg (
 ) "playbook.workarounds warned ${builtins.toJSON warnings}";
 assert pinnedUntil "2027-01-01" == 42;
 assert !(builtins.tryEval (pinnedUntil "TBD")).success;
+assert !(builtins.tryEval (pinnedUntil "2027-13-01")).success;
+assert !(builtins.tryEval (pinnedUntil "2027-02-30")).success;
 assert lib.assertMsg (
   builtins.attrNames flakeChecks == [
     "workaround-fixed"

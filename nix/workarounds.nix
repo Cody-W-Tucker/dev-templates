@@ -102,7 +102,7 @@ let
                 description = "The issue, pull request or commit that tracks the upstream fix.";
               };
               reviewBy = mkOption {
-                type = types.strMatching "[0-9]{4}-[0-9]{2}-[0-9]{2}";
+                type = types.strMatching "[0-9]{4}-((0[13578]|1[02])-(0[1-9]|[12][0-9]|3[01])|(0[469]|11)-(0[1-9]|[12][0-9]|30)|02-(0[1-9]|1[0-9]|2[0-9]))";
                 description = "A concrete date; from then on every build warns until the workaround is removed or reviewed again.";
               };
               breaks = mkOption {
@@ -201,7 +201,7 @@ let
       ...
     }@w:
     value:
-    if builtins.match "[0-9]{4}-[0-9]{2}-[0-9]{2}" w.reviewBy == null then
+    if builtins.match "[0-9]{4}-((0[13578]|1[02])-(0[1-9]|[12][0-9]|3[01])|(0[469]|11)-(0[1-9]|[12][0-9]|30)|02-(0[1-9]|1[0-9]|2[0-9]))" w.reviewBy == null then
       throw "Workaround `${name}` has reviewBy `${w.reviewBy}`; use a date such as 2027-01-31."
     else
       builtins.foldl' (v: message: warn message v) value (review null today name w (sites w [ ]));

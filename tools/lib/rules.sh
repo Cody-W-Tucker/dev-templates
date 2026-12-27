@@ -43,12 +43,33 @@ declared_languages() {
       exit
     }
     /^languages:/ {inside = 1; next}
+    inside && /^[[:space:]]*(#|$)/ {next}
     inside && /^[^[:space:]-]/ {exit}
-    inside && /^[[:space:]]*-/ {sub(/^[[:space:]]*-/, ""); emit($0)}' "$baseline_declaration" | sort -u
+    inside && /^[[:space:]]*-[[:space:]]+/ {
+      sub(/^[[:space:]]*-[[:space:]]+/, "")
+      sub(/[[:space:]].*$/, "")
+      emit($0)
+    }' "$baseline_declaration" | sort -u
 }
 
 declaration_readable() {
-  [ ! -f "$1" ] || grep -qE '^languages:[[:space:]]*(\[[^]]*\][[:space:]]*)?(#.*)?$' "$1"
+  [ ! -f "$1" ] || awk '
+    BEGIN {status = 1}
+    /^languages:/ {
+      if ($0 ~ /^languages:[[:space:]]*\[[^]]*\][[:space:]]*(#.*)?$/) {status = 0; exit}
+      if ($0 !~ /^languages:[[:space:]]*(#.*)?$/) exit
+      status = 0
+      inside = 1
+      next
+    }
+    inside {
+      if ($0 ~ /^[[:space:]]*(#|$)/) next
+      if ($0 ~ /^[[:space:]]*-[[:space:]]+[^[:space:]#]+([[:space:]]+#.*|[[:space:]]*)$/) next
+      if ($0 ~ /^[^[:space:]#-][^:]*:/) {status = 0; exit}
+      status = 1
+      exit
+    }
+    END {exit status}' "$1"
 }
 
 declared_off() {
