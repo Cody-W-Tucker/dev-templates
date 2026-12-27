@@ -22,14 +22,14 @@ permissions:
 defaults:
   run:
     shell: bash
-concurrency:
-  group: update-inputs-${{ inputs.branch }}
-  cancel-in-progress: false
 jobs:
   evaluate:
     name: Update and check
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    concurrency:
+      group: update-inputs-evaluate-${{ inputs.branch }}
+      cancel-in-progress: false
     permissions:
       contents: read
     outputs:
@@ -149,6 +149,9 @@ jobs:
     if: needs.evaluate.outputs.changed == 'true' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    concurrency:
+      group: update-inputs-pr-${{ inputs.branch }}
+      cancel-in-progress: false
     permissions:
       contents: read
     steps:
@@ -187,52 +190,29 @@ jobs:
           branch: ${{ inputs.branch }}
           add-paths: flake.lock
           delete-branch: true
-          draft: ${{ needs.evaluate.outputs.outcome != 'success' && 'always-true' || 'false' }}
+          draft: ${{ needs.evaluate.outputs.outcome != 'success' }}
           labels: |
             dependencies
             automated
             nix
-      - name: Mark the pull request ready
-        if: needs.evaluate.outputs.outcome == 'success'
+      - name: Match the pull request draft state
         env:
           GH_TOKEN: ${{ secrets.UPDATE_PR_TOKEN }}
           GH_REPO: ${{ github.repository }}
           PR: ${{ steps.pr.outputs.pull-request-number }}
+          OUTCOME: ${{ needs.evaluate.outputs.outcome }}
         run: |
           if [ -z "$PR" ]; then
-            echo "No update pull request to mark ready."
+            echo "No update pull request to update."
             exit 0
           fi
-          is_draft=$(gh pr view "$PR" --json isDraft --jq .isDraft)
-          if [ "$is_draft" = 'true' ]; then
+          if [ "$OUTCOME" = 'success' ]; then
             gh pr ready "$PR"
-          fi
-      - name: Keep the pull request a draft
-        if: needs.evaluate.outputs.outcome != 'success'
-        env:
-          GH_TOKEN: ${{ secrets.UPDATE_PR_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-          PR: ${{ steps.pr.outputs.pull-request-number }}
-          CONVERT_TO_DRAFT: 'mutation($id: ID!) { convertPullRequestToDraft(input: {pullRequestId: $id}) { pullRequest { isDraft } } }'
-        run: |
-          if [ -z "$PR" ]; then
-            echo "No update pull request to keep as a draft."
-            exit 0
-          fi
-          is_draft=$(gh pr view "$PR" --json isDraft --jq .isDraft)
-          if [ "$is_draft" = 'true' ]; then
-            exit 0
-          fi
-          node_id=$(gh pr view "$PR" --json id --jq .id)
-          gh api graphql -f query="$CONVERT_TO_DRAFT" -f id="$node_id" >/dev/null
-      - name: Fail when the check failed
-        if: needs.evaluate.outputs.outcome != 'success'
-        env:
-          PR: ${{ steps.pr.outputs.pull-request-number }}
-        run: |
-          if [ -z "$PR" ]; then
-            echo "The updated lock fails its check; no ready update pull request." >&2
           else
-            echo "The updated lock fails its check; the update pull request is a draft." >&2
+            gh pr ready "$PR" --undo
           fi
+      - name: Fail when the check failed
+        if: ${{ always() && needs.evaluate.outputs.outcome != 'success' }}
+        run: |
+          echo "The updated lock fails its check." >&2
           exit 1
