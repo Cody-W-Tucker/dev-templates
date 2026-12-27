@@ -4,7 +4,7 @@ flake_hosts() {
   if out=$(nix eval --option warn-dirty false --json "$1#nixosConfigurations" --apply builtins.attrNames 2>"$err"); then
     rm -f "$err"
     jq -r '.[]' <<<"$out"
-  elif grep -q "does not provide attribute" "$err"; then
+  elif grep -Eq "does not provide attribute .*'nixosConfigurations'" "$err"; then
     rm -f "$err"
   else
     rm -f "$err"
