@@ -3,6 +3,7 @@ linters:
   default: none
   enable:
     - errcheck
+    - exhaustive
     - funlen
     - gocognit
     - govet
@@ -11,6 +12,8 @@ linters:
     - staticcheck
     - unused
   settings:
+    exhaustive:
+      default-signifies-exhaustive: true
     funlen:
       lines: 150
       statements: -1

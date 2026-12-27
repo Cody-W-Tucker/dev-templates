@@ -27,6 +27,7 @@ The identifier names the template, not the shell. Opening the first dev shell cr
 Every shell includes Prettier from your locked playbook version for Markdown you format on demand. No hook or pipeline step runs it automatically.
 
 - **Python:** Lint requires type annotations on function parameters and return values.
+- **Node, Bun, Go and Astro:** Lint fails on a switch with an unhandled case. Unawaited async work warns in Astro and shows as a non-failing hint in Node and Bun.
 - **Astro:** The template builds an agent-readable site with Markdown copies, `llms.txt`, a sitemap and a `robots.txt` policy that allows search and AI input while denying training. Initializing an Astro project preserves your existing setup and stops without overwriting conflicting files.
 
 ## How it's built

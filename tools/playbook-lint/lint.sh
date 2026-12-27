@@ -11,6 +11,7 @@ fi
 status=0
 playbook_check_rules || status=$?
 playbook_check_skills "$@" || status=1
+playbook_check_workflows || status=1
 ratchet lint --color never --root . "$@" || status=$?
 if [ ! -f "$baseline_declaration" ] || declared_languages | grep -qx nix; then
   nix_targets=()

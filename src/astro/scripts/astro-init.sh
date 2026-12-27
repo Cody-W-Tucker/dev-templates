@@ -198,10 +198,17 @@ export default [
   js.configs.recommended,
   ...tseslint.configs.recommended,
   ...astro.configs.recommended,
-  { rules: {
-    '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
-    '@typescript-eslint/no-explicit-any': 'error',
-  }},
+  {
+    languageOptions: {
+      parserOptions: { project: true, tsconfigRootDir: import.meta.dirname },
+    },
+    rules: {
+      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+      '@typescript-eslint/no-explicit-any': 'error',
+      '@typescript-eslint/no-floating-promises': 'warn',
+      '@typescript-eslint/switch-exhaustiveness-check': 'error',
+    },
+  },
   {
     files: ['src/**/*.{astro,js,jsx,ts,tsx}'],
     plugins: { systomic },
@@ -214,7 +221,7 @@ export default [
     },
     rules: systomicRules,
   },
-  { ignores: ['dist/', 'node_modules/', '.astro/', '.agents/', '.claude/'] },
+  { ignores: ['dist/', 'node_modules/', '.astro/', '.agents/', '.claude/', '**/.*.{js,cjs,mjs,ts}'] },
 ];
 EOF
 
