@@ -36,7 +36,7 @@ ast-grep scan --inspect entity --config "$(playbook_sgconfig)" "${fix[@]}" "$@" 
 grep -v '^sg: ' "$inspect" >&2 || true
 mapfile -t checked < <(sed -n 's/^sg: entity|file|\(.*\): language=[^,]*,appliedRuleCount=[1-9][0-9]*$/\1/p' "$inspect")
 rm -f -- "$inspect"
-if [ "${#checked[@]}" -gt 0 ] && grep -nIHE '(#|//|/[*])[[:space:]]*ast-grep-ignore' -- "${checked[@]}"; then
+if [ "${#checked[@]}" -gt 0 ] && grep -nIHE '((#|//|/[*]+)[[:space:]]*|^[[:space:]*]*)ast-grep-ignore' -- "${checked[@]}"; then
   echo "ast-grep-ignore switches a playbook check off. Change the code so the check passes instead." >&2
   status=1
 fi

@@ -35,6 +35,11 @@ if [ "${1:-}" = init ] && { [ -f "$baseline_declaration" ] || [ -f "$legacy_conf
   exit 0
 fi
 
+if ! declaration_readable "$baseline_declaration"; then
+  echo "playbook-rules: $baseline_declaration has no readable languages list, so nothing was changed. Write languages: with one '- name' line per language." >&2
+  exit 1
+fi
+
 declare -A upstream
 declare -A upstream_languages
 declare -A here

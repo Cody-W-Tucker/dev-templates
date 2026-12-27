@@ -72,6 +72,10 @@ playbook_check_declaration() {
   local root=$1 status=0 file language id reason hash line rest
   local -A upstream_ids upstream_languages upstream_language_of declared_languages_here
   [ -f "$root/checks/playbook.yml" ] || return 0
+  if ! declaration_readable "$root/checks/playbook.yml"; then
+    echo "checks/playbook.yml: no readable languages list, so no playbook rule would run. Write languages: with one '- name' line per language." >&2
+    return 1
+  fi
   while read -r file; do
     [ -n "$file" ] || continue
     upstream_ids[$(rule_id "$file")]=1

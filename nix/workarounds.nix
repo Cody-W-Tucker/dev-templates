@@ -200,7 +200,11 @@ let
       today,
       ...
     }@w:
-    value: builtins.foldl' (v: message: warn message v) value (review null today name w (sites w [ ]));
+    value:
+    if builtins.match "[0-9]{4}-[0-9]{2}-[0-9]{2}" w.reviewBy == null then
+      throw "Workaround `${name}` has reviewBy `${w.reviewBy}`; use a date such as 2027-01-31."
+    else
+      builtins.foldl' (v: message: warn message v) value (review null today name w (sites w [ ]));
 
   workaroundChecks =
     {

@@ -47,6 +47,10 @@ declared_languages() {
     inside && /^[[:space:]]*-/ {sub(/^[[:space:]]*-/, ""); emit($0)}' "$baseline_declaration" | sort -u
 }
 
+declaration_readable() {
+  [ ! -f "$1" ] || grep -qE '^languages:[[:space:]]*(\[[^]]*\][[:space:]]*)?(#.*)?$' "$1"
+}
+
 declared_off() {
   [ -f "$baseline_declaration" ] || return 0
   awk '
