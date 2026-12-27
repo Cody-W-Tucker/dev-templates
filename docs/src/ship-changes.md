@@ -42,7 +42,7 @@ Shared GitHub workflows are one-time opt-ins for each repository:
 | --- | --- |
 | Pull request checks | Every pull request runs the PR gate. Independent CI and the manual build run only for pull requests into the default branch. Merging requires authorization and green runs on the exact reviewed head. |
 | Repository protection | GitHub branch rulesets enforce pull requests, squash merges and required checks; a repository that cannot meet one requirement records a reasoned exception on its default branch. |
-| Scheduled input updates | An opt-in workflow updates `flake.lock` on a schedule or manual dispatch, runs your flake checks and opens a pull request when inputs change. |
+| Scheduled input updates | An opt-in workflow updates `flake.lock` on a schedule or manual dispatch and runs your flake checks. When inputs change, it opens a pull request, as a draft when the check fails. The run stays red until a later passing run makes the pull request ready. A failed update fails the run and opens no pull request. |
 
 ## What your authorization covers
 
