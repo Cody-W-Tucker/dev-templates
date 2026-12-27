@@ -60,8 +60,9 @@ List each deleted test in the change with what now proves it, so the reviewer se
 ## Prove the check
 
 Break the project on purpose in a way its user would notice, and confirm the check fails with a message that leads to the cause.
-Restore it and confirm the check passes.
-Report the check, the command that runs it, what it drives, and what it cannot see.
+When the check replaces tests, make several small realistic breaks instead, one at a time, covering what those tests guarded; keep a test until the check catches its break or you establish that no user would notice it.
+Restore the project after each break and confirm the check passes.
+Report the check, the command that runs it, what it drives, which breaks it caught and missed, and what it cannot see.
 
 ## References
 

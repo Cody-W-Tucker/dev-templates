@@ -16,7 +16,9 @@ List every test file and suite in a ledger in the change's description, each wit
 - **`probe`:** it reproduces a breakage upstream that a workaround covers. Make it that workaround's `probe`, the program that exits 0 while the breakage reproduces and 1 once it does not (see `playbook-workarounds`), so it fails the day upstream fixes it and the workaround can go.
 
 Nothing else stays.
-A test you are unsure about is `deleted`: if what it guarded matters, a scenario will show it breaking.
+When you are unsure about a test, break the behaviour it guards on purpose and run the project's checks and scenarios without that test, then restore the code.
+If one of them fails, or no user would notice the break, the test is `deleted`.
+If nothing fails and a user would notice, it is a `scenario`: add the one that catches the break before deleting the test.
 
 ## Going forward
 
@@ -25,5 +27,5 @@ Write a test only as a workaround's probe.
 
 ## Prove it
 
-Every test in the project appears in the ledger with an outcome, each `scenario` names the check that now drives it, and each `probe` sits on a declared workaround.
+Every test in the project appears in the ledger with an outcome, each `scenario` names the check that now drives it, each test you were unsure about names the break you made and what caught it or why no user would notice, and each `probe` sits on a declared workaround.
 `nix flake check` and the pipeline pass without the deleted tests.
