@@ -1,6 +1,15 @@
 flake_hosts() {
-  nix eval --option warn-dirty false --json "$1#nixosConfigurations" --apply builtins.attrNames 2>/dev/null |
-    jq -r '.[]' 2>/dev/null || true
+  local out err
+  err=$(mktemp)
+  if out=$(nix eval --option warn-dirty false --json "$1#nixosConfigurations" --apply builtins.attrNames 2>"$err"); then
+    rm -f "$err"
+    jq -r '.[]' <<<"$out"
+  elif grep -q "does not provide attribute" "$err"; then
+    rm -f "$err"
+  else
+    rm -f "$err"
+    return 1
+  fi
 }
 
 host_roots() {

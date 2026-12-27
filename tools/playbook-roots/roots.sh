@@ -69,7 +69,10 @@ heading() {
 
 hosts() {
   local list host result count
-  list=$(flake_hosts "$root")
+  if ! list=$(flake_hosts "$root"); then
+    heading "The flake does not evaluate, so its hosts and roots are unknown. nix eval .#nixosConfigurations shows why."
+    return 0
+  fi
   [ -n "$list" ] || return 0
   while IFS= read -r host; do
     if ! result=$(host_roots "$root" "$host" 2>/dev/null); then
@@ -149,7 +152,14 @@ code() {
 
 tree() {
   local top=$1 list host out tmp
-  list=$(flake_hosts "$root")
+  if [ ! -f flake.nix ]; then
+    echo "No NixOS hosts, so no needs to show."
+    return 0
+  fi
+  if ! list=$(flake_hosts "$root"); then
+    echo "The flake does not evaluate, so no needs to show. nix eval .#nixosConfigurations shows why."
+    return 0
+  fi
   if [ -z "$list" ]; then
     echo "No NixOS hosts, so no needs to show."
     return 0
@@ -174,21 +184,47 @@ upstream_base() {
 
 added() {
   local base baseref list host key base_json state work fresh lost
+  local base_hosts_cache base_list base_ok current_failed base_failed notice
   [ -f flake.nix ] || return 0
   base=$(upstream_base) || return 0
   [ -n "$(git diff "$base" --name-only -- '*.nix' flake.lock)" ] || return 0
-  list=$(flake_hosts "$root")
+
+  if ! list=$(flake_hosts "$root"); then
+    heading "Could not compare roots with the base, so nothing is listed: the current flake does not evaluate. nix eval .#nixosConfigurations shows why."
+    return 0
+  fi
   [ -n "$list" ] || return 0
 
   baseref="git+file://$root?rev=$base"
   state=${XDG_STATE_HOME:-$HOME/.local/state}/playbook/roots/$(printf '%s' "$root" | sha256sum | cut -c1-16)
   mkdir -p "$state"
   work=$(mktemp -d)
+  base_hosts_cache="$state/$base-hosts.list"
+  base_list=""
+  base_ok=1
+  if [ -e "$base_hosts_cache" ]; then
+    base_list=$(cat "$base_hosts_cache")
+  elif ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+    base_ok=0
+  elif ! git cat-file -e "$base:flake.nix" 2>/dev/null; then
+    base_list=""
+  elif base_list=$(flake_hosts "$baseref"); then
+    printf '%s' "$base_list" >"$state/$base-hosts.tmp"
+    mv "$state/$base-hosts.tmp" "$base_hosts_cache"
+  else
+    base_ok=0
+  fi
+
+  if [ "$base_ok" -eq 0 ]; then
+    rm -rf "$work"
+    heading "Could not compare ${list//$'\n'/, } with the base, so nothing is listed: the base flake does not evaluate. nix eval \"$baseref#nixosConfigurations\" shows why."
+    return 0
+  fi
 
   while IFS= read -r host; do
     key=$(printf '%s' "$host" | sha256sum | cut -c1-16)
     { host_roots "$root" "$host" >"$work/$key.json" 2>/dev/null || rm -f "$work/$key.json"; } &
-    if [ ! -e "$state/$base-$key.json" ]; then
+    if grep -Fxq -- "$host" <<<"$base_list" && [ ! -s "$state/$base-$key.json" ]; then
       {
         if host_roots "$baseref" "$host" >"$state/$base-$key.tmp" 2>/dev/null; then
           mv "$state/$base-$key.tmp" "$state/$base-$key.json"
@@ -201,11 +237,23 @@ added() {
   wait
 
   printf '{"roots":0,"unserved":[],"lost":[],"names":[]}' >"$work/empty.json"
+  current_failed=""
+  base_failed=""
   while IFS= read -r host; do
     key=$(printf '%s' "$host" | sha256sum | cut -c1-16)
-    [ -s "$work/$key.json" ] || continue
-    base_json="$state/$base-$key.json"
-    [ -s "$base_json" ] || base_json="$work/empty.json"
+    if [ ! -s "$work/$key.json" ]; then
+      current_failed="${current_failed:+$current_failed, }$host"
+      continue
+    fi
+    if grep -Fxq -- "$host" <<<"$base_list"; then
+      base_json="$state/$base-$key.json"
+      if [ ! -s "$base_json" ]; then
+        base_failed="${base_failed:+$base_failed, }$host"
+        continue
+      fi
+    else
+      base_json="$work/empty.json"
+    fi
     comm -13 <(all_roots <"$base_json" | sort -u) <(all_roots <"$work/$key.json" | sort -u) >"$work/$key.added" || true
     if [ -s "$work/$key.added" ]; then
       awk -F '\t' -v host="$host" 'FILENAME == ARGV[1] { added[$1] = 1; next } ($1 in added) { printf "  %s: %s (%s)\n", host, $1, $2 }' \
@@ -214,10 +262,23 @@ added() {
     awk -F '\t' -v host="$host" 'FILENAME == ARGV[1] { seen[$0] = 1; next } !($0 in seen) { printf "  %s: `%s` named %s\n", host, $1, $2 }' \
       <(lost_needs <"$base_json") <(lost_needs <"$work/$key.json") >>"$work/lost"
   done <<<"$list"
+  notice=""
+  if [ -n "$current_failed" ]; then
+    notice="current version does not evaluate for $current_failed (nix eval .#nixosConfigurations.<host>.config.system.build.toplevel.drvPath shows why)"
+  fi
+  if [ -n "$base_failed" ]; then
+    if [ -n "$notice" ]; then
+      notice="$notice; "
+    fi
+    notice="${notice}base version does not evaluate for $base_failed (nix eval \"$baseref#nixosConfigurations.<host>.config.system.build.toplevel.drvPath\" shows why)"
+  fi
   fresh=$(cat "$work/fresh" 2>/dev/null || true)
   lost=$(cat "$work/lost" 2>/dev/null || true)
   rm -rf "$work"
 
+  if [ -n "$notice" ]; then
+    heading "Could not compare these hosts with the base, so nothing is listed: $notice."
+  fi
   if [ -n "$fresh" ]; then
     heading "Roots this change adds that no need explains. Nothing in the project uses them, so their reason lives outside the code. Where someone relies on one and the reason is not obvious, declare the need in playbook.needs beside the code that serves it; otherwise leave it:"
     printf '%s\n' "$fresh"
