@@ -16,7 +16,7 @@ Green checks mean the pipeline passed, not that the change merged. When checks p
 
 If another pull request merges first and leaves your green branch behind, No Mistakes rebases it onto the default branch, revalidates it and pushes the new head automatically. If a branch changes after review, merge refuses until the new head is reviewed.
 
-After the merge lands, finishing prints a cleanup command for each worktree the merged work left behind. Run it and the worktree and its branch go only when they hold nothing the merge lacks. When they hold uncommitted files or commits outside the merge, it refuses and your agent asks you first.
+After the merge lands, finishing prints a cleanup command for each worktree the merged work left behind. Run it and the worktree and its branch go only when they hold nothing the merge lacks and a merged pull request from that branch has the given head. When they hold uncommitted files or commits outside the merge, it refuses and your agent asks you first. When GitHub cannot be reached, it removes nothing and says so.
 
 ## Sprints for multi-part goals
 
