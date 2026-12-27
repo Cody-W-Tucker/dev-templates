@@ -91,6 +91,10 @@ assert pinnedUntil "2027-01-01" == 42;
 assert !(builtins.tryEval (pinnedUntil "TBD")).success;
 assert !(builtins.tryEval (pinnedUntil "2027-13-01")).success;
 assert !(builtins.tryEval (pinnedUntil "2027-02-30")).success;
+assert !(builtins.tryEval (pinnedUntil "2027-02-29")).success;
+assert !(builtins.tryEval (pinnedUntil "1900-02-29")).success;
+assert pinnedUntil "2028-02-29" == 42;
+assert pinnedUntil "2000-02-29" == 42;
 assert lib.assertMsg (
   builtins.attrNames flakeChecks == [
     "workaround-fixed"

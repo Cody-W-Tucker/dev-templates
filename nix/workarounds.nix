@@ -4,6 +4,9 @@ let
   due = today: reviewBy: builtins.substring 0 8 (day today) >= day reviewBy;
   sentence = text: if builtins.match ".*[.!?]" text == null then "${text}." else text;
   joined = builtins.concatStringsSep ", ";
+  div4 = "(0[048]|1[26]|2[048]|3[26]|4[048]|5[26]|6[048]|7[26]|8[048]|9[26])";
+  div4Nonzero = "(0[48]|1[26]|2[048]|3[26]|4[048]|5[26]|6[048]|7[26]|8[048]|9[26])";
+  reviewByPattern = "([0-9]{4}-((0[13578]|1[02])-(0[1-9]|[12][0-9]|3[01])|(0[469]|11)-(0[1-9]|[12][0-9]|30)|02-(0[1-9]|1[0-9]|2[0-8]))|([0-9]{2}${div4Nonzero}|${div4}00)-02-29)";
 
   repoPath =
     file:
@@ -102,7 +105,7 @@ let
                 description = "The issue, pull request or commit that tracks the upstream fix.";
               };
               reviewBy = mkOption {
-                type = types.strMatching "[0-9]{4}-((0[13578]|1[02])-(0[1-9]|[12][0-9]|3[01])|(0[469]|11)-(0[1-9]|[12][0-9]|30)|02-(0[1-9]|1[0-9]|2[0-9]))";
+                type = types.strMatching reviewByPattern;
                 description = "A concrete date; from then on every build warns until the workaround is removed or reviewed again.";
               };
               breaks = mkOption {
@@ -201,7 +204,7 @@ let
       ...
     }@w:
     value:
-    if builtins.match "[0-9]{4}-((0[13578]|1[02])-(0[1-9]|[12][0-9]|3[01])|(0[469]|11)-(0[1-9]|[12][0-9]|30)|02-(0[1-9]|1[0-9]|2[0-9]))" w.reviewBy == null then
+    if builtins.match reviewByPattern w.reviewBy == null then
       throw "Workaround `${name}` has reviewBy `${w.reviewBy}`; use a date such as 2027-01-31."
     else
       builtins.foldl' (v: message: warn message v) value (review null today name w (sites w [ ]));
