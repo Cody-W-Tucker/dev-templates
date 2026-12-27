@@ -22,11 +22,11 @@ After the merge lands, finishing prints a cleanup command for each worktree the 
 
 A multi-part or cross-repo goal runs as a sprint by default. Your main agent is the orchestrator and gives each part to its own subagent.
 
-Each part is built in its own worktree from the sprint branch and stays there. Sprint status lists each part, its pull request and state, merged parts marked merged.
+Each part is built in its own worktree from the sprint branch and stays on it. Sprint status lists each part, its pull request and state, with merged parts marked merged.
 
-Each part ships through a light review run aimed at the sprint branch, without the lint step. When its checks pass, it merges into the sprint branch without waiting for your answer. Repository gates still run on every part.
+Each part then ships through a light review run aimed at the sprint branch, without the lint step, and merges there without waiting for your answer when its checks pass. Repository gates still run on every part.
 
-Decisions answered on part pull requests carry into the sprint run as settled, so review does not re-raise them. When the sprint ships, unmerged parts are listed and shipping continues; a merged part that landed after sync is left out until you sync and ship again. One pull request then carries the sprint into the default branch and waits for your review and authorization.
+Decisions answered on part pull requests carry into the sprint run as settled, so review does not re-raise them. When the sprint ships, unmerged parts are listed but do not block it, and a merged part that landed after sync is left out until you sync and ship again. One pull request then carries the sprint into the default branch and waits for your review and authorization.
 
 ## Stacked pull requests when you ask for layers
 
