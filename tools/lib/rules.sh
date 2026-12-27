@@ -56,7 +56,9 @@ declaration_readable() {
   [ ! -f "$1" ] || awk '
     BEGIN {status = 1}
     /^languages:/ {
-      if ($0 ~ /^languages:[[:space:]]*\[[^]]*\][[:space:]]*(#.*)?$/) {status = 0; exit}
+      if (seen) {status = 1; exit}
+      seen = 1
+      if ($0 ~ /^languages:[[:space:]]*\[[[:space:]]*([^][:space:],#]+([[:space:]]*,[[:space:]]*[^][:space:],#]+)*)?[[:space:]]*\][[:space:]]*(#.*)?$/) {status = 0; next}
       if ($0 !~ /^languages:[[:space:]]*(#.*)?$/) exit
       status = 0
       inside = 1
@@ -65,7 +67,7 @@ declaration_readable() {
     inside {
       if ($0 ~ /^[[:space:]]*(#|$)/) next
       if ($0 ~ /^[[:space:]]*-[[:space:]]+[^[:space:]#]+([[:space:]]+#.*|[[:space:]]*)$/) next
-      if ($0 ~ /^[^[:space:]#-][^:]*:/) {status = 0; exit}
+      if ($0 ~ /^[^[:space:]#-][^:]*:/) {inside = 0; next}
       status = 1
       exit
     }

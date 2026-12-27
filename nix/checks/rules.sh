@@ -27,6 +27,11 @@ done <<'EOF'
 languages:\n  - bash\n  - nix\n|bash nix
 languages: [bash, nix]\n|bash nix
 languages: [bash, nix] # why\n|bash nix
+languages: [bash # why]\n|refused
+languages: [bash nix]\n|refused
+languages:\n  - bash\nlanguages:\n  - nix\n|refused
+languages:\n\nlanguages:\n  - bash\n|refused
+languages: [bash]\nlanguages: [nix]\n|refused
 languages:\n|
 languages: []\n|
 languages: [\n  bash\n]\n|refused
