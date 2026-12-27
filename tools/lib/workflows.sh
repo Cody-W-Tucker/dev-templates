@@ -1,6 +1,6 @@
 playbook_check_workflows() {
   local root rel file json entries job_b64 step_b64 shell_b64 windows run_b64
-  local job step shell script ast status=0
+  local job step shell script ast pipe status=0
   local -a files=()
   root=$(playbook_project_root)
   shopt -s nullglob
@@ -62,41 +62,35 @@ playbook_check_workflows() {
       job=$(printf '%s' "$job_b64" | base64 -d)
       step=$(printf '%s' "$step_b64" | base64 -d)
       if ! ast=$(printf '%s\n' "$script" | sed -E 's/\$\{\{([^}]|\}[^}])*\}\}/word/g' | shfmt --to-json 2>&1); then
-        echo "$rel: job '$job' step '$step' run script cannot be parsed as shell (${ast//$'\n'/ }); fix the script so the pipe check can read it." >&2
-        status=1
+        echo "$rel: job '$job' step '$step' run script cannot be parsed as shell (${ast//$'\n'/ }); fix the script so the pipe check can read it." >&2; status=1
         continue
       fi
-      if jq -e '
+      if ! pipe=$(jq '
         def lit: [.Parts[]? | select(.Type == "Lit") | .Value] | join("");
         def optargs:
-          if length == 0 then []
-          elif .[0] == "--" then []
+          if length == 0 or .[0] == "--" then []
           elif ((.[0] | test("^[-+][^-+]*o$")) and (length >= 2)) then [.[0], .[1]] + (.[2:] | optargs)
           elif (.[0] | test("^[-+]")) then [.[0]] + (.[1:] | optargs)
           else [] end;
-        def set_on:
+        def is_set($pat):
           .Type == "CallExpr"
           and ((.Args | length) >= 3)
           and ((.Args[0] | lit) == "set")
           and (([.Args[1:][] | lit] | optargs) as $a
                | any(range(0; ($a | length) - 1);
-                     ($a[.] | test("^-[^-]*o")) and ($a[. + 1] == "pipefail")));
-        def set_off:
-          .Type == "CallExpr"
-          and ((.Args | length) >= 3)
-          and ((.Args[0] | lit) == "set")
-          and (([.Args[1:][] | lit] | optargs) as $a
-               | any(range(0; ($a | length) - 1);
-                     ($a[.] | test("^\\+[^+]*o")) and ($a[. + 1] == "pipefail")));
+                     ($a[.] | test($pat)) and ($a[. + 1] == "pipefail")));
+        def set_on: is_set("^-[^-]*o");
+        def set_off: is_set("^\\+[^+]*o");
         ([(.Stmts // [])[] | select(.Background != true) | select(.Cmd | set_on) | {offset: .Pos.Offset, on: true}]
          + [( .Stmts // [])[] | select(.Background != true) | select(.Cmd | set_off) | {offset: .Pos.Offset, on: false}]
          | sort_by(.offset)) as $toggles
         | any(.. | objects | select(.Type? == "BinaryCmd" and (.Op == "|" or .Op == "|&")) | .OpPos.Offset;
             . as $p
             | ([$toggles[] | select(.offset < $p)] | last | .on | not))
-      ' <<<"$ast" >/dev/null; then
-        echo "$rel: job '$job' step '$step' pipes commands without pipefail, so a failed left side reads as success. GitHub's default bash -e has no pipefail; set 'shell: bash' on the step or 'defaults: run: shell: bash' in the job or workflow, which gives -eo pipefail." >&2
-        status=1
+      ' <<<"$ast" 2>&1); then
+        echo "$rel: job '$job' step '$step' run script cannot be parsed as shell (${pipe//$'\n'/ }); fix the script so the pipe check can read it." >&2; status=1
+      elif [ "$pipe" = true ]; then
+        echo "$rel: job '$job' step '$step' pipes commands without pipefail, so a failed left side reads as success. GitHub's default bash -e has no pipefail; set 'shell: bash' on the step or 'defaults: run: shell: bash' in the job or workflow, which gives -eo pipefail." >&2; status=1
       fi
     done <<<"$entries"
   done
