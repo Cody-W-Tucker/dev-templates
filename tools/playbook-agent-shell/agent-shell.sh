@@ -31,20 +31,64 @@ key=$(
   } | sha256sum | cut -c1-32
 )
 env_file=$cache/$key.sh
+claim_dir=
+
+stale() {
+  [ -e "$env_file" ] && [ ! -s "$env_file" ] &&
+    [ -n "$(find "$env_file" -maxdepth 0 -mmin +1 -print -quit 2>/dev/null)" ]
+}
+
+warn_failure() {
+  local err_file=$1
+  {
+    printf 'playbook-agent-shell: the dev shell did not load; using the baseline shell. It will be retried after about a minute.\n'
+    { grep -v '^[[:space:]]*$' -- "$err_file" 2>/dev/null || true; } | tail -n 5 | cut -c 1-200 | sed 's/^/  /'
+  } >&2
+}
+
+evaluate_env() {
+  local tmp_file err_file created=0
+  tmp_file=$(mktemp "$env_file.XXXXXX")
+  err_file=$tmp_file.err
+  trap 'rm -f -- "$tmp_file" "$err_file"; if [ -n "$claim_dir" ]; then rmdir -- "$claim_dir" 2>/dev/null || true; fi' EXIT
+  if PATH=$agent_path nix print-dev-env --option warn-dirty false "$root" >"$tmp_file" 2>"$err_file"; then
+    mv -f -- "$tmp_file" "$env_file"
+    rm -f -- "$tmp_file" "$err_file"
+    trap - EXIT
+    return 0
+  fi
+  : >"$tmp_file"
+  if [ -e "$env_file" ]; then
+    if [ ! -s "$env_file" ]; then
+      touch -- "$env_file" 2>/dev/null || true
+    fi
+  elif ln "$tmp_file" "$env_file" 2>/dev/null; then
+    created=1
+  else
+    [ -e "$env_file" ]
+  fi
+  if [ "$created" -eq 1 ] && [ ! -s "$env_file" ]; then
+    warn_failure "$err_file"
+  fi
+  rm -f -- "$tmp_file" "$err_file"
+  trap - EXIT
+  return 1
+}
 
 if [ ! -e "$env_file" ]; then
   mkdir -p "$cache"
-  tmp_file=$(mktemp "$env_file.XXXXXX")
-  trap 'rm -f -- "$tmp_file"' EXIT
-  if PATH=$agent_path nix print-dev-env --option warn-dirty false "$root" >"$tmp_file" 2>/dev/null; then
-    mv -f -- "$tmp_file" "$env_file"
-  else
-    : >"$tmp_file"
-    ln "$tmp_file" "$env_file" 2>/dev/null || [ -e "$env_file" ]
-  fi
-  rm -f -- "$tmp_file"
-  trap - EXIT
+  evaluate_env || true
   find "$cache" -maxdepth 1 -name '*.sh' -mmin +1440 -delete 2>/dev/null || true
+elif stale; then
+  if mkdir -- "$env_file.retry" 2>/dev/null; then
+    claim_dir=$env_file.retry
+    if stale; then
+      evaluate_env || true
+    fi
+    rmdir -- "$claim_dir" 2>/dev/null || true
+    claim_dir=
+    find "$cache" -maxdepth 1 -name '*.sh' -mmin +1440 -delete 2>/dev/null || true
+  fi
 fi
 
 [ -s "$env_file" ] || run "$@"
