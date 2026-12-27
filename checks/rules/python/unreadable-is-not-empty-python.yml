@@ -10,17 +10,17 @@ utils:
   empty-value:
     any:
       - kind: list
-        regex: '^\[\]$'
+        regex: '^\[\s*\]$'
       - kind: dictionary
-        regex: '^\{\}$'
+        regex: '^\{\s*\}$'
       - kind: string
         regex: '^([bBfFrRuU]*(""|''''|""""""|''''''''''''))$'
       - kind: integer
         regex: '^0$'
       - kind: tuple
-        regex: '^\(\)$'
+        regex: '^\(\s*\)$'
       - kind: call
-        regex: '^(set|dict|list|tuple|frozenset|bytearray)\(\s*\)$'
+        regex: '^(set|dict|list|tuple|frozenset|bytearray|str|bytes|int)\(\s*\)$'
   returns-empty:
     kind: return_statement
     has:

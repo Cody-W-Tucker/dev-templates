@@ -108,6 +108,39 @@ invalid:
   - |
     try:
         run()
+    except OSError:
+        return str()
+  - |
+    try:
+        run()
+    except OSError:
+        return bytes()
+  - |
+    try:
+        run()
+    except OSError:
+        return int()
+  - |
+    try:
+        run()
+    except OSError:
+        return [
+        ]
+  - |
+    try:
+        run()
+    except OSError:
+        return {
+        }
+  - |
+    try:
+        run()
+    except OSError:
+        return (
+        )
+  - |
+    try:
+        run()
     except (ValueError, OSError):
         return 0
   - |
