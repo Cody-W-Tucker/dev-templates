@@ -38,6 +38,30 @@ stale() {
     [ -n "$(find "$env_file" -maxdepth 0 -mmin +0 -print -quit 2>/dev/null)" ]
 }
 
+acquire_claim() {
+  mkdir -- "$env_file.retry" 2>/dev/null && return 0
+  local pid
+  pid=$(cat -- "$env_file.retry/pid" 2>/dev/null || true)
+  case $pid in
+    '' | *[!0-9]*)
+      [ -n "$(find "$env_file.retry" -maxdepth 0 -mmin +0 -print -quit 2>/dev/null)" ] || return 1
+      ;;
+    *)
+      kill -0 "$pid" 2>/dev/null && return 1
+      ;;
+  esac
+  rm -f -- "$env_file.retry/pid" 2>/dev/null || true
+  rmdir -- "$env_file.retry" 2>/dev/null || return 1
+  mkdir -- "$env_file.retry" 2>/dev/null
+}
+
+release_claim() {
+  [ -n "$claim_dir" ] || return 0
+  [ "$(cat -- "$claim_dir/pid" 2>/dev/null || true)" = "$$" ] || return 0
+  rm -f -- "$claim_dir/pid" 2>/dev/null || true
+  rmdir -- "$claim_dir" 2>/dev/null || true
+}
+
 warn_failure() {
   local err_file=$1
   {
@@ -50,7 +74,7 @@ evaluate_env() {
   local tmp_file err_file created=0
   tmp_file=$(mktemp "$env_file.XXXXXX")
   err_file=$tmp_file.err
-  trap 'rm -f -- "$tmp_file" "$err_file"; if [ -n "$claim_dir" ]; then rmdir -- "$claim_dir" 2>/dev/null || true; fi' EXIT
+  trap 'rm -f -- "$tmp_file" "$err_file"; release_claim' EXIT
   if PATH=$agent_path nix print-dev-env --option warn-dirty false "$root" >"$tmp_file" 2>"$err_file"; then
     mv -f -- "$tmp_file" "$env_file"
     rm -f -- "$tmp_file" "$err_file"
@@ -78,19 +102,17 @@ evaluate_env() {
 if [ ! -e "$env_file" ]; then
   mkdir -p "$cache"
   evaluate_env || true
-  find "$cache" -maxdepth 1 \( -name '*.sh' -o -name '*.sh.*' \) -mmin +1440 -delete 2>/dev/null || true
+  find "$cache" -maxdepth 1 \( -name '*.sh' -o -name '*.sh.*' \) -type f -mmin +1440 -delete 2>/dev/null || true
 elif stale; then
-  if mkdir -- "$env_file.retry" 2>/dev/null || {
-    find "$env_file.retry" -maxdepth 0 -mmin +9 -delete 2>/dev/null || true
-    mkdir -- "$env_file.retry" 2>/dev/null
-  }; then
+  if acquire_claim; then
     claim_dir=$env_file.retry
+    printf '%s\n' "$$" > "$claim_dir/pid" 2>/dev/null || true
     if stale; then
       evaluate_env || true
     fi
-    rmdir -- "$claim_dir" 2>/dev/null || true
+    release_claim
     claim_dir=
-    find "$cache" -maxdepth 1 \( -name '*.sh' -o -name '*.sh.*' \) -mmin +1440 -delete 2>/dev/null || true
+    find "$cache" -maxdepth 1 \( -name '*.sh' -o -name '*.sh.*' \) -type f -mmin +1440 -delete 2>/dev/null || true
   fi
 fi
 
