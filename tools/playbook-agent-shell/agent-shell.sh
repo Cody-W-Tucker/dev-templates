@@ -31,116 +31,26 @@ key=$(
   } | sha256sum | cut -c1-32
 )
 env_file=$cache/$key.sh
-claim_dir=
-claim_inode=
-
-old_enough() {
-  local mtime now
-  mtime=$(stat -c '%Y' -- "$1" 2>/dev/null) || return 1
-  now=$(date +%s) || return 1
-  [ $((now - mtime)) -ge 60 ]
-}
 
 stale() {
-  [ -e "$env_file" ] && [ ! -s "$env_file" ] && old_enough "$env_file"
+  [ -e "$env_file" ] && [ ! -s "$env_file" ] &&
+    [ -n "$(find "$env_file" -maxdepth 0 -mmin +1 -print -quit 2>/dev/null)" ]
 }
 
-proc_rest() {
-  local s
-  s=$(cat -- "/proc/$1/stat" 2>/dev/null || true)
-  [ -n "$s" ] || return 1
-  printf '%s\n' "${s##*) }"
-}
-
-claim_token() {
-  local rest
-  rest=$(proc_rest "$$") || rest=
-  if [ -n "$rest" ]; then
-    local -a f=()
-    read -ra f <<< "$rest"
-    if [ -n "${f[19]-}" ]; then
-      printf '%s %s\n' "$$" "${f[19]}"
-      return 0
-    fi
-  fi
-  printf '%s\n' "$$"
-}
-
-holder_alive() {
-  local pid=$1 start=${2-}
-  case $pid in
-    '' | *[!0-9]*) return 1 ;;
-  esac
-  if [ -n "$start" ]; then
-    local rest
-    rest=$(proc_rest "$pid") || return 1
-    local -a f=()
-    read -ra f <<< "$rest"
-    case ${f[0]-} in
-      Z | X | x) return 1 ;;
-    esac
-    [ "${f[19]-}" = "$start" ]
-    return $?
-  fi
-  kill -0 "$pid" 2>/dev/null
-}
-
-write_claim_token() {
-  printf '%s\n' "$(claim_token)" > "$env_file.retry/pid" 2>/dev/null || true
-}
-
-claim_still_mine() {
-  [ -n "$claim_inode" ] &&
-    [ "$(stat -c '%i' -- "$env_file.retry" 2>/dev/null || true)" = "$claim_inode" ] &&
-    [ "$(cat -- "$env_file.retry/pid" 2>/dev/null || true)" = "$(claim_token)" ]
-}
-
-acquire_claim() {
-  if mkdir -- "$env_file.retry" 2>/dev/null; then
-    claim_inode=$(stat -c '%i' -- "$env_file.retry" 2>/dev/null || true)
-    write_claim_token
-    claim_still_mine || return 1
-    return 0
-  fi
-  local pid start
-  read -r pid start <<< "$(cat -- "$env_file.retry/pid" 2>/dev/null || true)"
-  if holder_alive "$pid" "$start"; then
-    return 1
-  fi
-  case $pid in
-    '' | *[!0-9]*)
-      old_enough "$env_file.retry" || return 1
-      ;;
-  esac
-  rm -f -- "$env_file.retry/pid" 2>/dev/null || true
-  rmdir -- "$env_file.retry" 2>/dev/null || return 1
-  mkdir -- "$env_file.retry" 2>/dev/null || return 1
-  claim_inode=$(stat -c '%i' -- "$env_file.retry" 2>/dev/null || true)
-  write_claim_token
-  claim_still_mine || return 1
-  return 0
-}
-
-release_claim() {
-  [ -n "$claim_dir" ] || return 0
-  claim_still_mine || return 0
-  rm -f -- "$claim_dir/pid" 2>/dev/null || true
-  rmdir -- "$claim_dir" 2>/dev/null || true
-}
-
-warn_failure() {
-  local err_file=$1
-  {
-    printf 'playbook-agent-shell: the dev shell did not load; using the baseline shell. It will be retried after about a minute.\n'
-    { grep -v '^[[:space:]]*$' -- "$err_file" 2>/dev/null || true; } | tail -n 5 | cut -c 1-200 | sed 's/^/  /'
-  } >&2
+warn_dev_shell() {
+  printf 'playbook-agent-shell: the dev shell did not load; using the baseline shell. It will be retried after about a minute.\n' >&2
+  { grep -v '^[[:space:]]*$' || true; } | tail -n 5 | cut -c 1-200 | sed 's/^/  /' >&2
 }
 
 evaluate_env() {
-  local tmp_file err_file created=0
-  tmp_file=$(mktemp "$env_file.XXXXXX")
+  local tmp_file err_file mktemp_error created=0
+  if ! mktemp_error=$(mktemp "$env_file.XXXXXX" 2>&1); then
+    printf '%s\n' "$mktemp_error" | warn_dev_shell
+    return 1
+  fi
+  tmp_file=$mktemp_error
   err_file=$tmp_file.err
-  trap 'rm -f -- "$tmp_file" "$err_file"; release_claim' EXIT
+  trap 'rm -f -- "$tmp_file" "$err_file"' EXIT
   if PATH=$agent_path nix print-dev-env --option warn-dirty false "$root" >"$tmp_file" 2>"$err_file"; then
     mv -f -- "$tmp_file" "$env_file"
     rm -f -- "$tmp_file" "$err_file"
@@ -158,7 +68,7 @@ evaluate_env() {
     [ -e "$env_file" ]
   fi
   if [ "$created" -eq 1 ] && [ ! -s "$env_file" ]; then
-    warn_failure "$err_file"
+    warn_dev_shell <"$err_file"
   fi
   rm -f -- "$tmp_file" "$err_file"
   trap - EXIT
@@ -166,17 +76,15 @@ evaluate_env() {
 }
 
 if [ ! -e "$env_file" ]; then
-  mkdir -p "$cache"
-  evaluate_env || true
-  find "$cache" -maxdepth 1 \( -name '*.sh' -o -name '*.sh.*' \) -type f -mmin +1440 -delete 2>/dev/null || true
+  if mkdir_error=$(mkdir -p "$cache" 2>&1); then
+    evaluate_env || true
+    find "$cache" -maxdepth 1 \( -name '*.sh' -o -name '*.sh.*' \) -type f -mmin +1440 -delete 2>/dev/null || true
+  else
+    printf '%s\n' "$mkdir_error" | warn_dev_shell
+  fi
 elif stale; then
-  if acquire_claim; then
-    claim_dir=$env_file.retry
-    if stale; then
-      evaluate_env || true
-    fi
-    release_claim
-    claim_dir=
+  if (exec 9<"$env_file"; flock -n 9 && stale && touch -- "$env_file"); then
+    evaluate_env || true
     find "$cache" -maxdepth 1 \( -name '*.sh' -o -name '*.sh.*' \) -type f -mmin +1440 -delete 2>/dev/null || true
   fi
 fi
