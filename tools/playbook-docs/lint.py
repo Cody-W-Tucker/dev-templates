@@ -538,9 +538,13 @@ def check_coverage(root: Path, pages: list[tuple[str, Path]], errors: list[str])
             errors.append(f'docs/coverage.toml:1: "{key}" must be a list of globs')
             return files
         for pattern in globs:
-            if Path(pattern).is_absolute() or ".." in Path(pattern).parts:
+            if (
+                not pattern.strip()
+                or Path(pattern).is_absolute()
+                or ".." in Path(pattern).parts
+            ):
                 errors.append(
-                    f'docs/coverage.toml:1: "{pattern}" in {key} must stay inside the repository'
+                    f'docs/coverage.toml:1: "{pattern}" in {key} must be a non-empty glob inside the repository'
                 )
                 continue
             found = {
