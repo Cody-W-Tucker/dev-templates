@@ -1,0 +1,68 @@
+openapi: 3.0.3
+info:
+  title: My API
+  version: 0.1.0
+  description: Greets people by name.
+servers:
+  - url: http://127.0.0.1:8080
+    description: The server, run locally.
+tags:
+  - name: service
+    description: Whether the service is up.
+  - name: greetings
+    description: Greetings.
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      summary: Check the service
+      description: Answers when the service is ready for requests.
+      tags: [service]
+      responses:
+        "204":
+          description: The service is ready.
+  /greetings/{name}:
+    get:
+      operationId: getGreeting
+      summary: Greet someone
+      description: Returns a greeting for the named person.
+      tags: [greetings]
+      parameters:
+        - name: name
+          in: path
+          required: true
+          description: Who to greet.
+          schema:
+            type: string
+            maxLength: 100
+      responses:
+        "200":
+          description: The greeting.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Greeting"
+        "400":
+          description: The name is blank or too long.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+components:
+  schemas:
+    Greeting:
+      type: object
+      description: A greeting.
+      required: [message]
+      properties:
+        message:
+          type: string
+          description: The greeting's text.
+    Error:
+      type: object
+      description: What went wrong.
+      required: [message]
+      properties:
+        message:
+          type: string
+          description: A description of the error.

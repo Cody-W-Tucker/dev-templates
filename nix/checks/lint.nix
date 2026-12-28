@@ -15,6 +15,7 @@ let
     "vendor"
     "integrations"
     "skills"
+    "src/api"
     "src/astro"
     "src/bun"
     "src/elixir"

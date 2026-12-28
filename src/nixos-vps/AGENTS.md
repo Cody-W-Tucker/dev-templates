@@ -9,6 +9,8 @@ This project started from the playbook `nixos-vps` template: NixOS servers on a 
 - `secrets/<name>.yaml` is that server's sops file, encrypted for the person's age key and the server's SSH host key, as listed in `.sops.yaml`.
 - Every `.nix` file in `hosts/<name>/` is part of that server; `vps-tunnel` writes `cloudflared.nix` there.
 - Add an application as a module under `modules/` with its own `vps.*` enable option, or in a host's `default.nix` when only that server runs it.
+- Write a service of your own as `systemd-nix.units."<name>.service"`, with systemd's own section and setting names; a misspelled or invalid setting then fails evaluation instead of being ignored on the server. Keep using NixOS's `services.*` for software it already packages.
+- Run an API made from the playbook `api` template by adding its flake as an input and its `nixosModules.default` to `serverModules`, then setting `services.<name>.enable` in the host.
 - Publish a site by adding its hostname to `vps.cloudflared.ingress` and asking the person to run `vps-tunnel <name>`, which needs their Cloudflare login; serve it from nginx through `vps.web.sites` only when it must not go through Cloudflare.
 
 ## Checks

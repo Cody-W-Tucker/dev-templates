@@ -1,0 +1,6 @@
+commands:
+  format: nix fmt
+  lint: nix flake check && nix run .#lint && nix run .#api-breaking
+
+ci:
+  rebase_behind: true

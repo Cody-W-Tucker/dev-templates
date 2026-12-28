@@ -6,6 +6,7 @@ let
         inherit description;
       })
       {
+        api = "HTTP API from an OpenAPI contract, with a Go server and a systemd service";
         astro = "Astro development environment";
         bun = "Bun development environment";
         elixir = "Elixir development environment";

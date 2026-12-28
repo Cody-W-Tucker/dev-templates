@@ -7,6 +7,10 @@
       url = "github:Mic92/sops-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    systemd-nix = {
+      url = "https://flakehub.com/f/lucperkins/systemd.nix/0.1";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     # nixperf: ignore[PERF078]
     playbook = {
       url = "github:Cody-W-Tucker/dev-templates";
@@ -28,6 +32,10 @@
       serverModules = [
         inputs.sops-nix.nixosModules.sops
         inputs.playbook.nixosModules.workarounds
+        {
+          key = "systemd-nix";
+          imports = [ inputs.systemd-nix.nixosModules.default ];
+        }
         { playbook.today = self.lastModifiedDate; }
         ./modules
       ];
