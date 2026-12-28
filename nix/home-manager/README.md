@@ -24,9 +24,9 @@ The module adds configuration for each harness that Home Manager has an option f
 | --- | --- |
 | Claude Code | Language server plugin, ratchet `PreToolUse` hook, end-of-turn `Stop` hook, and optional agent shell. |
 | Codex | Ratchet `PreToolUse` hook and end-of-turn `Stop` hook. |
-| OpenCode | Language server config, ratchet shell command hook, end-of-turn check after a successful run, and optional agent shell. |
+| OpenCode | Post-edit rule warnings in the edit result, ratchet shell command hook, end-of-turn check after a successful run, and optional agent shell. |
 | Pi | Language server config, end-of-turn check extension, optional `interactiveContext` for sessions No Mistakes did not start, and optional agent shell. |
-| Antigravity CLI | Ratchet `PreToolUse` hook and end-of-turn `Stop` hook. |
+| Antigravity CLI | Ratchet `PreToolUse` hook, post-edit rule warnings in the edit result, and end-of-turn `Stop` hook. |
 | Grok | Language server config when `programs.playbook.grok` is enabled. |
 
 The module also installs the shared skill bundle from the playbook plus the No Mistakes skill. On Linux, it runs the No Mistakes daemon as a systemd user service under `~/.no-mistakes`. A Home Manager switch to a newer No Mistakes version restarts the daemon and interrupts a pipeline run in flight.

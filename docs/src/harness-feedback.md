@@ -7,14 +7,16 @@ flowchart LR
   you(["You"]) -->|"enable programs.playbook"| hm["Home Manager module"]
   hm -->|"writes hooks and plugins into"| harnesses["Claude Code, Codex, OpenCode,<br/>Pi and Antigravity"]
   hm -->|"adds language server when enabled"| grok["Grok"]
-  harnesses -->|"Claude Code, OpenCode and Pi read"| lsp["playbook-lsp<br/>project rules"]
+  harnesses -->|"Claude Code and Pi read"| lsp["playbook-lsp<br/>project rules"]
   grok -->|"reads project rules through"| lsp
+  harnesses -->|"OpenCode and Antigravity append after edits"| editwarn["Post-edit rule warnings<br/>project rules"]
   harnesses -->|"Claude Code, Codex, Antigravity and OpenCode run"| ratchet["Ratchet<br/>pre-call guardrails"]
   harnesses -->|"each stops through"| turn["Turn check<br/>format and Nix evaluation"]
   harnesses -->|"Claude Code, OpenCode and Pi run commands in"| shell["Agent shell<br/>baseline runtime plus dev shell"]
   turn -->|"reports changed files and broken hosts"| project["Your project"]
   shell -->|"loads the project's dev shell"| project
   lsp -->|"reads rules from"| project
+  editwarn -->|"reads rules from"| project
   ratchet -->|"reads guidance from"| project
   hm -->|"exposes the skill bundle"| skills["Shared skills"]
   skills -->|"system configuration links into harnesses"| harnesses
@@ -25,7 +27,7 @@ flowchart LR
 | Part | How it's set up now | Lives in |
 | --- | --- | --- |
 | Home Manager module | One option configures each detected harness and exposes shared skills, the agent shell and the No Mistakes daemon. | [Home Manager module](../../nix/home-manager/) |
-| Harness bridge | One bridge answers turn checks and serves project rules as language-server diagnostics. | [Harness package](../../harness/playbook-harness/) |
+| Harness bridge | One bridge answers turn checks, appends post-edit rule warnings and serves project rules as language-server diagnostics. | [Harness package](../../harness/playbook-harness/) |
 | Turn check and shell | The turn check formats changed files and evaluates Nix; the shell loads the project dev shell without `.envrc`. | [Turn check](../../tools/playbook-turn-check/) · [Turn check package](../../nix/turn-check.nix) · [Agent shell](../../harness/playbook-agent-shell/) |
 | Rules and guardrails | Ratchet compiles project guidance into pre-call checks; the language server serves ast-grep rules. | [Ratchet](../../vendor/ratchet/) · [Language server](../../tools/playbook-lsp/) · [Skills linking](../../tools/playbook-skills/) |
 
@@ -33,7 +35,8 @@ flowchart LR
 
 The module gives each harness the feedback it can take, so the five wired harnesses differ.
 
-- **Editor diagnostics:** Claude Code, OpenCode, Pi and opted-in Grok; not Codex or Antigravity.
+- **Editor diagnostics:** Claude Code, Pi and opted-in Grok; not Codex, OpenCode or Antigravity.
+- **Post-edit rule warnings:** OpenCode and Antigravity append broken rules to the edit result; Codex gets neither.
 - **Pre-call guardrails:** Claude Code, Codex and Antigravity check tool calls, OpenCode checks shell commands; Pi and Grok get none.
 - **End-of-turn checks:** Claude Code, Codex, OpenCode, Pi and Antigravity; Grok's stop hook cannot answer its agent.
 - **Agent shell:** Claude Code, OpenCode and Pi only.
