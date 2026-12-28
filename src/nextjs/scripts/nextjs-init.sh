@@ -226,8 +226,15 @@ const block = `
       "@typescript-eslint/only-throw-error": "error",
     },
   },`;
+const vendoredIgnores = `
+    ".agents/**",
+    ".claude/**",`;
 const insertAt = nextTsIndex + nextTsAnchor.length;
-fs.writeFileSync(file, source.slice(0, insertAt) + block + source.slice(insertAt));
+const ignoresAt = globalIgnoresIndex + globalIgnoresAnchor.length;
+fs.writeFileSync(
+  file,
+  source.slice(0, insertAt) + block + source.slice(insertAt, ignoresAt) + vendoredIgnores + source.slice(ignoresAt)
+);
 EOF
 
 cat >.prettierrc <<'EOF'
