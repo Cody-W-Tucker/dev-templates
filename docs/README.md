@@ -1,6 +1,6 @@
 # docs
 
-This directory is the playbook's human-experience manual. It builds with mdBook from `docs/src/` and publishes to GitHub Pages on every push to `main`.
+This directory is the playbook's manual. It builds with mdBook from `docs/src/` and publishes to GitHub Pages on every push to `main`.
 
 ## Layout
 
@@ -11,9 +11,9 @@ This directory is the playbook's human-experience manual. It builds with mdBook 
 | `AGENTS.md` | Project-specific instructions for anyone writing in `docs/src/`. |
 | `source-links.sh`, `diagrams.css`, `mermaid-init.js` | Symlinks to `starter/docs/`, shared with project manuals. |
 
-The manual describes what a person using the playbook experiences. Each feature page ends with `## How it's built` links to the top-level source files. Read the published book at <https://cody-w-tucker.github.io/dev-templates/>.
+The manual maps how the playbook fits together. Each page shows one purpose: a map of its parts, where each part lives, and the gaps between them. Read the published book at <https://cody-w-tucker.github.io/dev-templates/>.
 
-The No Mistakes `document` step updates `docs/src/` from the user experience in the change. Agents read the book for expected behavior and leave page edits to that step unless the person asks them to edit a page.
+The No Mistakes `document` step updates the pages that own the changed files. Agents read the book to learn how the parts connect and leave page edits to that step unless the person asks them to edit a page.
 
 ## Commands
 

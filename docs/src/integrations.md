@@ -1,25 +1,39 @@
 # Add optional integrations
 
-Playbook's core stays small so every project carries only what applies broadly. Outside tools that fit specific kinds of projects ship as optional integrations offered only where they apply.
+Optional outside tools ship as small packages with a record that says what they give the loop and when to offer them. A project adds only the packages the person accepts, and each tool's skill arrives with its package.
 
-## Available integrations
+```mermaid
+flowchart TB
+  you(["You"]) -->|"run playbook-doctor"| doctor["playbook-doctor"]
+  record["integration.json<br/>applies, package, setup, status"] -->|"tested against project file"| doctor
+  doctor -->|"finds package missing and applies"| offer["Offer line"]
+  offer -->|"offers it for your acceptance"| you
+  you -->|"accept an integration"| boot["Bootstrap Integrate step"]
+  boot -->|"adds the package to"| shell["Default dev shell"]
+  boot -->|"hands setup to a new session"| you
+  shell -->|"puts program and skill on PATH"| skills["playbook-skills"]
+  skills -->|"links integration skill into"| project["Project skills folders"]
+  shell -->|"record names a check, so lint runs"| lint["playbook-integrations run"]
+  lint -->|"runs program check only when ready path exists"| program["Packaged program check"]
+  doctor -->|"reports on dev shell"| shell
+```
 
-| Integration | Applies to | What you get |
+| Part | How it's set up now | Lives in |
 | --- | --- | --- |
-| **Langfuse** | Projects running coding agents | Query your Langfuse deployment for turn costs, tool failures and recurring corrections directly from your dev shell. |
-| **Ghost** | Astro and Next.js websites | Keep brand voice and visual judgment in `.ghost/` pulled only when a task needs it, instead of bloating `AGENTS.md`. |
-| **Tear** | JavaScript services and queues | Drive a stateful root through seeded and overlapping action orders, shrinking concurrency or state bugs into a replayable token. |
+| Integration records | Each record states its status, what it serves and holds, the applicability test, package, setup, and when to settle or retire it. | [Integration registry](../../integrations/) |
+| Doctor offers | Doctor tests each non-retired record against the project and offers it when its package is missing from the dev shell; offers never fail. | [Doctor](../../tools/playbook-doctor/) · [Integration tool](../../tools/playbook-integrations/) |
+| Skill linking | An integration's skill is linked while its package is on the dev shell and unlinked when the package leaves. | [Skills linking](../../tools/playbook-skills/) |
+| Integration checks | `playbook-integrations run` runs a record's check only when its ready path exists. Bootstrap adds it to lint; the doctor does not check that it did. | [Integration tool](../../tools/playbook-integrations/) |
+| Ghost | Trial brand and voice guidance in `.ghost/` for Astro and Next.js sites, loaded only when a task needs it. | [Ghost](../../integrations/ghost/) |
+| Langfuse | Settled CLI and skill to query harness traces in a Langfuse deployment for turn costs, tool failures and repeated corrections. | [Langfuse](../../integrations/langfuse/) |
+| Tear | Trial model runs that drive stateful roots through overlapping action orders and shrink failures to replay tokens. | [Tear](../../integrations/tear/) |
 
-## How offers work
+## From offer to wired package
 
-During bootstrap or a doctor check, Playbook inspects your project and offers only integrations that fit and are not wired into your dev shell yet. You accept only what you want.
+An offer asks for a decision; wiring is one package on the dev shell, and setup stays with the person.
 
-Declining an integration is not a failure and never blocks a pull request. The doctor keeps offering declined integrations on future checks in case your project grows into them later.
-
-## How it's built
-
-- [Integration registry](../../integrations/)
-- [Integration matcher](../../tools/playbook-integrations/)
-- [Langfuse integration](../../integrations/langfuse/)
-- [Ghost integration](../../integrations/ghost/)
-- [Tear integration](../../integrations/tear/)
+- **What goes in:** non-retired records and each applicability test's project file, such as `package.json` or `flake.lock`.
+- **What comes out:** offers for missing applicable packages; accepted packages on dev shell, skills linked, checks in lint when named.
+- **Who uses it:** you decide; bootstrap wires and hands off setup; `playbook-integrations run` checks in lint.
+- **What it relies on:** program on `PATH` and skill under `share/skills`; `ready` path before check.
+- **What you can change:** decline an offer, which returns later; move a record between trial, settled and retired.

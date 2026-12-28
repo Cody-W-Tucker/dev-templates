@@ -11,7 +11,7 @@ Write for a developer working with coding agents in Nix flake repositories.
 - `ship-changes.md`: How do changes move from worktree to merge, what pauses for my answer, and what runs automatically?
 - `verify-changes.md`: How does the playbook prove changes right without accumulating unit-test suites?
 - `workarounds-and-roots.md`: How do dated workarounds and recorded user needs keep temporary hacks and unexplained entry points from rotting?
-- `add-manual.md`: How does a project keep a human-experience manual accurate, and when does the published book update?
+- `add-manual.md`: How does a project keep a map of its system accurate, and when does the published book update?
 - `integrations.md`: Which optional outside capabilities can the doctor offer, and what does each add?
 - `feedback-loop.md`: How do misfiring checks, proven lessons and guidance checks flow back into the playbook?
 

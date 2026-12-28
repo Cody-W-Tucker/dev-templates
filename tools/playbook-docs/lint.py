@@ -1,12 +1,12 @@
 import posixpath
 import re
 import sys
+import tomllib
 from pathlib import Path
 
 MAX_README_LINES = 40
 MAX_SENTENCE_WORDS = 35
 MAX_ITEM_WORDS = 65
-MAX_SOURCE_LINKS = 6
 
 LINK_RE = re.compile(r"!?\[([^\]]*)\]\(([^)]+)\)")
 INLINE_CODE_RE = re.compile(r"`([^`]+)`")
@@ -14,6 +14,11 @@ URL_RE = re.compile(r"https?://[^\s`)\]>]+")
 FENCE_RE = re.compile(r"^(\s*)(`{3,}|~{3,})(.*)$")
 NUMBERED_LIST_RE = re.compile(r"^\s*\d+[.)](?:\s+|$)")
 BULLET_RE = re.compile(r"^(\s*)[-*+]\s+(.*)$")
+GAP_NODE_RE = re.compile(r"[\[({]+\s*\"?\s*GAP:[^\n]*")
+GAP_STYLED_RE = re.compile(r"GAP:[^\n]*?[\])}]+:::gap\b")
+GAP_CLASS_RE = re.compile(
+    r"^\s*classDef\s+gap\s+stroke:#d33,stroke-width:3px,color:#d33\b", re.MULTILINE
+)
 H2_RE = re.compile(r"^##\s+(.+?)\s*$")
 TABLE_SEP_RE = re.compile(r"^\s*\|?(?:\s*:?-{3,}:?\s*\|)+\s*$")
 WORD_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9'_-]*")
@@ -239,6 +244,54 @@ def extract_repo_links(rel: str, lines: list[str]) -> list[str]:
     return targets
 
 
+def extract_lives_in_links(rel: str, lines: list[str]) -> list[str]:
+    cells_lines: list[str] = []
+    in_fence = False
+    fence_char = ""
+    fence_len = 0
+    in_table = False
+    lives_in_cols: list[int] = []
+    for raw_line in lines:
+        line, _ = strip_blockquote(raw_line)
+        fence_match = FENCE_RE.match(line)
+        if fence_match:
+            marker = fence_match.group(2)
+            info = fence_match.group(3).strip()
+            if not in_fence:
+                in_fence = True
+                fence_char = marker[0]
+                fence_len = len(marker)
+                in_table = False
+                lives_in_cols = []
+            elif marker[0] == fence_char and len(marker) >= fence_len and not info:
+                in_fence = False
+                fence_char = ""
+                fence_len = 0
+            continue
+        if in_fence:
+            continue
+        stripped = line.strip()
+        if not stripped.startswith("|"):
+            in_table = False
+            lives_in_cols = []
+            continue
+        if TABLE_SEP_RE.match(stripped):
+            continue
+        cells = split_table_cells(stripped)
+        if not in_table:
+            in_table = True
+            lives_in_cols = [
+                i
+                for i, cell in enumerate(cells)
+                if cell.strip().strip("*`_").lower() == "lives in"
+            ]
+            continue
+        for col in lives_in_cols:
+            if col < len(cells):
+                cells_lines.append(cells[col])
+    return extract_repo_links(rel, cells_lines)
+
+
 def check_operator_commands(
     rel: str, start_line: int, text: str, errors: list[str]
 ) -> None:
@@ -247,7 +300,7 @@ def check_operator_commands(
         if pattern.search(plain):
             errors.append(
                 f'docs/src/{rel}:{start_line}: operator command "{label}" belongs in a skill, '
-                f"not the human manual"
+                f"not the manual"
             )
 
 
@@ -278,7 +331,38 @@ def flush_bullet(
     if words > MAX_ITEM_WORDS:
         errors.append(
             f"docs/src/{rel}:{start_line}: bullet item has {words} words "
-            f"(max {MAX_ITEM_WORDS}); summarize the experience instead of code detail"
+            f"(max {MAX_ITEM_WORDS}); say what it amounts to instead of code detail"
+        )
+
+
+def check_map(
+    rel: str, diagrams: list[tuple[int, str]], gaps_line: int | None, errors: list[str]
+) -> None:
+    if not diagrams:
+        errors.append(
+            f"docs/src/{rel}:1: page has no map; add a mermaid flowchart of its parts "
+            f"and what passes between them"
+        )
+        return
+    has_gap = False
+    for line, diagram in diagrams:
+        gaps = len(GAP_NODE_RE.findall(diagram))
+        if not gaps:
+            continue
+        has_gap = True
+        if len(GAP_STYLED_RE.findall(diagram)) < gaps or not GAP_CLASS_RE.search(diagram):
+            errors.append(
+                f'docs/src/{rel}:{line}: every "GAP:" box needs ":::gap", and the diagram '
+                f'needs "classDef gap stroke:#d33,stroke-width:3px,color:#d33"'
+            )
+    if has_gap and gaps_line is None:
+        errors.append(
+            f'docs/src/{rel}:1: the map shows a gap; explain it under "## Gaps"'
+        )
+    if gaps_line is not None and not has_gap:
+        errors.append(
+            f'docs/src/{rel}:{gaps_line}: "## Gaps" has no "GAP:" box on the map; '
+            f"draw the gap or remove the section"
         )
 
 
@@ -297,6 +381,9 @@ def check_page(rel: str, path: Path, errors: list[str]) -> None:
     prev_blank = True
     in_indented_code = False
     h2_sections: list[tuple[str, int]] = []
+    diagrams: list[tuple[int, str]] = []
+    diagram_lines: list[str] | None = None
+    fence_start = 0
 
     for idx, raw_line in enumerate(lines, start=1):
         line, is_blockquote = strip_blockquote(raw_line)
@@ -312,7 +399,9 @@ def check_page(rel: str, path: Path, errors: list[str]) -> None:
                 in_fence = True
                 fence_char = marker[0]
                 fence_len = len(marker)
+                fence_start = idx
                 lang = info.split()[0].lower() if info else ""
+                diagram_lines = [] if lang == "mermaid" else None
                 if lang != "mermaid":
                     errors.append(
                         f"docs/src/{rel}:{idx}: fenced code blocks are banned in the manual "
@@ -323,9 +412,14 @@ def check_page(rel: str, path: Path, errors: list[str]) -> None:
                 in_fence = False
                 fence_char = ""
                 fence_len = 0
+                if diagram_lines is not None:
+                    diagrams.append((fence_start, "\n".join(diagram_lines)))
+                diagram_lines = None
                 continue
 
         if in_fence:
+            if diagram_lines is not None:
+                diagram_lines.append(line)
             continue
 
         stripped = line.strip()
@@ -362,10 +456,6 @@ def check_page(rel: str, path: Path, errors: list[str]) -> None:
             in_indented_code = False
             heading = normalize_heading(h2_match.group(1))
             h2_sections.append((heading, idx))
-            if heading.lower() == "changing it":
-                errors.append(
-                    f'docs/src/{rel}:{idx}: rename "## Changing it" to "## How it\'s built"'
-                )
             continue
 
         if stripped.startswith("#"):
@@ -436,7 +526,7 @@ def check_page(rel: str, path: Path, errors: list[str]) -> None:
                 if words > MAX_ITEM_WORDS:
                     errors.append(
                         f"docs/src/{rel}:{idx}: table cell has {words} words "
-                        f"(max {MAX_ITEM_WORDS}); keep tables conceptual instead of code detail"
+                        f"(max {MAX_ITEM_WORDS}); say what it amounts to instead of code detail"
                     )
             continue
 
@@ -462,53 +552,77 @@ def check_page(rel: str, path: Path, errors: list[str]) -> None:
     flush_paragraph(rel, para_start, para_lines, errors)
     flush_bullet(rel, bullet_start, bullet_lines, errors)
 
+    if in_fence:
+        errors.append(f"docs/src/{rel}:{fence_start}: code fence is never closed")
+
     if rel == "index.md":
         return
 
-    built_indices = [
-        i
-        for i, (heading, _) in enumerate(h2_sections)
-        if heading.lower() == "how it's built"
-    ]
-    if not built_indices:
-        if not any(heading.lower() == "changing it" for heading, _ in h2_sections):
-            errors.append(
-                f'docs/src/{rel}:1: feature page must end with a "## How it\'s built" '
-                f"section linking 1-{MAX_SOURCE_LINKS} top-level source files"
-            )
+    gaps_line = next(
+        (line for heading, line in h2_sections if heading.lower() == "gaps"), None
+    )
+    check_map(rel, diagrams, gaps_line, errors)
+    if not extract_lives_in_links(rel, lines):
+        errors.append(
+            f"docs/src/{rel}:1: page links no repository file; link the source of each "
+            f'part under "Lives in"'
+        )
+
+
+def check_coverage(root: Path, pages: list[tuple[str, Path]], errors: list[str]) -> None:
+    config_path = root / "docs" / "coverage.toml"
+    if not config_path.is_file():
+        return
+    try:
+        config = tomllib.loads(config_path.read_text(encoding="utf-8"))
+    except (tomllib.TOMLDecodeError, UnicodeDecodeError, OSError) as error:
+        errors.append(f"docs/coverage.toml:1: {error}")
         return
 
-    built_pos = built_indices[-1]
-    _, built_line = h2_sections[built_pos]
-    if built_pos != len(h2_sections) - 1:
-        errors.append(
-            f'docs/src/{rel}:{built_line}: "## How it\'s built" must be the final section'
-        )
-        next_line = h2_sections[built_pos + 1][1] - 1
-    else:
-        next_line = len(lines)
+    def matching(key: str) -> set[str]:
+        files: set[str] = set()
+        globs = config.get(key, [])
+        if not isinstance(globs, list) or not all(isinstance(g, str) for g in globs):
+            errors.append(f'docs/coverage.toml:1: "{key}" must be a list of globs')
+            return files
+        for pattern in globs:
+            if (
+                not pattern.strip()
+                or "\x00" in pattern
+                or Path(pattern).is_absolute()
+                or ".." in Path(pattern).parts
+            ):
+                errors.append(
+                    f'docs/coverage.toml:1: "{pattern}" in {key} must be a non-empty glob inside the repository'
+                )
+                continue
+            found = {
+                path.relative_to(root).as_posix()
+                for path in root.glob(pattern)
+                if path.is_file()
+            }
+            if not found:
+                errors.append(f'docs/coverage.toml:1: "{pattern}" in {key} matches no file')
+            files |= found
+        return files
 
-    section_lines = lines[built_line:next_line]
-    targets = extract_repo_links(rel, section_lines)
-    if not targets:
-        errors.append(
-            f'docs/src/{rel}:{built_line}: "## How it\'s built" needs at least one '
-            f"repository file link"
+    if not config.get("covers"):
+        errors.append('docs/coverage.toml:1: "covers" must list at least one glob')
+        return
+    linked = {
+        target
+        for rel, path in pages
+        for target in extract_lives_in_links(
+            rel, path.read_text(encoding="utf-8").splitlines()
         )
-    elif len(targets) > MAX_SOURCE_LINKS:
-        errors.append(
-            f'docs/src/{rel}:{built_line}: "## How it\'s built" has {len(targets)} links '
-            f"(max {MAX_SOURCE_LINKS}); link top-level entry points only"
-        )
-
-    seen: set[str] = set()
-    for target in targets:
-        if target in seen:
+    }
+    for file in sorted(matching("covers") - matching("except")):
+        parents = {parent.as_posix() for parent in Path(file).parents}
+        if file not in linked and not parents & linked:
             errors.append(
-                f'docs/src/{rel}:{built_line}: duplicate link "{target}" in '
-                f'"## How it\'s built"'
+                f"{file}:1: no manual page links this file under \"Lives in\"; add it there on the page for its "
+                f"purpose, or to except in docs/coverage.toml if it is plumbing"
             )
-        seen.add(target)
 
 
 def lint_book(root: Path) -> list[str]:
@@ -543,6 +657,9 @@ def lint_book(root: Path) -> list[str]:
 
     for rel in sorted(listed & actual):
         check_page(rel, docs_src / rel, errors)
+    check_coverage(
+        root, [(rel, docs_src / rel) for rel in sorted(listed & actual)], errors
+    )
 
     return errors
 

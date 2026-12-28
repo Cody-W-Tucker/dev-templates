@@ -1,4 +1,4 @@
 # Project-specific manual instructions
 
-Record only this project's audience, local terms, page questions and where to verify claims.
-Never exempt pages from the shared human-experience standard or turn the book into a CLI, schema or contributor reference.
+Record only this project's audience, local terms, page list and where to verify claims.
+The shared standard decides what a page holds and its shape; do not exempt a page from it.
