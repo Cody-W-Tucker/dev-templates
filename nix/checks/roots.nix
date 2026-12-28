@@ -12,6 +12,28 @@ let
         systemd.services.upstream-unit.script = "true";
       }
       {
+        _file = "/nix/store/11111111111111111111111111111111-source/systemd-nix.nix";
+        options.systemd-nix = lib.mkOption {
+          type = lib.types.submoduleWith {
+            modules = [
+              {
+                options = {
+                  units = lib.mkOption {
+                    type = lib.types.attrsOf (lib.types.attrsOf (lib.types.attrsOf lib.types.raw));
+                    default = { };
+                  };
+                  user.units = lib.mkOption {
+                    type = lib.types.attrsOf (lib.types.attrsOf (lib.types.attrsOf lib.types.raw));
+                    default = { };
+                  };
+                };
+              }
+            ];
+          };
+          default = { };
+        };
+      }
+      {
         _file = "${source}/hosts/demo.nix";
         boot.loader.grub.enable = false;
         fileSystems."/" = {
@@ -24,6 +46,14 @@ let
         environment.systemPackages = [ pkgs.hello ];
         systemd.services.backup.script = "true";
         systemd.services.upstream-unit.serviceConfig.Nice = 5;
+        systemd-nix.units."api.service" = {
+          Unit.Description = "demo API";
+          Service.ExecStart = "true";
+        };
+        systemd-nix.user.units."api-user.service" = {
+          Unit.Description = "demo user API";
+          Service.ExecStart = "true";
+        };
         playbook.needs.remote-shell = {
           experience = "An admin opens a shell on the host from a laptop.";
           servedBy = [
@@ -55,10 +85,12 @@ assert lib.assertMsg (
     "environment.systemPackages.hello"
     "services.postgresql"
     "services.timesyncd"
+    "systemd-nix.units.api.service"
+    "systemd-nix.user.units.api-user.service"
     "systemd.services.backup"
   ]
 ) "roots no need explains: ${builtins.toJSON result.unserved}";
-assert lib.assertMsg (result.roots == 6) "roots counted: ${toString result.roots}";
+assert lib.assertMsg (result.roots == 8) "roots counted: ${toString result.roots}";
 assert lib.assertMsg
   (servedOf "web" == [ "services.nginx" ] && servedOf "remote-shell" == [ "services.openssh" ])
   "a need serves the roots declared at its locations and below them: ${builtins.toJSON result.needs}";
