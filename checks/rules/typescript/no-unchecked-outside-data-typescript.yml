@@ -12,6 +12,7 @@ utils:
     any:
       - pattern: JSON.parse($$$)
       - pattern: await $SOURCE.json()
+      - pattern: $SOURCE.json()
       - kind: parenthesized_expression
         has:
           matches: outside-data

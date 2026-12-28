@@ -27,3 +27,7 @@ invalid:
     const body = (await (await fetch(url)).json()) as Reply;
   - |
     const order = JSON.parse(body) as unknown as Order;
+  - |
+    const reply = await res.json() as Reply;
+  - |
+    const p = res.json() as Promise<Reply>;
