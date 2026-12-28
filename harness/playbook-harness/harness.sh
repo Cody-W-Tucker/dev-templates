@@ -378,17 +378,19 @@ diagnose() {
   [ -f "$file" ] || return 0
   file=$(realpath -- "$file")
   root=$(git -C "$(dirname -- "$file")" rev-parse --show-toplevel 2>/dev/null) || return 0
-  cd "$root"
-  if [ -f checks/playbook.yml ] || [ -f checks/sgconfig.yml ] || [ -d checks/rules ]; then
-    config=$(playbook_sgconfig)
-  elif [ -f sgconfig.yml ]; then
-    config=$root/sgconfig.yml
-  else
-    return 0
-  fi
-  timeout 20 ast-grep scan --config "$config" --json=stream -- "${file#"$root"/}" 2>/dev/null |
-    jq -r 'select(.severity != "off") | "\(.file):\(.range.start.line + 1): \(.severity) [\(.ruleId)] \(.message)"' |
-    head -n 20
+  (
+    cd "$root" || exit 0
+    if [ -f checks/playbook.yml ] || [ -f checks/sgconfig.yml ] || [ -d checks/rules ]; then
+      config=$(playbook_sgconfig)
+    elif [ -f sgconfig.yml ]; then
+      config=$root/sgconfig.yml
+    else
+      exit 0
+    fi
+    timeout 20 ast-grep scan --config "$config" --json=stream -- "${file#"$root"/}" 2>/dev/null |
+      jq -r 'select(.severity != "off") | "\(.file):\(.range.start.line + 1): \(.severity) [\(.ruleId)] \(.message)"' |
+      head -n 20
+  )
 }
 
 edit() {
