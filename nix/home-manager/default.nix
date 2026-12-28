@@ -177,13 +177,7 @@ in
       })
       (lib.optionalAttrs (has "opencode") (
         lib.mkIf (enabled "opencode") {
-          programs.opencode.settings = {
-            lsp.playbook = {
-              command = [ server.command ] ++ server.args;
-              extensions = lib.attrNames extensionToLanguage;
-            };
-            shell = lib.mkIf cfg.shell agentShell;
-          };
+          programs.opencode.settings.shell = lib.mkIf cfg.shell agentShell;
           xdg.configFile."opencode/plugins/playbook.js".source = pkgs.replaceVars ./opencode.js {
             harness = bin;
             ratchet = ratchetBin;
@@ -224,7 +218,20 @@ in
       (lib.optionalAttrs (has "antigravity-cli") (
         lib.mkIf (enabled "antigravity-cli") {
           home.file.".gemini/config/hooks.json".text = builtins.toJSON {
-            playbook = hooksFor "antigravity" "antigravity";
+            playbook = hooksFor "antigravity" "antigravity" // {
+              PostToolUse = [
+                {
+                  matcher = "edit_file|write_file";
+                  hooks = [
+                    {
+                      type = "command";
+                      command = "${bin} edit --hook=antigravity";
+                      timeout = 30;
+                    }
+                  ];
+                }
+              ];
+            };
           };
         }
       ))

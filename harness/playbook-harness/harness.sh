@@ -1,6 +1,7 @@
 usage() {
   cat <<'EOF'
 Usage: playbook-harness turn [--hook=claude|antigravity|text] [DIR]
+       playbook-harness edit [--hook=antigravity|text] [FILE...]
        playbook-harness lsp
 
 Every coding agent harness calls this; the project decides what it checks.
@@ -22,6 +23,15 @@ turn  When an agent turn ends and any tracked or untracked file differs
         --hook=claude       Answer as a Claude Code or Codex Stop hook.
         --hook=antigravity  Read an Antigravity Stop event on stdin and answer it.
         --hook=text         Print the report and exit 1 when the agent must act.
+
+edit  After an agent edits files, print the project's ast-grep rules those
+      files break, for a harness that runs no language server. It reads the
+      rules lsp serves, prints nothing when the files pass, and always
+      exits 0.
+
+        --hook=antigravity  Read an Antigravity PostToolUse event on stdin and
+                            append the report to the edit's result.
+        --hook=text         Print the report.
 
 lsp   Start the ast-grep language server with the project's rules: the
       playbook baseline checks/playbook.yml names plus checks/rules when
@@ -363,6 +373,62 @@ turn() {
   answer "$format" "$problem" "$report"
 }
 
+diagnose() {
+  local root config file=$1
+  [ -f "$file" ] || return 0
+  file=$(realpath -- "$file")
+  root=$(git -C "$(dirname -- "$file")" rev-parse --show-toplevel 2>/dev/null) || return 0
+  cd "$root"
+  if [ -f checks/playbook.yml ] || [ -f checks/sgconfig.yml ] || [ -d checks/rules ]; then
+    config=$(playbook_sgconfig)
+  elif [ -f sgconfig.yml ]; then
+    config=$root/sgconfig.yml
+  else
+    return 0
+  fi
+  timeout 20 ast-grep scan --config "$config" --json=stream -- "${file#"$root"/}" 2>/dev/null |
+    jq -r 'select(.severity != "off") | "\(.file):\(.range.start.line + 1): \(.severity) [\(.ruleId)] \(.message)"' |
+    head -n 20
+}
+
+edit() {
+  local format=text arg event file report=""
+  local files=()
+  for arg; do
+    case $arg in
+      --hook=antigravity | --hook=text) format=${arg#--hook=} ;;
+      --hook=*)
+        echo "playbook-harness: unknown hook format ${arg#--hook=}" >&2
+        return 2
+        ;;
+      *) files+=("$arg") ;;
+    esac
+  done
+  if [ "$format" = antigravity ]; then
+    event=$(cat || true)
+    mapfile -t files < <(jq -r 'select((.error // "") == "") | .toolCall.args.Path // empty | (fromjson? // .)' <<<"$event" 2>/dev/null || true)
+  fi
+  if [ -z "${NO_MISTAKES_GATE:-}" ]; then
+    for file in "${files[@]}"; do
+      report+=$(diagnose "$file" || true)$'\n'
+    done
+  fi
+  if [[ $report == *[![:space:]]* ]]; then
+    report="This file breaks the project's rules. Fix what this edit introduced:"$'\n'"$report"
+  else
+    report=""
+  fi
+  if [ "$format" = antigravity ]; then
+    if [ -n "$report" ]; then
+      jq --arg report "$report" '{overwriteResult: ((.result // "") + "\n\n" + $report)}' <<<"$event"
+    else
+      echo '{}'
+    fi
+  elif [ -n "$report" ]; then
+    printf '%s\n' "$report"
+  fi
+}
+
 lsp() {
   local root
   root=$(git rev-parse --show-toplevel 2>/dev/null || pwd -P)
@@ -379,6 +445,10 @@ case "${1:-}" in
   turn)
     shift
     turn "$@"
+    ;;
+  edit)
+    shift
+    edit "$@"
     ;;
   lsp) lsp ;;
   -h | --help) usage ;;
