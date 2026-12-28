@@ -244,6 +244,54 @@ def extract_repo_links(rel: str, lines: list[str]) -> list[str]:
     return targets
 
 
+def extract_lives_in_links(rel: str, lines: list[str]) -> list[str]:
+    cells_lines: list[str] = []
+    in_fence = False
+    fence_char = ""
+    fence_len = 0
+    in_table = False
+    lives_in_cols: list[int] = []
+    for raw_line in lines:
+        line, _ = strip_blockquote(raw_line)
+        fence_match = FENCE_RE.match(line)
+        if fence_match:
+            marker = fence_match.group(2)
+            info = fence_match.group(3).strip()
+            if not in_fence:
+                in_fence = True
+                fence_char = marker[0]
+                fence_len = len(marker)
+                in_table = False
+                lives_in_cols = []
+            elif marker[0] == fence_char and len(marker) >= fence_len and not info:
+                in_fence = False
+                fence_char = ""
+                fence_len = 0
+            continue
+        if in_fence:
+            continue
+        stripped = line.strip()
+        if not stripped.startswith("|"):
+            in_table = False
+            lives_in_cols = []
+            continue
+        if TABLE_SEP_RE.match(stripped):
+            continue
+        cells = split_table_cells(stripped)
+        if not in_table:
+            in_table = True
+            lives_in_cols = [
+                i
+                for i, cell in enumerate(cells)
+                if cell.strip().strip("*`_").lower() == "lives in"
+            ]
+            continue
+        for col in lives_in_cols:
+            if col < len(cells):
+                cells_lines.append(cells[col])
+    return extract_repo_links(rel, cells_lines)
+
+
 def check_operator_commands(
     rel: str, start_line: int, text: str, errors: list[str]
 ) -> None:
@@ -514,7 +562,7 @@ def check_page(rel: str, path: Path, errors: list[str]) -> None:
         (line for heading, line in h2_sections if heading.lower() == "gaps"), None
     )
     check_map(rel, diagrams, gaps_line, errors)
-    if not extract_repo_links(rel, lines):
+    if not extract_lives_in_links(rel, lines):
         errors.append(
             f"docs/src/{rel}:1: page links no repository file; link the source of each "
             f'part under "Lives in"'
@@ -564,7 +612,7 @@ def check_coverage(root: Path, pages: list[tuple[str, Path]], errors: list[str])
     linked = {
         target
         for rel, path in pages
-        for target in extract_repo_links(
+        for target in extract_lives_in_links(
             rel, path.read_text(encoding="utf-8").splitlines()
         )
     }

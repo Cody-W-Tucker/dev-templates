@@ -121,9 +121,9 @@ A manual may be public: leave out security internals, private names and account 
 `playbook-docs check` enforces these rules in `lint`:
 
 - Every `.md` file in `docs/src/` is listed in `SUMMARY.md`, and every link resolves.
-- Every page except `index.md` has a Mermaid map and links at least one repository file.
+- Every page except `index.md` has a Mermaid map and links at least one repository file under "Lives in".
 - A map with a `GAP:` box styles it with the `gap` class, and the page has `## Gaps`. A page with `## Gaps` has a `GAP:` box.
-- Every file that `docs/coverage.toml` covers is linked by a page, directly or through its directory.
+- Every file that `docs/coverage.toml` covers is linked by a page under "Lives in", directly or through its directory.
 - No prose sentence over 35 words; no bullet item or table cell over 65 words.
 - No fenced code blocks except `mermaid` diagrams.
 - No numbered step lists and no operator commands (`systemctl`, `journalctl`, `sops edit`, `git revert`, `curl http`).
