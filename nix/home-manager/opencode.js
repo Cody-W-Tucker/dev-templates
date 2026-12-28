@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process"
+import { resolve as resolvePath } from "node:path"
 
 const HARNESS = "@harness@"
 const RATCHET = "@ratchet@"
@@ -27,7 +28,27 @@ function check(directory) {
   })
 }
 
+function diagnose(files) {
+  return new Promise((resolve) => {
+    execFile(HARNESS, ["edit", "--hook=text", ...files], { timeout: 30_000, maxBuffer: 1 << 20 }, (error, stdout) => {
+      if (error) console.error(`[playbook] ${error.message}`)
+      resolve(stdout.trim())
+    })
+  })
+}
+
 async function setup(ctx) {
+  await ctx.tool.hook("execute.after", async (event) => {
+    if (event.status !== "completed" || !["edit", "write", "patch"].includes(event.tool)) return
+    const changed = event.result.metadata?.files?.map(({ file }) => file) ?? [event.input?.path]
+    const files = changed.filter(Boolean).map((file) => resolvePath(ctx.location?.directory ?? ".", file))
+    const report = files.length ? await diagnose(files) : ""
+    if (!report) return
+    const { content = [] } = event.result
+    const parts = typeof content === "string" ? [{ type: "text", text: content }] : content
+    event.result = { ...event.result, content: [...parts, { type: "text", text: `\n${report}` }] }
+  })
+
   await ctx.permission.hook("evaluate", async (event) => {
     if (event.action !== "shell" || event.effect === "deny") return
     const directory = ctx.location?.directory

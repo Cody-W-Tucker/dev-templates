@@ -8,17 +8,15 @@
 }:
 script {
   name = "playbook-harness";
-  runtimeInputs = with pkgs; [
-    ast-grep
-    bash
-    coreutils
-    git
-    gnugrep
-    jq
-    playbook-lsp
-    playbook-turn-check
-    util-linux
-  ];
+  runtimeInputs =
+    astGrep.runtimeInputs
+    ++ (with pkgs; [
+      bash
+      jq
+      playbook-lsp
+      playbook-turn-check
+      util-linux
+    ]);
   inherit (astGrep) env;
-  files = [ ./harness.sh ];
+  files = astGrep.files ++ [ ./harness.sh ];
 }
