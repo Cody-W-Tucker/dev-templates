@@ -192,6 +192,44 @@ for (const file of ["eslint.config.mjs", "next.config.ts", "next.config.mjs", "n
 }
 EOF
 
+node <<'EOF'
+const fs = require("fs");
+
+const file = "eslint.config.mjs";
+const nextTsAnchor = "...nextTs,";
+const globalIgnoresAnchor = "globalIgnores([";
+const fail = (message) => {
+  console.error(`nextjs-init stopped: ${message}`);
+  process.exit(1);
+};
+if (!fs.existsSync(file)) {
+  fail(`expected ${file} from create-next-app, but it is missing`);
+}
+const source = fs.readFileSync(file, "utf8");
+const nextTsIndex = source.indexOf(nextTsAnchor);
+const globalIgnoresIndex =
+  nextTsIndex === -1 ? -1 : source.indexOf(globalIgnoresAnchor, nextTsIndex);
+if (nextTsIndex === -1 || globalIgnoresIndex === -1) {
+  fail(
+    `${file} does not contain both expected anchors ("...nextTs," before "globalIgnores(["); refusing to skip the TypeScript ESLint rules`
+  );
+}
+const block = `
+  {
+    files: ["**/*.{ts,tsx}"],
+    languageOptions: {
+      parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
+    },
+    rules: {
+      "@typescript-eslint/no-floating-promises": "warn",
+      "@typescript-eslint/no-misused-promises": ["warn", { checksVoidReturn: false }],
+      "@typescript-eslint/only-throw-error": "error",
+    },
+  },`;
+const insertAt = nextTsIndex + nextTsAnchor.length;
+fs.writeFileSync(file, source.slice(0, insertAt) + block + source.slice(insertAt));
+EOF
+
 cat >.prettierrc <<'EOF'
 {
   "semi": true,
