@@ -1,40 +1,43 @@
 # Verify real user workflows
 
-Instead of accumulating mock-heavy unit-test suites, Playbook proves changes by pairing fast deterministic flake checks with live scenario runs driven the way a user experiences the product.
+Verification pairs fast deterministic checks with driving the changed experience the way a person meets it. A passing unit test proves nothing about the user's path; the run of the scenario is the evidence.
 
-## How a change is proven
+```mermaid
+flowchart LR
+  change["Changed paths"] -->|"compiled, linted and evaluated by"| static["Deterministic checks<br/>turn check, flake checks, lint"]
+  change -->|"touches a declared experience"| needs["Recorded needs<br/>experience and roots"]
+  needs -->|"names what to drive"| verify["Verify skill<br/>choose scenario"]
+  verify -->|"drives the real VM, browser, client or model"| surface["User path<br/>server, site, automation, library"]
+  surface -->|"output recorded in the change"| evidence["Evidence<br/>what ran, observed and missed"]
+  pipeline["Pipeline test step"] -->|"runs changed-path scenarios"| verify
+  verify -->|"replaces redundant tests with"| clean["Delete old unit tests"]
+  change -->|"new test code is flagged by"| hints["No-automated-tests hints"]
+  tear["Tear model runs<br/>optional integration"] -->|"drives concurrent stateful roots"| surface
+```
 
-Deterministic checks in `nix flake check` and end-of-turn evaluation carry everything a compiler or linter can prove. For behavior a person meets directly, verification runs only when changed paths touch that experience:
+| Part | How it's set up now | Lives in |
+| --- | --- | --- |
+| Deterministic checks | End-of-turn evaluation, flake checks, lint rules, Nix evaluation lint and workflow pipe checks carry what a tool can prove. | [Lint runner](../../tools/playbook-lint/) · [Turn check](../../tools/playbook-turn-check/) · [Root flake](../../flake.nix) |
+| Verify skill | Operator-invoked guide chooses the scenario for the user path and wires it into flake checks or the pipeline test step. | [Verify skill](../../skills/playbook-verify/) |
+| Needs and roots | Declared experiences name the roots and locations a change affects, so verification starts from the person's path. | [Needs module](../../nix/needs.nix) · [Roots tool](../../tools/playbook-roots/) |
+| No-automated-tests rules | Hint rules discourage new test suites in Python, JavaScript, TypeScript and TSX; a workaround probe is the exception. Go, Elixir and shell have no such rule. | [Shared rules](../../checks/rules/) |
+| Stateful model runs | The Tear integration offers seeded, overlapping action models with replay tokens for stateful roots. | [Tear integration](../../integrations/tear/) |
 
-In a Nix project, the deterministic pass also lints Nix files for evaluation patterns that make builds slow. A warning fails lint, and its automatic fix applies when you ask lint to fix findings. Silence one finding with a rule-specific `# nixperf: ignore[...]` comment; that exact directive is the one Nix comment the no-comments rule accepts.
+## What proves a change
 
-Workflow steps get a similar guard. Lint fails a piped `run:` step without a configured shell or a top-level `pipefail` setting. It names the file, job and step and points to `shell: bash`; a failed left side otherwise reads as success. Unreadable workflow YAML and unparseable scripts fail the same way.
+Deterministic checks handle what a tool can prove; a user-facing change is driven where the person meets it.
 
-| Project surface | How it is verified |
-| --- | --- |
-| System or server configuration | Boot a throwaway virtual machine from the real declaration and use the service as a client would. |
-| Website | Build, serve and exercise every changed page in a real browser across real screen sizes, keyboard navigation and reduced motion. |
-| Client automation | Run against a sample of real inputs and compare the output with what the client expects. |
-| Library | Exercise it through a small caller program matching real usage. |
-| Stateful or concurrent root | Drive many seeded and overlapping action sequences with a model run (see [optional integrations](integrations.md)). |
+- **What goes in:** changed paths, declared needs and workarounds, and pipeline test instructions.
+- **What comes out:** one scenario per affected path (VM, browser, sample run, caller program or Tear model), with evidence in the change.
+- **Who uses it:** agent chooses and wires it, pipeline runs it, writing agent never verifies its change.
+- **What it relies on:** `nix flake check`, declared experience, Tear package for stateful roots.
+- **What you can change:** scenario and layer; fast checks in flake, slow in pipeline test, redundant tests deleted with it.
 
-When a project declares user-facing needs, verification starts from those needs and drives the affected experience directly. The run itself is the evidence: your agent reports what it drove, what it observed and what it could not verify locally.
+## Deterministic checks
 
-## Why automated tests are discouraged
+Cheap checks catch faults that a later scenario would hide.
 
-In Python and JavaScript-family projects, lint hints against writing new automated test suites. When a scenario check proves a user path end to end, redundant unit tests covering fragments of that same path are deleted in the same change.
-
-One exception is a workaround probe: a small check that reproduces an upstream bug so its check fails with removal steps once upstream fixes it.
-
-## Hard human boundaries
-
-The agent that writes a change never verifies it: the No Mistakes pipeline does. Public copy, spending money and sending external messages always wait for a person, regardless of what automated checks say.
-
-## How it's built
-
-- [Verify skill](../../skills/playbook-verify/)
-- [Nix evaluation lint](https://github.com/ryantm/nixperf)
-- [No-automated-tests lint rules](../../checks/rules/)
-- [Stateful model integration](../../integrations/tear/integration.json)
-- [Playbook lint](../../tools/playbook-lint/)
-- [Shared agent instructions](../../starter/agents/AGENTS.md)
+- **What comes out:** Nix evaluation lint fails on slow patterns, with one rule-specific ignore comment accepted; workflow lint fails a piped step without a configured shell or `pipefail`.
+- **Who uses it:** every project naming a language with shared rules; projects with other languages keep their own linter and the Nix checks.
+- **What it relies on:** `playbook-lint` in the dev shell and in pipeline lint.
+- **What you can change:** fix code, tune project rules or record a workaround instead of hiding a failure.

@@ -2,12 +2,12 @@
 
 Why this project exists and what it gives the people who use it.
 
-## The loop
+## How it fits together
 
-Describe the core workflow in a short paragraph and a small Mermaid diagram.
+Map how the purposes relate in a small Mermaid diagram.
 
-## How it works
+## Pages
 
-| Principle | Here |
+| Page | What its map shows |
 | --- | --- |
-| Example | How this project delivers it |
+| Example | What flows through it |

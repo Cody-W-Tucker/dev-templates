@@ -1,31 +1,54 @@
 # Track workarounds and roots
 
-Temporary upstream fixes and forgotten external entry points quietly accumulate debt. Playbook turns both into declared, self-auditing NixOS, Home Manager and flake records.
+Temporary upstream fixes and forgotten external entry points quietly accumulate debt. Playbook turns both into declared, self-auditing records that warn on builds or raise questions in review.
+
+```mermaid
+flowchart TB
+  you(["You"]) -->|"pin, patch or force beside the code"| fix["Workaround in NixOS,<br/>Home Manager or flake"]
+  fix -->|"declares"| entry["Workaround entry<br/>reason, review date, undo, probe"]
+  entry -->|"names the need it protects"| need["Need entry<br/>experience and servedBy or at"]
+  entry -->|"evaluated on every build"| build["Every build and flake check"]
+  build -->|"past date, obsolete or probe fails"| warning["Build warning or failing probe check"]
+  warning -->|"prints files and removal steps"| you
+  you -->|"declares why an entry point exists"| need
+  need -->|"covers roots at declared locations"| roots["playbook-roots<br/>NixOS hosts and code"]
+  roots -->|"lists unexplained and lost roots"| you
+  roots -->|"reports added roots and lost needs"| review["Pipeline review"]
+  review -->|"raises each root for your answer"| you
+  g1["GAP: added roots are compared only for NixOS hosts, not code"]:::gap
+  roots -.- g1 -.- review
+  classDef gap stroke:#d33,stroke-width:3px,color:#d33
+```
+
+| Part | How it's set up now | Lives in |
+| --- | --- | --- |
+| Workarounds | A dated entry warns on every build once its review date passes, its predicate turns true or its probe stops reproducing the breakage. | [Workarounds module](../../nix/workarounds.nix) |
+| Needs | Each entry states an experience someone outside the project relies on and the roots or locations that serve it. | [Needs module](../../nix/needs.nix) |
+| Roots report | Reads evaluated NixOS hosts and Python, Go and JavaScript code, then lists unexplained roots, a needs tree and newly added roots. | [Roots tool](../../tools/playbook-roots/) |
+| Workarounds skill | Guides declaring an entry, writing an obsolescence predicate and probe, and acting on warnings. | [Workarounds skill](../../skills/playbook-workarounds/) |
 
 ## Dated workarounds
 
-When you pin an older package, patch around an upstream bug or force an option, you declare a dated workaround entry beside the code it changes. Each entry records why it exists, when to review it, how to undo it and optionally a probe that reproduces the upstream failure.
+A workaround carries its own expiry, so remaining debt announces itself.
 
-While the workaround is still needed and before its review date, builds stay completely quiet. Past the review date, every build warns with the affected files and exact removal steps. When a probe stops reproducing the breakage, its check fails with those same steps instead. A review date that is not a real calendar date fails instead of warning later.
+- **What goes in:** reason, upstream link, review date, what breaks, removal steps, optional predicate, probe and kept need.
+- **What comes out:** quiet builds while needed; past date or true predicate, warnings name files and steps; a failed probe reports fixed; invalid dates fail.
+- **Who uses it:** anyone building a host, user or flake; warnings give the exact removal edit.
+- **What it relies on:** `today` from flake date, `workaroundChecks` for flake-only, `workaroundProbes` for NixOS.
+- **What you can change:** every field; delete once upstream fixes it.
 
-```mermaid
-flowchart LR
-    declare["<b>Declare workaround</b><br/>Reason, review date,<br/>removal steps & optional probe"]
-    quiet["<b>Quiet builds</b><br/>No noise while still needed"]
-    warn["<b>Build warning</b><br/>Past review date or<br/>upstream fix detected"]
-    remove["<b>Clean removal</b><br/>Delete workaround &<br/>verify user experience"]
-    declare --> quiet --> warn --> remove
-```
+## Needs and roots
 
-## Needs and unexplained roots
+The dependency graph stops at its edge; a need records why the outside still reaches in.
 
-A root is an external entry point nothing inside the repository calls — a service a phone reaches, a package a person runs, or an exported command another tool invokes.
+- **What goes in:** an experience, root names or locations, optional parent.
+- **What comes out:** unserved roots, lost needs, a needs tree, and added or lost roots from the merge base.
+- **Who uses it:** NixOS VPS review asks the person about added roots and lost needs; review never edits a need.
+- **What it relies on:** Git, flake evaluation for hosts, and `vulture`, `deadcode` or `knip` for code.
+- **What you can change:** declare beside the serving module, cover roots by location, delete when unused.
 
-You declare a need beside the code that serves it, naming the human experience someone relies on. When a pull request adds an unexplained root, or removes the roots behind an existing need, review raises it as a question. When the flake does not evaluate, the report says so instead of claiming there are no hosts. When a host cannot be compared with the base, the report names it and lists nothing for it. You decide whether the experience is worth keeping or the dead surface should go.
+## Gaps
 
-## How it's built
-
-- [Workarounds module and probes](../../nix/workarounds.nix)
-- [Workarounds skill](../../skills/playbook-workarounds/)
-- [Needs module](../../nix/needs.nix)
-- [Roots checker](../../tools/playbook-roots/)
+| Gap | What it costs you | A way to close it |
+| --- | --- | --- |
+| New code roots never reach pipeline review as added roots. | `playbook-roots added` compares NixOS hosts only, and only the NixOS VPS template tells review to run it; a new root in Python, Go or JavaScript code passes review unasked. | Extend `playbook-roots added` to compare the code roots the same tool already lists, and add the review instruction to the other templates' pipeline config. |

@@ -1,29 +1,55 @@
 # Wire your coding harnesses
 
-Enabling the playbook once in Home Manager gives every supported coding harness the same live diagnostics, command guardrails, end-of-turn checks and shared skills.
+Enabling the playbook once in Home Manager puts the project's rules in front of each coding harness while it works. The harnesses receive different parts of that feedback, depending on what each accepts.
 
-## Feedback while your agent works
+```mermaid
+flowchart LR
+  you(["You"]) -->|"enable programs.playbook"| hm["Home Manager module"]
+  hm -->|"writes hooks and plugins into"| harnesses["Claude Code, Codex, OpenCode,<br/>Pi and Antigravity"]
+  hm -->|"adds language server when enabled"| grok["Grok"]
+  harnesses -->|"Claude Code, OpenCode and Pi read"| lsp["playbook-lsp<br/>project rules"]
+  grok -->|"reads project rules through"| lsp
+  harnesses -->|"Claude Code, Codex, Antigravity and OpenCode run"| ratchet["Ratchet<br/>pre-call guardrails"]
+  harnesses -->|"each stops through"| turn["Turn check<br/>format and Nix evaluation"]
+  harnesses -->|"Claude Code, OpenCode and Pi run commands in"| shell["Agent shell<br/>baseline runtime plus dev shell"]
+  turn -->|"reports changed files and broken hosts"| project["Your project"]
+  shell -->|"loads the project's dev shell"| project
+  lsp -->|"reads rules from"| project
+  ratchet -->|"reads guidance from"| project
+  hm -->|"exposes the skill bundle"| skills["Shared skills"]
+  skills -->|"system configuration links into harnesses"| harnesses
+  hm -->|"starts on Linux"| daemon["No Mistakes daemon<br/>see Check and ship a change"]
+  daemon -->|"runs pipelines on"| project
+```
 
-Instead of waiting for a pull request to fail, checks surface directly in the session:
+| Part | How it's set up now | Lives in |
+| --- | --- | --- |
+| Home Manager module | One option configures each detected harness and exposes shared skills, the agent shell and the No Mistakes daemon. | [Home Manager module](../../nix/home-manager/) |
+| Harness bridge | One bridge answers turn checks and serves project rules as language-server diagnostics. | [Harness package](../../harness/playbook-harness/) |
+| Turn check and shell | The turn check formats changed files and evaluates Nix; the shell loads the project dev shell without `.envrc`. | [Turn check](../../tools/playbook-turn-check/) · [Turn check package](../../nix/turn-check.nix) · [Agent shell](../../harness/playbook-agent-shell/) |
+| Rules and guardrails | Ratchet compiles project guidance into pre-call checks; the language server serves ast-grep rules. | [Ratchet](../../vendor/ratchet/) · [Language server](../../tools/playbook-lsp/) · [Skills linking](../../tools/playbook-skills/) |
 
-- **Editor diagnostics:** Claude Code, OpenCode, Pi and optionally Grok receive live ast-grep diagnostics from your locked playbook rules and local `checks/rules/` as code is edited.
-- **Pre-call guardrails:** Ratchet checks each tool call in Claude Code, Codex and Antigravity CLI — and each shell command in OpenCode — against rules compiled from your project's Markdown guidance. It blocks forbidden actions before they run or holds them for your approval.
-- **End-of-turn checks:** When files changed — a new worktree's first turn included if its Nix differs from upstream — it formats and lists them and, when Nix changed, reports untracked `.nix` files and hosts that stopped evaluating. Edits made during a check wait for the next turn. It skips No Mistakes pipelines; if formatting fails, your agent fixes it, and without a formatter files stay untouched.
+## What each harness receives
 
-## Consistent agent shell
+The module gives each harness the feedback it can take, so the five wired harnesses differ.
 
-Turning on the playbook agent shell in Claude Code, OpenCode and Pi runs every agent command inside a consistent baseline runtime layered with the project flake's default dev shell. If the dev shell fails to load, your command still runs in the baseline with one short warning, retried after about a minute. It never loads or approves `.envrc`, so projects keep their dev shells lean and reproducible.
+- **Editor diagnostics:** Claude Code, OpenCode, Pi and opted-in Grok; not Codex or Antigravity.
+- **Pre-call guardrails:** Claude Code, Codex and Antigravity check tool calls, OpenCode checks shell commands; Pi and Grok get none.
+- **End-of-turn checks:** Claude Code, Codex, OpenCode, Pi and Antigravity; Grok's stop hook cannot answer its agent.
+- **Agent shell:** Claude Code, OpenCode and Pi only.
+- **What it relies on:** Home Manager options per harness; Grok needs one because Home Manager cannot detect it.
+- **What you can change:** agent shell, Grok, extra instructions for Pi outside No Mistakes.
+
+## Turn check and agent shell
+
+A turn check runs only in a flake project whose files or Nix state changed; the agent shell keeps commands repeatable.
+
+- **What goes in:** changed files, changed `.nix` or lock, formatter, project turn-check package.
+- **What comes out:** formatted changed files; when Nix changed, untracked `.nix` files and broken hosts; no package means nothing.
+- **Who uses it:** the five wired harnesses; nothing runs inside a No Mistakes pipeline.
+- **What it relies on:** `packages.turn-check` and formatter; failed dev shell falls back to baseline and retries after about a minute.
+- **What you can change:** projects compose their own steps around this check.
 
 ## Shared skills and daemon
 
-The Home Manager module also exposes the shared skill bundle — the playbook skills and No Mistakes.
-
-On Linux, Home Manager manages the No Mistakes background daemon. Switching to a newer No Mistakes version restarts the daemon automatically, which interrupts any pipeline run currently in flight.
-
-## How it's built
-
-- [Home Manager module](../../nix/home-manager/default.nix)
-- [Harness hook and LSP bridge](../../harness/playbook-harness/)
-- [End-of-turn evaluator](../../tools/playbook-turn-check/)
-- [Agent shell runtime](../../harness/playbook-agent-shell/)
-- [Ratchet guardrail package](../../vendor/ratchet/default.nix)
+The module exposes the playbook and No Mistakes skills for the system configuration to install; it does not write them into a harness by itself. On Linux it runs the No Mistakes daemon as a user service, and a switch to a newer No Mistakes version restarts the daemon, interrupting any pipeline run in flight.

@@ -1,57 +1,76 @@
 # Check and ship a change
 
-Every change travels in its own worktree through automated review, live verification, manual updates and lint before reaching an authorized squash-merge of the exact reviewed head.
+Every change moves from a committed branch through review, live verification, manual updates and lint to a squash-merge of the exact reviewed head. A person can start that run by hand in No Mistakes, while an agent starts the same run through `project ship`.
 
-## When review pauses for your answer
+```mermaid
+flowchart TB
+  you(["You"])
+  agent{{"Your agent"}}
+  tree["Committed branch<br/>in a worktree"]
+  gate["No Mistakes gate<br/>no-mistakes remote"]
+  daemon["No Mistakes daemon<br/>see Wire your coding harnesses"]
+  pipe["Pipeline worktree<br/>Review, Test, Document, Lint, Push, PR, CI"]
+  pr["Green pull request"]
+  prot["GitHub protection<br/>required checks and rules"]
+  finish["project finish<br/>squash-merge reviewed head"]
+  clean["project remove<br/>worktree and branch"]
+  main["Default branch"]
+  auto["Shared GitHub workflows<br/>input update and audit"]
 
-Review pauses only when it meets a real choice rather than a clear mistake. Your agent relays the question in conversation — sometimes before a pull request exists — and the run waits for your answer.
+  you -->|"commit on a feature branch"| tree
+  agent -->|"commit on a feature branch"| tree
+  agent -->|"project ship passes the intent"| gate
+  you -->|"git push no-mistakes branch, then bare no-mistakes attaches"| gate
+  gate -->|"notifies"| daemon
+  daemon -->|"runs steps in a disposable worktree"| pipe
+  pipe -->|"pauses for your answer on a real choice"| you
+  pipe -->|"pushes the branch and opens"| pr
+  pr -->|"checks pass, so project status prints the review link"| you
+  you -->|"authorizes the merge"| finish
+  agent -->|"runs finish only when authorized"| finish
+  prot -->|"requires checks on"| pr
+  finish -->|"checks protection, then squash-merges into"| main
+  finish -->|"prints cleanup command"| clean
+  auto -->|"update workflow opens lock-update pull request"| pr
+  auto -->|"protection workflow audits rules daily"| prot
+  classDef gap stroke:#d33,stroke-width:3px,color:#d33
+  g1["GAP: no playbook step runs no-mistakes init for a project"]:::gap
+  tree -.- g1 -.- gate
+```
 
-One warning skips the pause automatically: when the test gate only reports no live surface to drive locally and static checks passed, your agent approves it and the run continues.
+| Part | How it's set up now | Lives in |
+| --- | --- | --- |
+| Project CLI | Creates worktrees, submits an intent, prints the review link and finish command, merges the reviewed head and removes merged worktrees. | [Project CLI](../../tools/project/) |
+| Ship skill | Chooses a single pull request, sprint or stack, then drives submission, waits, reattachment and finish. | [Ship skill](../../skills/playbook-ship/) |
+| Pull request gate | Reusable PR gate and independent CI workflows run on pull requests; callers are pinned to a commit SHA. | [PR gate](../../.github/workflows/pr-gate.yml) · [Verify workflow](../../.github/workflows/verify.yml) · [PR caller](../../starter/github/pr-workflow.yml) |
+| Protection and updates | Protection workflow audits live rules daily; update workflow opens a lock-update pull request. | [Protection workflow](../../.github/workflows/protection.yml) · [Update workflow](../../.github/workflows/update-inputs.yml) · [Update caller](../../starter/github/update-workflow.yml) |
 
-An expired wait looks like a failure but is intended. Reattaching continues the same run without losing your branch or findings.
+## Starting and watching a run
 
-## Why a green pull request stays open
+A person can drive a run from No Mistakes's terminal screen, while an agent uses `project ship` on the same branch.
 
-Green checks mean the pipeline passed, not that the change merged. When checks pass, your agent gives you a review link comparing the whole change with the default branch. Nothing merges without authorization, and the merge covers the exact reviewed head.
+- **What goes in:** committed feature branch; agent supplies intent, hand push leaves No Mistakes to infer it.
+- **What comes out:** disposable worktree runs Review, Test, Document, Lint, Push, PR and CI, then opens PR.
+- **Who uses it:** a hand start runs `git push no-mistakes <branch>`, then bare `no-mistakes` attaches or opens the wizard; an agent runs `project ship` (calls `no-mistakes axi run`).
+- **What it relies on:** daemon, gate initialized by `no-mistakes init`, runnable pipeline agent.
+- **What you can change:** route and intent text; an expired wait reattaches with `project ship`.
 
-If another pull request merges first and leaves your green branch behind, No Mistakes rebases it onto the default branch, revalidates it and pushes the new head automatically. If a branch changes after review, merge refuses until the new head is reviewed.
+## Pauses, merge and cleanup
 
-After the merge lands, finishing prints a cleanup command for each worktree the merged work left behind. Run it and the worktree and its branch go only when they hold nothing the merge lacks and a merged pull request from that branch has the given head. When they hold uncommitted files or commits outside the merge, it refuses and your agent asks you first. When GitHub cannot be reached, it removes nothing and says so.
+Review pauses only for a real choice; a green pull request means checks passed, not that anything merged.
 
-## Sprints for multi-part goals
-
-A multi-part or cross-repo goal runs as a sprint by default. Your main agent is the orchestrator and gives each part to its own subagent.
-
-Each part is built in its own worktree from the sprint branch and stays on it. Sprint status lists each part, its pull request and state, with merged parts marked merged.
-
-Each part then ships through a light review run aimed at the sprint branch, without the lint step, and merges there without waiting for your answer when its checks pass. Repository gates still run on every part.
-
-Decisions answered on part pull requests carry into the sprint run as settled, so review does not re-raise them. When the sprint ships, unmerged parts are listed but do not block it, and a merged part that landed after sync is left out until you sync and ship again. One pull request then carries the sprint into the default branch and waits for your review and authorization.
-
-## Stacked pull requests when you ask for layers
-
-Use a stack when you ask for separately reviewed, ordered layers. You also use one when you add to work whose pull request is still open, outside a sprint part. Each layer then travels as its own small pull request stacked on the layer below it.
-
-Layers can be built in parallel and shipped bottom to top so every pull request shows only its own diff. Review catches issues piece by piece, and finishing from the top layer merges every layer together, one squashed commit per layer. For a stack, the review link covers the whole stack from the default branch, and your agent also lists each layer's pull request link.
+- **What comes out:** at checks-passed `project status` prints review link and `project finish` command with PR and exact head.
+- **Who uses it:** you or authorized agent runs finish; a branch behind default rebases and revalidates when the project sets `ci.rebase_behind`.
+- **What it relies on:** live protection and checks on exact head; a changed branch refuses merge until reviewed.
+- **What you can change:** solo or team protection and exceptions in `checks/protection.yml`.
+- After merge, `project finish` prints `project remove` for leftover worktrees and refuses while they hold anything the merge lacks.
 
 ## What runs without you
 
-Shared GitHub workflows are one-time opt-ins for each repository:
+Three optional GitHub pieces work around the pipeline. The PR gate checks every pull request, the protection audit runs daily, and the weekly input update opens a draft pull request when its check fails or a ready one when it passes. All three are one-time opt-ins, and a workflow change in a dated update note asks for the caller to be re-pinned.
 
-| Automation | What happens |
-| --- | --- |
-| Pull request checks | Every pull request runs the PR gate. Independent CI and the manual build run only for pull requests into the default branch. Merging requires authorization and green runs on the exact reviewed head. |
-| Repository protection | GitHub branch rulesets enforce pull requests, squash merges and required checks; a repository that cannot meet one requirement records a reasoned exception on its default branch. |
-| Scheduled input updates | An opt-in workflow updates `flake.lock` on a schedule or manual dispatch and runs your flake checks. When inputs change, it opens a pull request — draft if checks fail, ready when a later run passes; a failed update opens none. |
+## Gaps
 
-## What your authorization covers
-
-Authorization covers the request in your words and any decisions made along the way; you or an agent you authorized merges the exact reviewed head. Formatting happens at the end of each turn and lint only checks in the pipeline, so your agent reports what the pipeline ran and passed.
-
-## How it's built
-
-- [Project CLI](../../tools/project/)
-- [Ship skill](../../skills/playbook-ship/)
-- [Reusable GitHub workflows](../../.github/workflows/)
-- [Starter workflow callers](../../starter/github/)
-- [Home Manager daemon wiring](../../nix/home-manager/default.nix)
+| Gap | What it costs you | A way to close it |
+| --- | --- | --- |
+| No playbook step initializes a repository's No Mistakes gate. | A new project has no `no-mistakes` remote, so a hand push has nowhere to go and `project ship` fails even with the binary installed. | Have `playbook-doctor` check for the gate and point to `no-mistakes init`, or have `project ship` run or require it when the remote is missing. |
