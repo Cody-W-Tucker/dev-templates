@@ -24,7 +24,7 @@ flowchart TB
 | --- | --- | --- |
 | Workarounds | A dated entry warns on every build once its review date passes, its predicate turns true or its probe stops reproducing the breakage. | [Workarounds module](../../nix/workarounds.nix) |
 | Needs | Each entry states an experience someone outside the project relies on and the roots or locations that serve it. | [Needs module](../../nix/needs.nix) |
-| Roots report | Reads evaluated NixOS hosts and Python, Go and JavaScript code, then lists unexplained roots, a needs tree and newly added roots. | [Roots tool](../../tools/playbook-roots/) |
+| Roots report | Reads evaluated NixOS hosts, including `systemd-nix` units, and Python, Go and JavaScript code, then lists unexplained roots, a needs tree and newly added roots. | [Roots tool](../../tools/playbook-roots/) |
 | Workarounds skill | Guides declaring an entry, writing an obsolescence predicate and probe, and acting on warnings. | [Workarounds skill](../../skills/playbook-workarounds/) |
 
 ## Dated workarounds
@@ -42,7 +42,7 @@ A workaround carries its own expiry, so remaining debt announces itself.
 The dependency graph stops at its edge; a need records why the outside still reaches in.
 
 - **What goes in:** an experience, root names or locations, optional parent.
-- **What comes out:** unserved roots, lost needs, a needs tree, and added or lost roots from the merge base.
+- **What comes out:** unserved roots, including `systemd-nix` units, lost needs, a needs tree, and added or lost roots from the merge base.
 - **Who uses it:** NixOS VPS review asks the person about added roots and lost needs; review never edits a need.
 - **What it relies on:** Git, flake evaluation for hosts, and `vulture`, `deadcode` or `knip` for code.
 - **What you can change:** declare beside the serving module, cover roots by location, delete when unused.

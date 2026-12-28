@@ -57,19 +57,19 @@ If an older server does not trust `admin` yet and root login is already off, bui
 ## Run a service
 
 Add a module under `modules/` with its own `vps.<name>.enable` option and import it in `modules/default.nix`, or write the service in `hosts/<name>/default.nix` when only one server runs it.
-Prefer a NixOS service module when one exists; otherwise a systemd unit:
+Prefer a NixOS service module when one exists; otherwise a unit in `systemd-nix.units`, which refuses a misspelled or invalid setting when the host evaluates:
 
 ```nix
 { pkgs, ... }:
 {
-  systemd.services.app = {
-    wantedBy = [ "multi-user.target" ];
-    serviceConfig = {
+  systemd-nix.units."app.service" = {
+    Service = {
       ExecStart = "${pkgs.my-app}/bin/my-app --listen 127.0.0.1:8080";
       DynamicUser = true;
       StateDirectory = "app";
       Restart = "on-failure";
     };
+    Install.WantedBy = "multi-user.target";
   };
 }
 ```
@@ -88,7 +88,7 @@ A systemd service reads it as a credential:
 { config, ... }:
 {
   sops.secrets.api-key.restartUnits = [ "app.service" ];
-  systemd.services.app.serviceConfig.LoadCredential = "api-key:${config.sops.secrets.api-key.path}";
+  systemd-nix.units."app.service".Service.LoadCredential = "api-key:${config.sops.secrets.api-key.path}";
 }
 ```
 

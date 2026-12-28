@@ -4,7 +4,7 @@ Each template copies a Nix flake dev shell, the playbook tools from the lock and
 
 ```mermaid
 flowchart LR
-  you(["You"]) -->|"pick a template identifier"| reg["Template registry<br/>11 templates"]
+  you(["You"]) -->|"pick a template identifier"| reg["Template registry<br/>12 templates"]
   reg -->|"copies a directory verbatim"| proj["New project<br/>flake, agent file, pipeline"]
   proj -->|"first dev shell runs playbook-open"| open["playbook-open<br/>links skills, names languages, writes baseline"]
   open -->|"writes checks/playbook.yml"| proj
@@ -17,7 +17,7 @@ flowchart LR
 | Part | How it's set up now | Lives in |
 | --- | --- | --- |
 | Template registry | One table maps each identifier to a directory and names the set `nix flake init` can copy. | [Template registry](../../nix/templates.nix) |
-| Starter templates | Each directory holds a flake, starter agent file, pipeline config and `.envrc`; nine also hold a pinned lock. Astro and NixOS VPS hold none, so their projects start on current versions. | [Starter templates](../../src/) |
+| Starter templates | Each directory holds a flake, starter agent file, pipeline config and `.envrc`; ten also hold a pinned lock. Astro and NixOS VPS hold none, so their projects start on current versions. | [Starter templates](../../src/) |
 | Dev-shell baseline | The shell carries the playbook tools; its first run links skills and writes the language baseline. | [Playbook tools](../../tools/playbook-tools/) · [Open hook](../../tools/playbook-open/) · [Playbook lint](../../tools/playbook-lint/) |
 | Site initializers | Astro and Next.js add an init command that scaffolds the site and installs extra skills without overwriting existing files. | [Astro template](../../src/astro/) · [Next.js template](../../src/nextjs/) |
 | Markdown formatter | Every dev shell carries Prettier from the playbook lock for on-demand Markdown formatting; nothing invokes it automatically. | [Prettier](../../vendor/prettier/default.nix) |
@@ -38,4 +38,5 @@ Language templates differ where the toolchain needs its own linter, formatter or
 - **Python, Go, Elixir and Shell:** each shell carries its language toolchain; Python, Go and Shell package their linter, while Elixir runs Credo from project dependencies; pipeline lint runs playbook checks then language lint.
 - **Node and Bun:** Biome supplies the linter and formatter; both share the same TypeScript checks.
 - **Astro and Next.js:** the init command generates the site, lint config and design checks; Astro also builds Markdown copies, `llms.txt`, a sitemap and a robots policy.
-- **Nix and NixOS VPS:** Nix gets map and dead-code tools; the VPS template adds server modules and deploy scripts.
+- **API:** the OpenAPI contract generates the Go server and TypeScript client in Nix builds, and generated code stays git-ignored. Its NixOS module declares a hardened systemd unit, and a VM check calls `/health`.
+- **Nix and NixOS VPS:** Nix gets map and dead-code tools; the VPS template adds server modules, deploy scripts and checked `systemd-nix` units for services of its own.

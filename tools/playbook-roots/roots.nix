@@ -102,6 +102,8 @@ let
       at = lib.unique (lib.concatMap (e: e.at) found);
     }) (lib.groupBy (e: e.root) entries);
 
+  systemdNix = attempt (options.systemd-nix.valueMeta.configuration.options or { }) { };
+
   hostRoots = merged (
     builtins.concatLists [
       (enabled "services" options.services config.services)
@@ -111,6 +113,8 @@ let
       (named "systemd.timers" options.systemd.timers)
       (named "systemd.user.services" options.systemd.user.services)
       (named "systemd.user.timers" options.systemd.user.timers)
+      (named "systemd-nix.units" (systemdNix.units or { }))
+      (named "systemd-nix.user.units" (systemdNix.user.units or { }))
       (named "virtualisation.oci-containers.containers" (
         options.virtualisation.oci-containers.containers or { }
       ))
