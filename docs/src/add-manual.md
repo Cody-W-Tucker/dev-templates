@@ -39,7 +39,7 @@ A page maps one purpose as it is now, so a reader sees connections and missing p
 Lint and publication are separate paths: lint runs in the pipeline, and only a push to the default branch publishes.
 
 - **What goes in:** `docs/src/`, `SUMMARY.md`, optional `docs/coverage.toml`, a flake check running `playbook-docs check`.
-- **What comes out:** lint fails on orphans, dead links, missing maps, unstyled or unpaired `GAP:` boxes, pages with no Lives in repo link, uncovered files, long prose, banned code, steps or operator commands; the workflow builds with mdBook and deploys Pages from the default branch.
+- **What comes out:** lint fails on orphans, dead links, missing maps, unstyled or unpaired `GAP:` boxes, pages with no Lives in repo link, uncovered files, long prose, banned or unclosed code fences, steps or operator commands; the workflow builds with mdBook and deploys Pages from the default branch.
 - **Who uses it:** pipeline lint after `document`; reviewers; readers.
 - **What it relies on:** locked mdBook; project owns notes and files; init never overwrites existing `docs/`.
 - **What you can change:** edit pages on request; preview with mdBook.

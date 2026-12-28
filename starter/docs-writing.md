@@ -125,7 +125,7 @@ A manual may be public: leave out security internals, private names and account 
 - A map with a `GAP:` box styles it with the `gap` class, and the page has `## Gaps`. A page with `## Gaps` has a `GAP:` box.
 - Every file that `docs/coverage.toml` covers is linked by a page under "Lives in", directly or through its directory.
 - No prose sentence over 35 words; no bullet item or table cell over 65 words.
-- No fenced code blocks except `mermaid` diagrams.
+- No fenced code blocks except closed `mermaid` diagrams.
 - No numbered step lists and no operator commands (`systemctl`, `journalctl`, `sops edit`, `git revert`, `curl http`).
 - `README.md` is 40 lines or fewer.
 
