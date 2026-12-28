@@ -527,7 +527,7 @@ def check_coverage(root: Path, pages: list[tuple[str, Path]], errors: list[str])
         return
     try:
         config = tomllib.loads(config_path.read_text(encoding="utf-8"))
-    except tomllib.TOMLDecodeError as error:
+    except (tomllib.TOMLDecodeError, UnicodeDecodeError, OSError) as error:
         errors.append(f"docs/coverage.toml:1: {error}")
         return
 
@@ -540,6 +540,7 @@ def check_coverage(root: Path, pages: list[tuple[str, Path]], errors: list[str])
         for pattern in globs:
             if (
                 not pattern.strip()
+                or "\x00" in pattern
                 or Path(pattern).is_absolute()
                 or ".." in Path(pattern).parts
             ):
