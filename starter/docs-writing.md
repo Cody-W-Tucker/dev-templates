@@ -11,7 +11,7 @@ Use `docs/AGENTS.md` for audience, local terms, the page list and where to verif
 
 ## Before editing any page
 
-Find the page that owns each changed file: the page whose table links it.
+Find the page that owns each changed file: the page whose "Lives in" column links it.
 Edit when the change adds, removes or renames a part, changes what flows between parts, changes who can reach or depends on something, changes a choice the person has, or opens or closes a gap.
 Otherwise make no edit, except to fix a broken link or a claim that is now false.
 

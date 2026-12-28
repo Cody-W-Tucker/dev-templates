@@ -620,7 +620,7 @@ def check_coverage(root: Path, pages: list[tuple[str, Path]], errors: list[str])
         parents = {parent.as_posix() for parent in Path(file).parents}
         if file not in linked and not parents & linked:
             errors.append(
-                f"{file}:1: no manual page links this file; add it to the page for its "
+                f"{file}:1: no manual page links this file under \"Lives in\"; add it there on the page for its "
                 f"purpose, or to except in docs/coverage.toml if it is plumbing"
             )
 
