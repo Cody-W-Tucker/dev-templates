@@ -241,6 +241,15 @@ cat >.oxlintrc.json <<'EOF'
     "./node_modules/systomic/configs/recommended.json",
     "./node_modules/systomic/configs/suggestions.json"
   ],
+  "ignorePatterns": [".agents/", ".claude/"],
+  "plugins": ["eslint", "typescript", "unicorn", "oxc", "import"],
+  "rules": {
+    "eslint/max-lines": ["error", 500],
+    "eslint/no-nested-ternary": "error",
+    "eslint/no-param-reassign": "error",
+    "eslint/no-throw-literal": "error",
+    "import/no-cycle": ["error", { "ignoreTypes": true }]
+  },
   "settings": {
     "systomic": {
       "alias": { "@/": "src/" },

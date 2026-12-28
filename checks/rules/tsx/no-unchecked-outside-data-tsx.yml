@@ -1,0 +1,37 @@
+id: no-unchecked-outside-data-tsx
+language: tsx
+severity: hint
+ignores:
+  - '**/tests/**'
+  - '**/test/**'
+  - '**/__tests__/**'
+  - '**/*.test.*'
+  - '**/*.spec.*'
+utils:
+  outside-data:
+    any:
+      - pattern: JSON.parse($$$)
+      - pattern: await $SOURCE.json()
+      - kind: parenthesized_expression
+        has:
+          matches: outside-data
+      - kind: as_expression
+        has:
+          nthChild: 1
+          matches: outside-data
+rule:
+  kind: as_expression
+  all:
+    - has:
+        nthChild: 1
+        matches: outside-data
+    - not:
+        has:
+          nthChild: 2
+          regex: '^(unknown|const)$'
+message: >-
+  The cast checks nothing: a missing or renamed field passes here and fails
+  later somewhere unrelated. Parse the value with a schema or a type guard
+  where it enters, and pass the checked value on.
+metadata:
+  lesson: check-outside-data
