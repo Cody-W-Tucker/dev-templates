@@ -12,11 +12,15 @@ valid:
     const input = event.target as HTMLInputElement;
   - |
     const name = readName(JSON.parse(text)) as Name;
+  - |
+    const name = (readName(JSON.parse(text))) as Name;
 invalid:
   - |
     const order = JSON.parse(body) as Order;
   - |
     const order = (JSON.parse(body)) as Order;
+  - |
+    const order = ((JSON.parse(body))) as Order;
   - |
     const body = (await request.json()) as { text?: string };
   - |

@@ -15,6 +15,7 @@ utils:
       - kind: parenthesized_expression
         has:
           matches: outside-data
+          stopBy: neighbor
       - kind: as_expression
         has:
           nthChild: 1
