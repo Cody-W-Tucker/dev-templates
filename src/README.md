@@ -6,6 +6,7 @@ This directory holds the playbook's starter flake templates. `nix flake init -t`
 
 | Template | Purpose | Initialize in the current directory |
 | --- | --- | --- |
+| `api` | HTTP API from an OpenAPI contract, with a Go server and a systemd service | `nix flake init -t github:Cody-W-Tucker/dev-templates#api` |
 | `astro` | Astro development environment | `nix flake init -t github:Cody-W-Tucker/dev-templates#astro` |
 | `bun` | Bun development environment | `nix flake init -t github:Cody-W-Tucker/dev-templates#bun` |
 | `elixir` | Elixir development environment | `nix flake init -t github:Cody-W-Tucker/dev-templates#elixir` |
