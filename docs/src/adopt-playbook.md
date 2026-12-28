@@ -20,7 +20,7 @@ You can disable any shared rule in `checks/playbook.yml` with a recorded reason.
 
 ## Upgrading to a newer playbook
 
-For most updates, moving the `playbook` flake lock is the whole upgrade: new rules, skills, tools and shared instructions arrive together. When a newer release reports new findings or requires a one-time edit, the update workflow walks through resolving them and reconciling any switched-off rules.
+For most updates, moving the `playbook` flake lock is the whole upgrade: new rules, skills, tools and shared instructions arrive together. When a newer release reports new findings or requires a one-time edit, the update workflow walks through resolving them and reconciling any switched-off rules. In TypeScript projects, a non-failing hint now flags a direct cast of parsed JSON or a response body to a type, and asks for a schema or type guard where the data enters.
 
 When a repository uses GitHub, the doctor also verifies live branch protection. If GitHub is unreachable, protection reports as unverified rather than adopted, so you repeat the check once access returns. The doctor reports only what needs attention and counts the checks that passed in its summary.
 

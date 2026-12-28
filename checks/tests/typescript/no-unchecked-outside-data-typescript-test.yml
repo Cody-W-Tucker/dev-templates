@@ -1,0 +1,33 @@
+id: no-unchecked-outside-data-typescript
+valid:
+  - |
+    const order = orderSchema.parse(JSON.parse(body));
+  - |
+    const body: unknown = await request.json();
+  - |
+    const body = JSON.parse(text) as unknown;
+  - |
+    const body = (await request.json()) as unknown;
+  - |
+    const input = event.target as HTMLInputElement;
+  - |
+    const name = readName(JSON.parse(text)) as Name;
+  - |
+    const name = (readName(JSON.parse(text))) as Name;
+invalid:
+  - |
+    const order = JSON.parse(body) as Order;
+  - |
+    const order = (JSON.parse(body)) as Order;
+  - |
+    const order = ((JSON.parse(body))) as Order;
+  - |
+    const body = (await request.json()) as { text?: string };
+  - |
+    const body = (await (await fetch(url)).json()) as Reply;
+  - |
+    const order = JSON.parse(body) as unknown as Order;
+  - |
+    const reply = await res.json() as Reply;
+  - |
+    const p = res.json() as Promise<Reply>;

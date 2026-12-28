@@ -1,0 +1,16 @@
+{
+  "id": "check-outside-data",
+  "status": "new",
+  "form": "check",
+  "when": "You are about to cast the result of JSON.parse or a response's json() directly to a type, in the same expression.",
+  "notice": "The cast checks nothing: a missing or renamed field passes at the door and fails later somewhere unrelated.",
+  "do": "Parse the value with a schema or a type guard where it enters, and pass the checked value on.",
+  "origin": "A published set of TypeScript principles asks for outside data to be checked once, where it enters. A trial scan found 20 casts of parsed JSON or response bodies in 2 of 6 projects.",
+  "retire_when": "Agents validate parsed JSON and response bodies where they enter, so the rule stops firing in agent turns.",
+  "signals": 1,
+  "reviewed": "2026-12-28",
+  "mechanism": [
+    "checks/rules/typescript/no-unchecked-outside-data-typescript.yml",
+    "checks/rules/tsx/no-unchecked-outside-data-tsx.yml"
+  ]
+}

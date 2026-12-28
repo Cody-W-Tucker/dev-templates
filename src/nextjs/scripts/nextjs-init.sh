@@ -192,6 +192,51 @@ for (const file of ["eslint.config.mjs", "next.config.ts", "next.config.mjs", "n
 }
 EOF
 
+node <<'EOF'
+const fs = require("fs");
+
+const file = "eslint.config.mjs";
+const nextTsAnchor = "...nextTs,";
+const globalIgnoresAnchor = "globalIgnores([";
+const fail = (message) => {
+  console.error(`nextjs-init stopped: ${message}`);
+  process.exit(1);
+};
+if (!fs.existsSync(file)) {
+  fail(`expected ${file} from create-next-app, but it is missing`);
+}
+const source = fs.readFileSync(file, "utf8");
+const nextTsIndex = source.indexOf(nextTsAnchor);
+const globalIgnoresIndex =
+  nextTsIndex === -1 ? -1 : source.indexOf(globalIgnoresAnchor, nextTsIndex);
+if (nextTsIndex === -1 || globalIgnoresIndex === -1) {
+  fail(
+    `${file} does not contain both expected anchors ("...nextTs," before "globalIgnores(["); refusing to skip the TypeScript ESLint rules`
+  );
+}
+const block = `
+  {
+    files: ["**/*.{ts,tsx}"],
+    languageOptions: {
+      parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
+    },
+    rules: {
+      "@typescript-eslint/no-floating-promises": "warn",
+      "@typescript-eslint/no-misused-promises": ["warn", { checksVoidReturn: false }],
+      "@typescript-eslint/only-throw-error": "error",
+    },
+  },`;
+const vendoredIgnores = `
+    ".agents/**",
+    ".claude/**",`;
+const insertAt = nextTsIndex + nextTsAnchor.length;
+const ignoresAt = globalIgnoresIndex + globalIgnoresAnchor.length;
+fs.writeFileSync(
+  file,
+  source.slice(0, insertAt) + block + source.slice(insertAt, ignoresAt) + vendoredIgnores + source.slice(ignoresAt)
+);
+EOF
+
 cat >.prettierrc <<'EOF'
 {
   "semi": true,
@@ -241,6 +286,15 @@ cat >.oxlintrc.json <<'EOF'
     "./node_modules/systomic/configs/recommended.json",
     "./node_modules/systomic/configs/suggestions.json"
   ],
+  "ignorePatterns": [".agents/", ".claude/"],
+  "plugins": ["eslint", "typescript", "unicorn", "oxc", "import"],
+  "rules": {
+    "eslint/max-lines": ["error", 500],
+    "eslint/no-nested-ternary": "error",
+    "eslint/no-param-reassign": "error",
+    "eslint/no-throw-literal": "error",
+    "import/no-cycle": ["error", { "ignoreTypes": true }]
+  },
   "settings": {
     "systomic": {
       "alias": { "@/": "src/" },

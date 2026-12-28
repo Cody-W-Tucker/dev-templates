@@ -27,14 +27,26 @@
 			},
 			"nursery": {
 				"noFloatingPromises": "info",
+				"noMisusedPromises": "info",
 				"useExhaustiveSwitchCases": "error"
 			},
 			"style": {
-				"noNonNullAssertion": "error"
+				"noExcessiveLinesPerFile": {
+					"level": "error",
+					"options": { "maxLines": 500 }
+				},
+				"noNestedTernary": "error",
+				"noNonNullAssertion": "error",
+				"noParameterAssign": "error",
+				"useThrowOnlyError": "error"
 			},
 			"suspicious": {
 				"noEmptyBlockStatements": "error",
 				"noExplicitAny": "error",
+				"noImportCycles": {
+					"level": "error",
+					"options": { "ignoreTypes": true }
+				},
 				"useAwait": "error"
 			}
 		}
