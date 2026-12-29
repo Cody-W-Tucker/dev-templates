@@ -39,7 +39,7 @@ flowchart TB
 | --- | --- | --- |
 | Project CLI | Creates worktrees, submits an intent, prints the review link and finish command, merges the reviewed head and removes merged worktrees. | [Project CLI](../../tools/project/) |
 | Ship skill | Chooses a single pull request, sprint or stack, then drives submission, waits, reattachment and finish. | [Ship skill](../../skills/playbook-ship/) |
-| Pull request gate | PR gate runs on every pull request edit; Verify reruns on an edit only when the base branch changes, and a new push cancels its superseded run. Callers are pinned to a commit SHA. | [PR gate](../../.github/workflows/pr-gate.yml) · [Verify workflow](../../.github/workflows/verify.yml) · [PR caller](../../starter/github/pr-workflow.yml) |
+| Pull request gate | PR gate runs on every pull request edit. In this repository, Verify reruns on an edit only when the base branch changes, and a new push cancels its superseded run. The starter caller for adopting projects does not yet do either. Callers are pinned to a commit SHA. | [PR gate](../../.github/workflows/pr-gate.yml) · [Verify workflow](../../.github/workflows/verify.yml) · [PR caller](../../starter/github/pr-workflow.yml) |
 | Protection and updates | Protection workflow audits live rules daily; update workflow opens a lock-update pull request. | [Protection workflow](../../.github/workflows/protection.yml) · [Update workflow](../../.github/workflows/update-inputs.yml) · [Update caller](../../starter/github/update-workflow.yml) |
 
 ## Starting and watching a run
