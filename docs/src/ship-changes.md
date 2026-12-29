@@ -39,7 +39,7 @@ flowchart TB
 | --- | --- | --- |
 | Project CLI | Creates worktrees, submits an intent, prints the review link and finish command, merges the reviewed head and removes merged worktrees. | [Project CLI](../../tools/project/) |
 | Ship skill | Chooses a single pull request, sprint or stack, then drives submission, waits, reattachment and finish. | [Ship skill](../../skills/playbook-ship/) |
-| Pull request gate | Reusable PR gate and independent CI workflows run on pull requests; callers are pinned to a commit SHA. | [PR gate](../../.github/workflows/pr-gate.yml) · [Verify workflow](../../.github/workflows/verify.yml) · [PR caller](../../starter/github/pr-workflow.yml) |
+| Pull request gate | PR gate runs on every pull request edit; Verify reruns on an edit only when the base branch changes, and a new push cancels its superseded run. Callers are pinned to a commit SHA. | [PR gate](../../.github/workflows/pr-gate.yml) · [Verify workflow](../../.github/workflows/verify.yml) · [PR caller](../../starter/github/pr-workflow.yml) |
 | Protection and updates | Protection workflow audits live rules daily; update workflow opens a lock-update pull request. | [Protection workflow](../../.github/workflows/protection.yml) · [Update workflow](../../.github/workflows/update-inputs.yml) · [Update caller](../../starter/github/update-workflow.yml) |
 
 ## Starting and watching a run
@@ -64,4 +64,4 @@ Review pauses only for a real choice; a green pull request means checks passed, 
 
 ## What runs without you
 
-Three optional GitHub pieces work around the pipeline. The PR gate checks every pull request, the protection audit runs daily, and the weekly input update opens a draft pull request when its check fails or a ready one when it passes. All three are one-time opt-ins, and a workflow change in a dated update note asks for the caller to be re-pinned.
+Three optional GitHub pieces work around the pipeline. The PR gate checks every pull request, the protection audit runs daily, and the weekly input update opens a draft pull request when its check fails or a ready one when it passes. All three are one-time opt-ins, and a workflow change in a dated update note asks for the caller to be re-pinned. A main run seeds the one Nix archive cache pull requests restore; main and tag runs are never cancelled.
