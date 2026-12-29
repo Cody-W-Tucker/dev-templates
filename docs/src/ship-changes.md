@@ -64,4 +64,4 @@ Review pauses only for a real choice; a green pull request means checks passed, 
 
 ## What runs without you
 
-Three optional GitHub pieces work around the pipeline. The PR gate checks every pull request, the protection audit runs daily, and the weekly input update opens a draft pull request when its check fails or a ready one when it passes. All three are one-time opt-ins, and a workflow change in a dated update note asks for the caller to be re-pinned. A main run seeds the one Nix archive cache pull requests restore; main and tag runs are never cancelled.
+Three optional GitHub pieces work around the pipeline. The PR gate checks every pull request, the protection audit runs daily, and the weekly input update opens a draft pull request when its check fails or a ready one when it passes. All three are one-time opt-ins, and a workflow change in a dated update note asks for the caller to be re-pinned. Main and tag runs are never cancelled.
