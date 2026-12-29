@@ -182,9 +182,9 @@ project_stack_remote() {
 
 project_patch_key() {
   local dir=$1 commit=$2 diff
-  diff=$(git -C "$dir" diff-tree -p --binary --src-prefix=a/ --dst-prefix=b/ --full-index --no-renames --no-ext-diff --no-textconv --no-commit-id -r --root "$commit") || return 1
+  diff=$(git -C "$dir" diff-tree -p --unified=0 --binary --src-prefix=a/ --dst-prefix=b/ --full-index --no-renames --no-ext-diff --no-textconv --no-commit-id -r --root "$commit") || return 1
   printf '%s\n' "$diff" |
-    awk '/^index / || /^@@ / { next } { print }' |
+    awk '/^index / || /^@@ / || /^ / { next } { print }' |
     git -C "$dir" hash-object --stdin
 }
 
