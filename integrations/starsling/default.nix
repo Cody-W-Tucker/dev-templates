@@ -29,19 +29,24 @@ stdenvNoCC.mkDerivation {
       cp -r skills/$skill $dir
       find $dir/tests -type f ! -path $dir/tests/verify_report.py -delete
       find $dir/tests -type d -empty -delete
-      find $dir -name '*.md' -exec sed -i -E \
-        -e 's#\[(python3 )?tests/verify_report\.py\]\(tests/verify_report\.py\)#[${python}/bin/python3 tests/verify_report.py](tests/verify_report.py)#g' \
-        -e 's#(^|[^[:alnum:]_/(])(python3 )?tests/verify_report\.py( |`|\),|;|$)#\1${python}/bin/python3 tests/verify_report.py\3#g' \
-        -e 's#(python3 )?<ci-secure>/scripts/([a-z0-9_]+\.py)#${python}/bin/python3 <ci-secure>/scripts/\2#g' \
-        -e 's#(python3 )?<(repo-root)>/ci-secure/scripts/([a-z0-9_]+\.py)#${python}/bin/python3 <repo-root>/ci-secure/scripts/\3#g' \
-        -e 's#(^|[^[:alnum:]_/(])(python3 )?scripts/([a-z0-9_]+\.py)( |`|\),|;|$)#\1${python}/bin/python3 scripts/\3\4#g' \
-        -e 's#python3 -c #${python}/bin/python3 -c #g' {} +
+      awk -v py="${python}/bin/python3" '
+        NR == 1 && $0 == "---" { fm = 1; print; next }
+        fm && $0 == "---" { fm = 0; print; next }
+        !fm && !done && /^# / {
+          print
+          print ""
+          print "Run every Python script and `python3` command in this skill, including its references, with `" py "`. It already has PyYAML, so never run `pip install`."
+          done = 1
+          next
+        }
+        { print }
+        END { if (!done) exit 1 }
+      ' $dir/SKILL.md >$dir/SKILL.md.tmp || exit 1
+      mv $dir/SKILL.md.tmp $dir/SKILL.md
     done
-    for entry in ci-speedup:run; do
-      printf '#!%s\nexec %s %s "$@"\n' ${stdenvNoCC.shell} ${python}/bin/python3 \
-        "$out/share/skills/''${entry%%:*}/scripts/''${entry#*:}.py" >$out/bin/''${entry%%:*}
-      chmod +x $out/bin/''${entry%%:*}
-    done
+    printf '#!%s\nexec %s %s "$@"\n' ${stdenvNoCC.shell} ${python}/bin/python3 \
+      "$out/share/skills/ci-speedup/scripts/run.py" >$out/bin/ci-speedup
+    chmod +x $out/bin/ci-speedup
     runHook postInstall
   '';
 
