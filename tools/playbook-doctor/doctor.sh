@@ -212,6 +212,14 @@ else
   fail "pipeline" "Add a pipeline configuration whose lint command runs nix flake check from a clean worktree without an approved .envrc."
 fi
 
+if [ -f .no-mistakes.yaml ] && [[ "$(git rev-parse --path-format=absolute --git-common-dir)" != */.no-mistakes/* ]]; then
+  if git remote get-url no-mistakes >/dev/null 2>&1; then
+    pass "pipeline gate: the no-mistakes remote is set up"
+  else
+    note "pipeline gate" "This clone has no no-mistakes remote, so project ship cannot submit a change. Run no-mistakes init once in the project, after origin is set."
+  fi
+fi
+
 github_repo=""
 origin=$(git remote get-url origin 2>/dev/null || true)
 if [[ "$origin" =~ ^(https://github\.com/|git@github\.com:|ssh://git@github\.com/)([[:alnum:]_.-]+/[[:alnum:]_.-]+)$ ]]; then

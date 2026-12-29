@@ -33,9 +33,6 @@ flowchart TB
   finish -->|"prints cleanup command"| clean
   auto -->|"update workflow opens lock-update pull request"| pr
   auto -->|"protection workflow audits rules daily"| prot
-  classDef gap stroke:#d33,stroke-width:3px,color:#d33
-  g1["GAP: no playbook step runs no-mistakes init for a project"]:::gap
-  tree -.- g1 -.- gate
 ```
 
 | Part | How it's set up now | Lives in |
@@ -52,7 +49,7 @@ A person can drive a run from No Mistakes's terminal screen, while an agent uses
 - **What goes in:** committed feature branch; agent supplies intent, hand push leaves No Mistakes to infer it.
 - **What comes out:** disposable worktree runs Review, Test, Document, Lint, Push, PR and CI, then opens PR.
 - **Who uses it:** a hand start runs `git push no-mistakes <branch>`, then bare `no-mistakes` attaches or opens the wizard; an agent runs `project ship` (calls `no-mistakes axi run`).
-- **What it relies on:** daemon, gate initialized by `no-mistakes init`, runnable pipeline agent.
+- **What it relies on:** daemon, gate initialized once by `no-mistakes init`, runnable pipeline agent; without the remote, both ship commands stop early naming that command in the primary copy, and the doctor notes it.
 - **What you can change:** route and intent text; an expired wait reattaches with `project ship`.
 
 ## Pauses, merge and cleanup
@@ -68,9 +65,3 @@ Review pauses only for a real choice; a green pull request means checks passed, 
 ## What runs without you
 
 Three optional GitHub pieces work around the pipeline. The PR gate checks every pull request, the protection audit runs daily, and the weekly input update opens a draft pull request when its check fails or a ready one when it passes. All three are one-time opt-ins, and a workflow change in a dated update note asks for the caller to be re-pinned.
-
-## Gaps
-
-| Gap | What it costs you | A way to close it |
-| --- | --- | --- |
-| No playbook step initializes a repository's No Mistakes gate. | A new project has no `no-mistakes` remote, so a hand push has nowhere to go and `project ship` fails even with the binary installed. | Have `playbook-doctor` check for the gate and point to `no-mistakes init`, or have `project ship` run or require it when the remote is missing. |
