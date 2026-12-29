@@ -15,7 +15,7 @@ Take only the ones they accept; the doctor keeps offering the rest, and that is 
 For each accepted integration, add the playbook's package named in its record to the default dev shell's `packages`, as `inputs.playbook.packages.${system}.<package>`.
 That is all the wiring there is:
 
-- `playbook-skills`, already in the shell hook, links the integration's skill into `.agents/skills` and `.claude/skills` whenever its package is on the shell, and unlinks it once it is not.
+- `playbook-skills`, already in the shell hook, links the integration's skills into `.agents/skills` and `.claude/skills` whenever its package is on the shell, and unlinks them once it is not.
 - When the record names a `check`, add `nix develop --command nix run --inputs-from . playbook#playbook-integrations -- run` to the `lint` command in `.no-mistakes.yaml`; it runs the integration's own check once the path its record calls `ready` exists.
 
 Run the doctor again; the integration reads `ok`, with a `note` that it is not set up yet.
