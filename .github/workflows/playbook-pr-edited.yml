@@ -7,7 +7,7 @@ permissions:
   pull-requests: read
 jobs:
   verify:
-    name: Playbook CI
+    name: ${{ github.event.changes.base && 'Playbook CI' || 'Playbook CI base unchanged' }}
     if: github.event.changes.base
     concurrency:
       group: playbook-verify-${{ github.event.pull_request.number }}
