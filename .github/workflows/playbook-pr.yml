@@ -8,6 +8,10 @@ permissions:
 jobs:
   verify:
     name: Playbook CI
+    if: github.event.action != 'edited' || github.event.changes.base
+    concurrency:
+      group: playbook-verify-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
     permissions:
       contents: read
     uses: ./.github/workflows/verify.yml
