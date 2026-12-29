@@ -17,7 +17,8 @@ flowchart TB
   main["Default branch"]
   auto["Shared GitHub workflows<br/>input update and audit"]
   seed["Verify callers on<br/>default branch"]
-  cache["Compiled-packages cache<br/>only packages compiled here"]
+  cache["Compiled-packages caches<br/>one per job, only packages compiled there"]
+  cijobs["CI check and build jobs<br/>this repository only"]
 
   you -->|"commit on a feature branch"| tree
   agent -->|"commit on a feature branch"| tree
@@ -37,6 +38,8 @@ flowchart TB
   auto -->|"protection workflow audits rules daily"| prot
   seed -->|"this repo CI and starter caller call<br/>Verify on the default branch to seed"| cache
   cache -->|"pull request Verify restores newest<br/>from its own branch or the default branch"| pr
+  cijobs -->|"each restores and saves<br/>its own named cache"| cache
+  cache -->|"check and build skip recompiling<br/>packages they compiled before"| cijobs
 ```
 
 | Part | How it's set up now | Lives in |
@@ -45,7 +48,7 @@ flowchart TB
 | Ship skill | Chooses a single pull request, sprint or stack, then drives submission, waits, reattachment and finish. | [Ship skill](../../skills/playbook-ship/) |
 | Pull request gate | PR gate runs on every pull request edit. The generated starter caller now matches this repository: Verify skips title-or-description-only edits, and a new push cancels its superseded run. Callers are pinned to a commit SHA. | [PR gate](../../.github/workflows/pr-gate.yml) · [Verify workflow](../../.github/workflows/verify.yml) · [PR caller](../../starter/github/pr-workflow.yml) |
 | Protection and updates | Protection workflow audits live rules daily; update workflow opens a lock-update pull request. | [Protection workflow](../../.github/workflows/protection.yml) · [Update workflow](../../.github/workflows/update-inputs.yml) · [Update caller](../../starter/github/update-workflow.yml) |
-| Verify cache | Verify restores only locally compiled, unsigned packages, dropping signed paths that public caches serve. This repository's CI and the starter caller both run Verify on the default branch to seed it. A pull request restores the newest saved cache from its own branch or the default branch. | [Verify workflow](../../.github/workflows/verify.yml) · [CI workflow](../../.github/workflows/ci.yml) · [Starter caller](../../starter/github/pr-workflow.yml) |
+| Compiled-packages caches | Verify and this repository's CI check and build jobs restore only locally compiled, unsigned packages, dropping signed paths public caches serve. Each job uses its own cache name. Verify on the default branch seeds Verify's cache; check and build save their own. Publish does not use them. | [Verify workflow](../../.github/workflows/verify.yml) · [CI workflow](../../.github/workflows/ci.yml) · [Compiled-cache actions](../../.github/actions/compiled-cache/) · [Starter caller](../../starter/github/pr-workflow.yml) |
 
 ## Starting and watching a run
 
@@ -67,14 +70,14 @@ Review pauses only for a real choice; a green pull request means checks passed, 
 - **What you can change:** solo or team protection and exceptions in `checks/protection.yml`.
 - After merge, `project finish` prints `project remove` for leftover worktrees and refuses while they hold anything the merge lacks.
 
-## Verify cache
+## Compiled-packages caches
 
-Verify keeps only what this repository compiled, so a later run skips recompiling those packages while public caches serve the signed ones.
+Each job keeps only what it compiled, so a later run skips recompiling those packages while public caches serve the signed ones. CI check and build share local composite actions for restoring and saving theirs.
 
 - **What goes in:** unsigned paths added during a run, saved only when a missing one is worth restoring.
-- **What comes out:** a small saved cache that a pull request restores from its own branch or the default branch.
-- **Who uses it:** Verify in this repository, on pull requests, and from the starter caller on the default branch.
-- **What it relies on:** GitHub's branch-scoped caches, so a run with no saved cache compiles everything locally.
+- **What comes out:** a small saved cache per job, restored by its own job.
+- **Who uses it:** Verify on pull requests here and from the starter caller on the default branch, plus this repository's CI check and build jobs. Publish does not use these caches.
+- **What it relies on:** GitHub's branch-scoped caches, so a run with no saved cache compiles everything locally. Verify keeps an inline copy because other projects call it, where a local action would resolve in their repository.
 
 ## What runs without you
 
