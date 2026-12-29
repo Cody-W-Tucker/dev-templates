@@ -66,7 +66,7 @@ Review pauses only for a real choice; a green pull request means checks passed, 
 
 - **What comes out:** at checks-passed `project status` prints review link and `project finish` command with PR and exact head.
 - **Who uses it:** you or authorized agent runs finish; a branch behind default rebases and revalidates when the project sets `ci.rebase_behind`.
-- **What it relies on:** live protection and checks on exact head; a changed branch refuses merge until reviewed. A rerun after an interrupted merge continues any cleanup from what landed at the reviewed head, or names the landed part that blocks the rest.
+- **What it relies on:** live protection and checks on exact head; a changed branch refuses merge until reviewed. A rerun after an interrupted merge finishes the remaining steps when everything landed at the reviewed head, or says how many PRs landed and how to restack the rest.
 - **What you can change:** solo or team protection and exceptions in `checks/protection.yml`.
 - After merge, `project finish` prints `project remove` for leftover worktrees; it locks the worktree while checking, accepts rebased commits with identical patches, and names commits whose patches the merge lacks, including any added while removal waited.
 
