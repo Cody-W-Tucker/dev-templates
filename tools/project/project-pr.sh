@@ -477,7 +477,8 @@ project_finish() {
     pr=$(project_gh_pull "$repo" "${numbers[i]}") ||
       project_error "Could not read PR #${numbers[i]} from GitHub, so this command merged nothing. Run it again."
     if [ "$i" -eq 0 ]; then
-      base=$(jq -er '.base.repo.default_branch' <<<"$pr")
+      base=$(jq -er '.base.repo.default_branch' <<<"$pr") ||
+        project_error "Could not read PR #${numbers[i]} from GitHub, so this command merged nothing. Run it again."
       expected=$base
     fi
     actual_base=$(jq -r '.base.ref // empty' <<<"$pr")
