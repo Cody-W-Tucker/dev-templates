@@ -36,7 +36,7 @@ stdenvNoCC.mkDerivation {
         -e 's#(^|[^[:alnum:]_/])(python3 )?scripts/([a-z_]+\.py)( |$)#\1${python}/bin/python3 scripts/\3\4#g' \
         -e 's#python3 -c #${python}/bin/python3 -c #g' {} +
     done
-    for entry in ci-speedup:run ci-score:collect_config ci-secure:run; do
+    for entry in ci-speedup:run; do
       printf '#!%s\nexec %s %s "$@"\n' ${stdenvNoCC.shell} ${python}/bin/python3 \
         "$out/share/skills/''${entry%%:*}/scripts/''${entry#*:}.py" >$out/bin/''${entry%%:*}
       chmod +x $out/bin/''${entry%%:*}
