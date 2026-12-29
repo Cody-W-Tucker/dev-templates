@@ -166,6 +166,7 @@ project_sprint_ship() {
   [ "$worktree" != "$primary" ] ||
     project_error "$branch is checked out in the primary checkout; switch it to the default branch and run this again."
   cd "$worktree"
+  project_worktree_lock
   project_rebase_guard
   [ -z "$(git status --porcelain)" ] ||
     project_error "Commit or clean changes in $branch before shipping the sprint."
@@ -221,6 +222,7 @@ project_sprint_ship() {
       printf 'WARNING: GitHub protection is unverified. You can submit a repair PR, but project finish requires protection.\n' >&2
   fi
   printf 'Submitting sprint %s from %s to No Mistakes with the merged part intents.\n' "$goal" "$branch" >&2
+  project_worktree_unlock
   no-mistakes axi run --intent-file "$intent_file" || status=$?
   rm -f "$intent_file"
   no-mistakes axi sync >/dev/null 2>&1 || true
