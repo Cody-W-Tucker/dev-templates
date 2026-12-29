@@ -145,7 +145,7 @@ project_sprint_ship() {
   local goal=$1 branch primary worktree remote repo base_uri pulls parts_json intent_file status=0 landed number merge_sha left_out_json included=()
   project_sprint_check_goal "$goal"
   branch="sprint/$goal"
-  command -v no-mistakes >/dev/null || project_error "Install and initialize No Mistakes first."
+  project_require_gate
   remote=$(project_sprint_remote_commit "$branch")
   [ -n "$remote" ] ||
     project_error "Sprint branch $branch does not exist on origin. Start it with: project sprint start $goal"

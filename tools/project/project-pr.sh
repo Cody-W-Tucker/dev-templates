@@ -255,6 +255,12 @@ project_ship_format() {
   fi
 }
 
+project_require_gate() {
+  command -v no-mistakes >/dev/null || project_error "Install No Mistakes first."
+  git remote get-url no-mistakes >/dev/null 2>&1 ||
+    project_error "This repository has no No Mistakes gate, so nothing can review the branch. Run no-mistakes init in $(project_primary), then submit it again."
+}
+
 project_ship() {
   local intent=() root primary changes branch status force=false parent base_args=() requested_base="" sprint_goal=""
   if [ "${1-}" = --force ]; then
@@ -287,7 +293,7 @@ project_ship() {
   [ "$root" != "$primary" ] || project_error "Use project start and work in the separate working copy."
   project_rebase_guard
   branch=$(git symbolic-ref --short --quiet HEAD) || project_error "Use a named feature branch."
-  command -v no-mistakes >/dev/null || project_error "Install and initialize No Mistakes first."
+  project_require_gate
   cd "$root"
   if [ "${#intent[@]}" -eq 0 ]; then
     printf 'Reattaching to the No Mistakes run for %s\n' "$branch" >&2
