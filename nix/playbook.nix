@@ -64,7 +64,8 @@ in
   integrationSkills = lib.pipe integrationNames [
     (map (name: lib.importJSON (../integrations + "/${name}/integration.json")))
     (builtins.filter (record: record.status != "retired" && record ? skill))
-    (lib.concatMapStringsSep " " (record: "${record.skill}:${record.program}"))
+    (lib.concatMap (record: map (skill: "${skill}:${record.program}") (lib.toList record.skill)))
+    (lib.concatStringsSep " ")
   ];
   url = "github:Cody-W-Tucker/dev-templates";
   rules = ../checks/rules;

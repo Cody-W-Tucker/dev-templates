@@ -44,7 +44,8 @@ case "$command" in
         needStr("id"), needStr("status"), needStr("serves"), needStr("holds"), needStr("offer"),
         needStr("package"), needStr("program"), needStr("setup"), needStr("settle_when"), needStr("retire_when"),
         needStr("origin"), needStr("reviewed"),
-        (if (has("skill") and (((.skill | type) != "string") or ((.skill | length) == 0))) then "has a skill that is not a non-empty string" else empty end),
+        (if has("skill") and ((.skill | if type == "array" then . else [.] end) | length == 0 or any(.[]; type != "string" or length == 0))
+         then "has a skill that is not a non-empty string or a list of them" else empty end),
         (if (has("ready") and (((.ready | type) != "string") or ((.ready | length) == 0))) then "has a ready that is not a non-empty string" else empty end),
         (if .id != $name then "has id \(.id) but the directory is \($name)" else empty end),
         (if (.status | IN("trial", "settled", "retired")) then empty
