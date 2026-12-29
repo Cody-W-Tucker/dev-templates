@@ -59,6 +59,91 @@ project_stack_join() {
   jq -r -R -s 'split("\n") | map(select(length > 0)) | join(", ")'
 }
 
+project_stack_say() {
+  local key=$1 line name
+  shift
+  line=$(awk -v key="- \`$key\`: " 'index($0, key) == 1 { print substr($0, length(key) + 1) }' "$PROJECT_GUIDES/references/stack.md")
+  [ -n "$line" ] || project_error "The stack guide has no $key message."
+  while [ "$#" -gt 0 ]; do
+    name=$1
+    line=${line//"{$name}"/"$2"}
+    shift 2
+  done
+  printf '%s Read project guide stack for the rest.\n' "$line"
+}
+
+project_stack_started() {
+  local branch=$1 default below
+  default=$(git symbolic-ref --short --quiet refs/remotes/origin/HEAD || true)
+  below=$(project_stack_below "$branch")
+  project_stack_say start layer "$branch" below "$(project_stack_parent_of "$branch")" \
+    stack "$(printf '%s\n' "${default#origin/}" "$below" "$branch" | jq -r -R -s 'split("\n") | map(select(length > 0)) | join(" <- ")')"
+}
+
+project_stack_shipped() {
+  local layer=$1 remote=$2 local_sha
+  [ -n "$remote" ] || return 1
+  local_sha=$(git rev-parse --verify --quiet "refs/heads/$layer^{commit}" || true)
+  [ -z "$local_sha" ] || ! project_stack_unshipped "$local_sha" "$remote"
+}
+
+project_stack_passed() {
+  local branch=$1 above tip layer remote stale=() unshipped=() top=""
+  above=$(project_stack_above "$branch")
+  if [ -z "$above" ]; then
+    [ -n "$(project_stack_parent_of "$branch")" ] || return 0
+    project_status || return 1
+    project_stack_say top-passed layer "$branch"
+    return 0
+  fi
+  tip=$(project_stack_remote "$branch") || return 1
+  while IFS= read -r layer; do
+    top=$layer
+    remote=$(project_stack_remote "$layer") || return 1
+    if [ -n "$remote" ] && ! git merge-base --is-ancestor "$tip" "$remote"; then
+      stale+=("$layer")
+    elif ! project_stack_shipped "$layer" "$remote"; then
+      unshipped+=("$layer")
+    fi
+  done <<<"$above"
+  if [ "${#stale[@]}" -gt 0 ]; then
+    project_stack_say changed layer "$branch" above "$(printf '%s\n' "${stale[@]}" | project_stack_join)"
+  elif [ "${#unshipped[@]}" -gt 0 ]; then
+    project_stack_say passed layer "$branch" next "${unshipped[0]}" worktree "$(project_stack_place "${unshipped[0]}")"
+  else
+    project_stack_say passed-below layer "$branch" top "$top" worktree "$(project_stack_place "$top")"
+  fi
+}
+
+project_stack_place() {
+  local worktree
+  worktree=$(project_worktree_of . "$1")
+  printf '%s\n' "${worktree:-a worktree of $1}"
+}
+
+project_stack_refuse_finish() {
+  local number=$1 branch=$2 child_pr=$3 above layer remote list=() next="" top=""
+  above=$(project_stack_above "$branch")
+  if [ -z "$above" ]; then
+    project_error "$(project_stack_say finish-elsewhere number "$number" child "$child_pr")"
+  fi
+  while IFS= read -r layer; do
+    top=$layer
+    remote=$(project_stack_remote "$layer")
+    if project_stack_shipped "$layer" "$remote"; then
+      list+=("$layer")
+    else
+      list+=("$layer (not shipped)")
+      next=${next:-$layer}
+    fi
+  done <<<"$above"
+  above=$(printf '%s\n' "${list[@]}" | project_stack_join)
+  if [ -n "$next" ]; then
+    project_error "$(project_stack_say finish-unshipped number "$number" above "$above" next "$next" worktree "$(project_stack_place "$next")")"
+  fi
+  project_error "$(project_stack_say finish-lower number "$number" above "$above" top "$top" worktree "$(project_stack_place "$top")")"
+}
+
 project_stack_print_status() {
   local branch=$1 dir=${2-.} parent pending children
   parent=$(project_stack_parent_of "$branch" "$dir")

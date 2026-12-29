@@ -96,6 +96,7 @@ project_start() {
       project_error "Local branch $from does not exist."
     project_start_worktree_record "$primary" "$branch" "$from" "${positional[1]-}" \
       projectStackParent "$from" projectStackBase "$(git rev-parse "refs/heads/$from")"
+    project_stack_started "$branch"
     return
   fi
   base=$(project_default_branch)
@@ -262,7 +263,7 @@ project_require_gate() {
 }
 
 project_ship() {
-  local intent=() root primary changes branch status force=false parent base_args=() requested_base="" sprint_goal=""
+  local intent=() root primary changes branch status force=false parent base_args=() requested_base="" sprint_goal="" output
   if [ "${1-}" = --force ]; then
     force=true
     shift
@@ -335,9 +336,24 @@ project_ship() {
     fi
   fi
   status=0
-  no-mistakes axi run ${base_args[@]+"${base_args[@]}"} ${intent[@]+"${intent[@]}"} || status=$?
+  output=$(mktemp)
+  no-mistakes axi run ${base_args[@]+"${base_args[@]}"} ${intent[@]+"${intent[@]}"} | tee "$output" || status=$?
   no-mistakes axi sync >/dev/null 2>&1 || true
+  project_ship_report_behind "$branch"
+  if grep -qx 'outcome: checks-passed' "$output"; then
+    (project_stack_passed "$branch") ||
+      printf 'WARNING: could not work out the next step for the stack; run project stack in this worktree.\n' >&2
+  fi
+  rm -f "$output"
   return "$status"
+}
+
+project_ship_report_behind() {
+  local branch=$1 pushed
+  pushed=$(git ls-remote origin "refs/heads/$branch" 2>/dev/null | cut -f1) || pushed=""
+  [ -n "$pushed" ] || return 0
+  git merge-base --is-ancestor "$pushed" HEAD 2>/dev/null && return 0
+  printf 'The local %s does not have the commits No Mistakes pushed at %s. The next project ship with an intent brings them in.\n' "$branch" "$pushed" >&2
 }
 
 project_catch_up() {
@@ -435,7 +451,7 @@ project_finish() {
   if [ -n "${heads[-1]}" ]; then
     top_child=$(gh api --hostname github.com "repos/$repo/pulls?state=open&base=$(jq -rn --arg v "${heads[-1]}" '$v | @uri')&per_page=100" --jq '.[0].number // empty')
     if [ -n "$top_child" ] || [ -n "$(project_stack_children "${heads[-1]}")" ]; then
-      project_error "PR #${numbers[-1]} has a layer above it; merge the whole stack from its top layer, so nothing was merged."
+      project_stack_refuse_finish "${numbers[-1]}" "${heads[-1]}" "$top_child"
     fi
   fi
   if [ "${#numbers[@]}" -eq 1 ]; then
@@ -494,18 +510,28 @@ project_worktree_of() {
     awk -v ref="branch refs/heads/$2" '/^worktree /{path=substr($0, 10)} $0 == ref {print path}'
 }
 
+project_commits_lacking() {
+  local dir=$1 tip=$2 sha=$3 merges picks
+  [ "$tip" != "$sha" ] || return 0
+  merges=$(git -C "$dir" log --merges --format='  %h %s' "$sha..$tip" 2>/dev/null) || return 1
+  picks=$(git -C "$dir" log --no-merges --cherry-pick --right-only --format='  %h %s' "$sha...$tip" 2>/dev/null) || return 1
+  printf '%s\n%s\n' "$merges" "$picks" | awk 'NF'
+}
+
 project_remove() {
   [ "$#" -eq 2 ] && [[ "$1" != -* && "$2" =~ ^[0-9a-f]{40}$ ]] || project_error "$(project_usage remove)"
   git check-ref-format "refs/heads/$1" || project_error "$(project_usage remove)"
-  local branch=$1 sha=$2 primary tip worktree repo merged
+  local branch=$1 sha=$2 primary tip worktree repo merged lacking
   primary=$(project_primary)
   tip=$(git -C "$primary" rev-parse --verify --quiet "refs/heads/$branch^{commit}") ||
     project_error "There is no local branch $branch."
   if [ "$tip" != "$sha" ] && ! git -C "$primary" cat-file -e "$sha^{commit}" 2>/dev/null; then
     git -C "$primary" fetch -q origin "$sha" 2>/dev/null || true
   fi
-  [ "$tip" = "$sha" ] || git -C "$primary" merge-base --is-ancestor "$tip" "$sha" 2>/dev/null ||
-    project_error "$branch is at $tip, which the merged $sha does not contain, so it may hold work the PR lacks; ask the person before removing it."
+  lacking=$(project_commits_lacking "$primary" "$tip" "$sha") ||
+    project_error "Could not compare $branch at $tip with $sha, so nothing was removed; ask the person before removing it."
+  [ -z "$lacking" ] ||
+    project_error "$branch has commits with no identical patch in $sha, so it may hold work the PR lacks; ask the person before removing it:"$'\n'"$lacking"
   worktree=$(project_worktree_of "$primary" "$branch")
   [ -n "$worktree" ] || project_error "No worktree has $branch checked out."
   [ "$worktree" != "$primary" ] || project_error "$branch is checked out in the primary checkout; switch it to the default branch first."
