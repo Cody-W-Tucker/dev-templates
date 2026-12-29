@@ -389,7 +389,7 @@ project_repo() {
 project_finish_check_landed() {
   local pr=$1 sha=$2
   jq -e --arg sha "$sha" '.head.sha == $sha' <<<"$pr" >/dev/null ||
-    project_error "PR #$(jq -r '.number' <<<"$pr") merged at $(jq -r '.head.sha' <<<"$pr"), not the reviewed $sha; review what landed on $base."
+    project_error "PR #$(jq -r '.number' <<<"$pr") merged, but GitHub now shows its head as $(jq -r '.head.sha' <<<"$pr"), not the reviewed $sha. A commit pushed while the merge ran is not in $base, but someone may also have merged a different head, so compare $base with $(jq -r '.head.sha' <<<"$pr") before removing the branch."
 }
 
 project_finish_confirm() {
