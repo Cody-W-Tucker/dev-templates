@@ -1,6 +1,6 @@
 # Add optional integrations
 
-Optional outside tools ship as small packages with a record that says what they give the loop and when to offer them. A project adds only the packages the person accepts, and each tool's skill arrives with its package.
+Optional outside tools ship as small packages with a record that says what they give the loop and when to offer them. A project adds only the packages the person accepts, and a tool's skills arrive with its package.
 
 ```mermaid
 flowchart TB
@@ -11,7 +11,7 @@ flowchart TB
   you -->|"accept an integration"| boot["Bootstrap Integrate step"]
   boot -->|"adds the package to"| shell["Default dev shell"]
   boot -->|"hands setup to a new session"| you
-  shell -->|"puts program and skill on PATH"| skills["playbook-skills"]
+  shell -->|"puts program on PATH, skills under share/skills"| skills["playbook-skills"]
   skills -->|"links integration skills into"| project["Project skills folders"]
   shell -->|"record names a check, so lint runs"| lint["playbook-integrations run"]
   lint -->|"runs program check only when ready path exists"| program["Packaged program check"]
