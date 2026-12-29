@@ -1,0 +1,49 @@
+name: Save compiled packages
+description: Save the packages this job compiled when a sizeable one is missing from the restored cache
+inputs:
+  name:
+    description: Cache name, one per job
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Collect compiled packages
+      id: compiled
+      shell: bash
+      run: |
+        cache=/tmp/nix-compiled
+        nix path-info --all --json | jq -r '
+          (.info? // .)
+          | if type == "array" then map({key: .path, value: .}) | from_entries else . end
+          | to_entries[]
+          | select((.value.signatures // []) == [] and .value.ca == null and .value.narSize < 100000000)
+          | select(.key | endswith(".drv") | not)
+          | [(.key | sub("^/nix/store/"; "") | "/nix/store/" + .), .value.narSize]
+          | @tsv' | sort >"$RUNNER_TEMP/unsigned"
+        join -t "$(printf '\t')" -v 1 "$RUNNER_TEMP/unsigned" "$RUNNER_TEMP/store-before" >"$RUNNER_TEMP/compiled"
+        new=$(while IFS=$'\t' read -r path size; do
+          hash=${path#/nix/store/}
+          if [ "$size" -ge 1000000 ] && [ ! -f "$cache/${hash%%-*}.narinfo" ]; then echo "$path"; fi
+        done <"$RUNNER_TEMP/compiled")
+        if [ -z "$new" ]; then
+          echo "Nothing new worth saving."
+          exit 0
+        fi
+        echo "$new"
+        if [ "$(du -sm "$cache" | cut -f1)" -gt 500 ]; then
+          rm -rf "${cache:?}"/nar/* "$cache"/*.narinfo
+        fi
+        cut -f1 "$RUNNER_TEMP/compiled" | nix copy --quiet --to "file://$cache?compression=zstd" --no-check-sigs --stdin
+        for info in "$cache"/*.narinfo; do
+          if grep -q '^Sig: ' "$info"; then
+            rm -f "$cache/$(sed -n 's/^URL: //p' "$info")" "$info"
+          fi
+        done
+        du -sh "$cache"
+        echo "key=$(sha256sum <<<"$new" | cut -c1-16)" >>"$GITHUB_OUTPUT"
+    - name: Save compiled packages
+      if: steps.compiled.outputs.key != ''
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        path: /tmp/nix-compiled
+        key: nix-compiled-${{ inputs.name }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.compiled.outputs.key }}

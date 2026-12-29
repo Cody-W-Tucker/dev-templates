@@ -1,0 +1,21 @@
+name: Restore compiled packages
+description: Restore the packages an earlier run of this job compiled and let Nix use them
+inputs:
+  name:
+    description: Cache name, one per job
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Restore compiled packages
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        path: /tmp/nix-compiled
+        key: nix-compiled-${{ inputs.name }}-${{ runner.os }}-${{ runner.arch }}-
+    - name: Use compiled packages
+      shell: bash
+      run: |
+        mkdir -p /tmp/nix-compiled/{nar,log,realisations}
+        [ -f /tmp/nix-compiled/nix-cache-info ] || echo "StoreDir: /nix/store" >/tmp/nix-compiled/nix-cache-info
+        nix path-info --all | sort >"$RUNNER_TEMP/store-before"
+        echo "NIX_CONFIG=extra-substituters = file:///tmp/nix-compiled?trusted=1&priority=10" >>"$GITHUB_ENV"

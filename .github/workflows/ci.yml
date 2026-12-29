@@ -35,13 +35,16 @@ jobs:
         with:
           fail-mode: true
       - uses: DeterminateSystems/determinate-nix-action@cd3e3d6d91e9e7ba9b416a3ad5e5ea1fbc2c072f
-      - uses: DeterminateSystems/flakehub-cache-action@8b985f8a10a3b496a5d0373e30c8d3eeecb7f412
+      - uses: ./.github/actions/compiled-cache/restore
         with:
-          use-gha-cache: enabled
+          name: check
       - name: Check formatting
         run: nix develop --command check-formatting
       - name: Flake check
         run: nix develop --command check
+      - uses: ./.github/actions/compiled-cache/save
+        with:
+          name: check
 
   build:
     name: Build (x86_64-linux)
@@ -55,13 +58,16 @@ jobs:
         with:
           persist-credentials: false
       - uses: DeterminateSystems/determinate-nix-action@cd3e3d6d91e9e7ba9b416a3ad5e5ea1fbc2c072f
-      - uses: DeterminateSystems/flakehub-cache-action@8b985f8a10a3b496a5d0373e30c8d3eeecb7f412
+      - uses: ./.github/actions/compiled-cache/restore
         with:
-          use-gha-cache: enabled
+          name: build
       - name: Flake check
         run: nix flake check --no-write-lock-file --print-build-logs
       - name: Build templates
         run: nix develop . --command build
+      - uses: ./.github/actions/compiled-cache/save
+        with:
+          name: build
 
   verify:
     name: Seed the Verify cache
