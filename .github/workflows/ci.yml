@@ -63,6 +63,13 @@ jobs:
       - name: Build templates
         run: nix develop . --command build
 
+  verify:
+    name: Seed the Verify cache
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/verify.yml
+
   publish:
     name: Publish to FlakeHub
     if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/'))
