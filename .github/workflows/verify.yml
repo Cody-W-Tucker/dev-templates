@@ -13,9 +13,18 @@ jobs:
         with:
           persist-credentials: false
       - uses: DeterminateSystems/determinate-nix-action@cd3e3d6d91e9e7ba9b416a3ad5e5ea1fbc2c072f
-      - uses: DeterminateSystems/flakehub-cache-action@8b985f8a10a3b496a5d0373e30c8d3eeecb7f412
+      - name: Restore compiled packages
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
-          use-gha-cache: enabled
+          path: /tmp/nix-compiled
+          key: nix-compiled-${{ runner.os }}-${{ runner.arch }}-
+      - name: Use compiled packages
+        shell: bash
+        run: |
+          mkdir -p /tmp/nix-compiled/{nar,log,realisations}
+          [ -f /tmp/nix-compiled/nix-cache-info ] || echo "StoreDir: /nix/store" >/tmp/nix-compiled/nix-cache-info
+          nix path-info --all | sort >"$RUNNER_TEMP/store-before"
+          echo "NIX_CONFIG=extra-substituters = file:///tmp/nix-compiled?trusted=1&priority=10" >>"$GITHUB_ENV"
       - name: Check the flake
         run: nix flake check --no-write-lock-file --print-build-logs
       - name: Lint and build
@@ -48,3 +57,43 @@ jobs:
           elif jq -e '.defaultDevShell' >/dev/null <<<"$outputs"; then
             nix build --no-link --no-write-lock-file --print-build-logs ".#devShells.$system.default"
           fi
+      - name: Collect compiled packages
+        id: compiled
+        shell: bash
+        run: |
+          cache=/tmp/nix-compiled
+          nix path-info --all --json | jq -r '
+            (.info? // .)
+            | if type == "array" then map({key: .path, value: .}) | from_entries else . end
+            | to_entries[]
+            | select((.value.signatures // []) == [] and .value.ca == null and .value.narSize < 100000000)
+            | select(.key | endswith(".drv") | not)
+            | [(.key | sub("^/nix/store/"; "") | "/nix/store/" + .), .value.narSize]
+            | @tsv' | sort >"$RUNNER_TEMP/unsigned"
+          join -t "$(printf '\t')" -v 1 "$RUNNER_TEMP/unsigned" "$RUNNER_TEMP/store-before" >"$RUNNER_TEMP/compiled"
+          new=$(while IFS=$'\t' read -r path size; do
+            hash=${path#/nix/store/}
+            if [ "$size" -ge 1000000 ] && [ ! -f "$cache/${hash%%-*}.narinfo" ]; then echo "$path"; fi
+          done <"$RUNNER_TEMP/compiled")
+          if [ -z "$new" ]; then
+            echo "Nothing new worth saving."
+            exit 0
+          fi
+          echo "$new"
+          if [ "$(du -sm "$cache" | cut -f1)" -gt 500 ]; then
+            rm -rf "${cache:?}"/nar/* "$cache"/*.narinfo
+          fi
+          cut -f1 "$RUNNER_TEMP/compiled" | nix copy --quiet --to "file://$cache?compression=zstd" --no-check-sigs --stdin
+          for info in "$cache"/*.narinfo; do
+            if grep -q '^Sig: ' "$info"; then
+              rm -f "$cache/$(sed -n 's/^URL: //p' "$info")" "$info"
+            fi
+          done
+          du -sh "$cache"
+          echo "key=$(sha256sum <<<"$new" | cut -c1-16)" >>"$GITHUB_OUTPUT"
+      - name: Save compiled packages
+        if: steps.compiled.outputs.key != ''
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: /tmp/nix-compiled
+          key: nix-compiled-${{ runner.os }}-${{ runner.arch }}-${{ steps.compiled.outputs.key }}
