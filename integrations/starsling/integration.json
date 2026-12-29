@@ -1,0 +1,19 @@
+{
+  "id": "starsling",
+  "status": "trial",
+  "serves": "Find what makes a project's GitHub Actions slow, wasteful or open to attack from its own run history and workflow files, before anyone changes them.",
+  "holds": "Nothing kept in the project: each audit writes its findings outside the checkout and saves a report into it only when the person asks.",
+  "offer": "If this project runs GitHub Actions, starsling adds three audit skills: ci-speedup measures what holds up pull requests from the run history, ci-score checks the workflows against best practices, and ci-secure looks for workflows an outsider could exploit.",
+  "applies": {
+    "file": "flake.lock",
+    "jq": "(.nodes // {}) | has(\"playbook\")"
+  },
+  "package": "starsling",
+  "program": "ci-speedup",
+  "skill": ["ci-speedup", "ci-score", "ci-secure"],
+  "setup": "Start a new session with gh signed in, load the ci-speedup skill and audit this repository from a clean worktree, since linked skills and .direnv in the checkout read as files it could not scan, then run ci-secure. Take the findings to the person before changing a workflow, ship accepted fixes through project ship whatever the skill says about commits, and compare runs before and after.",
+  "settle_when": "Audits in a few projects have led to workflow changes whose before and after runs show less waiting or a closed hole; settle it with which of the three skills earned that, or retire it.",
+  "retire_when": "Its findings mostly do not hold in projects whose jobs are Nix builds, or the shared workflows already carry everything it recommends.",
+  "origin": "An audit of the playbook's own workflows, prompted by StarSling's write-up of CI optimizations, found cache uploads and rate limits slowing pull requests that nobody had noticed.",
+  "reviewed": "2026-12-28"
+}
