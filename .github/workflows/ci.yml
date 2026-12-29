@@ -46,7 +46,7 @@ jobs:
         run: nix develop --command check
 
   verify:
-    name: Playbook CI
+    name: Playbook CI seed
     if: github.event_name != 'pull_request'
     permissions:
       contents: read
