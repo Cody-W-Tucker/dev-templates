@@ -511,11 +511,7 @@ project_worktree_of() {
 }
 
 project_commits_lacking() {
-  local dir=$1 tip=$2 sha=$3 merges picks
-  [ "$tip" != "$sha" ] || return 0
-  merges=$(git -C "$dir" log --merges --format='  %h %s' "$sha..$tip" 2>/dev/null) || return 1
-  picks=$(git -C "$dir" log --no-merges --cherry-pick --right-only --format='  %h %s' "$sha...$tip" 2>/dev/null) || return 1
-  printf '%s\n%s\n' "$merges" "$picks" | awk 'NF'
+  project_commits_without_patch "$1" "$3" "$2"
 }
 
 project_remove() {

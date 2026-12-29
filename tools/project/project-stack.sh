@@ -180,10 +180,43 @@ project_stack_remote() {
   printf '%s\n' "$sha"
 }
 
+project_patch_key() {
+  local dir=$1 commit=$2 diff
+  diff=$(git -C "$dir" diff-tree -p --binary --src-prefix=a/ --dst-prefix=b/ --full-index --no-renames --no-ext-diff --no-textconv --no-commit-id -r --root "$commit") || return 1
+  printf '%s\n' "$diff" |
+    awk '/^index / || /^@@ / { next } { print }' |
+    git -C "$dir" hash-object --stdin
+}
+
+project_commits_without_patch() {
+  local dir=$1 upstream=$2 tip=$3 commit key present_list candidates merges
+  local -A present=()
+  [ "$upstream" != "$tip" ] || return 0
+  merges=$(git -C "$dir" log --merges --format='  %h %s' "$upstream..$tip" 2>/dev/null) || return 1
+  present_list=$(git -C "$dir" rev-list --no-merges "$tip..$upstream" 2>/dev/null) || return 1
+  candidates=$(git -C "$dir" rev-list --no-merges "$upstream..$tip" 2>/dev/null) || return 1
+  [ -n "$merges" ] && printf '%s\n' "$merges"
+  while IFS= read -r commit; do
+    [ -n "$commit" ] || continue
+    key=$(project_patch_key "$dir" "$commit") || return 1
+    present[$key]=$(( ${present[$key]-0} + 1 ))
+  done <<<"$present_list"
+  while IFS= read -r commit; do
+    [ -n "$commit" ] || continue
+    key=$(project_patch_key "$dir" "$commit") || return 1
+    if [ "${present[$key]-0}" -gt 0 ]; then
+      present[$key]=$(( present[$key] - 1 ))
+    else
+      git -C "$dir" show -s --format='  %h %s' "$commit" || return 1
+    fi
+  done <<<"$candidates"
+}
+
 project_stack_unshipped() {
-  local local_sha=$1 remote_sha=$2
-  ! git merge-base --is-ancestor "$local_sha" "$remote_sha" &&
-    git cherry "$remote_sha" "$local_sha" | grep -q '^+'
+  local local_sha=$1 remote_sha=$2 lacking
+  git merge-base --is-ancestor "$local_sha" "$remote_sha" && return 1
+  lacking=$(project_commits_without_patch . "$remote_sha" "$local_sha") || return 0
+  [ -n "$lacking" ]
 }
 
 project_stack_tip() {
