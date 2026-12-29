@@ -409,25 +409,20 @@ project_finish_confirm() {
 }
 
 project_finish_merge_stack() {
-  local top=$1 sha=$2 answer uuid status tries=0
-  answer=$(gh api --hostname github.com --method PUT "repos/$repo/pulls/$top/merge-async" \
-    -f merge_method=squash -f "sha=$sha") || return 1
-  uuid=$(jq -r '.details.uuid // empty' <<<"$answer") || return 1
-  while :; do
-    status=$(jq -r '.status // empty' <<<"$answer") || status=""
-    case "$status" in
-      merged) return 0 ;;
-      failed)
-        jq -r '"GitHub: " + (.details.message // "the merge failed")' <<<"$answer" >&2
-        return 1
-        ;;
-      enqueued) project_error "GitHub added the stack to the merge queue. Run the same command again once the queue has merged it." ;;
-    esac
-    [ -n "$uuid" ] || return 1
-    tries=$((tries + 1))
-    [ "$tries" -le 300 ] || project_error "GitHub is still merging the stack. Run the same command again to see whether it landed."
-    sleep 1
-    answer=$(gh api --hostname github.com "repos/$repo/pulls/$top/merge-async/$uuid") || answer=""
+  local i pr result
+  for i in "${!numbers[@]}"; do
+    if [ "$i" -gt 0 ]; then
+      pr=$(project_gh_pull "$repo" "${numbers[i]}") || return 1
+      if [ "$(jq -r '.merged' <<<"$pr")" != true ] && [ "$(jq -r '.base.ref' <<<"$pr")" != "$base" ]; then
+        gh api --hostname github.com --method PATCH "repos/$repo/pulls/${numbers[i]}" -f "base=$base" >/dev/null || return 1
+      fi
+    fi
+    result=$(gh api --hostname github.com --method PUT "repos/$repo/pulls/${numbers[i]}/merge" \
+      -f merge_method=squash -f "sha=${shas[i]}") || result=""
+    jq -e '.merged == true' <<<"$result" >/dev/null 2>&1 && continue
+    pr=$(project_gh_pull "$repo" "${numbers[i]}") || return 1
+    jq -e '.merged == true' <<<"$pr" >/dev/null || return 1
+    project_finish_check_landed "$pr" "${shas[i]}"
   done
 }
 
@@ -453,7 +448,7 @@ project_finish_land() {
   else
     GH_REPO=$repo gh-stack link --base "$base" "${numbers[@]}" >&2 ||
       project_error "Could not link PRs ${numbers[*]} into a stack on GitHub, so nothing was merged."
-    project_finish_merge_stack "${numbers[-1]}" "${shas[-1]}" ||
+    project_finish_merge_stack ||
       printf 'GitHub reported a problem merging the stack, so checking what landed.\n' >&2
     project_finish_confirm
   fi
