@@ -509,6 +509,7 @@ project_finish() {
     fi
     if ! jq -e --arg base "$expected" --arg sha "${shas[i]}" \
       '.state == "open" and (.draft | not) and .base.ref == $base and .head.sha == $sha' <<<"$pr" >/dev/null; then
+      [ "$landed" -eq 0 ] || break
       if [ "${#numbers[@]}" -eq 1 ]; then
         if [ "$part" = true ]; then
           project_error "The PR must be open, ready for review, aimed at its recorded sprint branch $base, and still at the reviewed SHA."
