@@ -282,6 +282,19 @@ project_stack_check_parent() {
   done
 }
 
+project_worktree_lock() {
+  local dir=${1-.} lock
+  lock=$(git -C "$dir" rev-parse --path-format=absolute --git-path project.lock) ||
+    project_error "Could not read the worktree at $dir."
+  exec 8>"$lock"
+  flock -w 300 8 || project_error "Another project command is still preparing this worktree; run this again when it finishes."
+}
+
+project_worktree_unlock() {
+  flock -u 8
+  exec 8>&-
+}
+
 project_rebase_guard() {
   local state head
   for state in rebase-merge rebase-apply; do
@@ -299,6 +312,7 @@ project_stack_restack() {
   root=$(git rev-parse --show-toplevel)
   primary=$(project_primary)
   [ "$root" != "$primary" ] || project_error "Run project stack restack from a layer's worktree, not the primary checkout."
+  project_worktree_lock
   project_rebase_guard
   branch=$(git symbolic-ref --short --quiet HEAD) || project_error "Run project stack restack on a named branch."
   sprint_goal=$(project_sprint_of "$branch")

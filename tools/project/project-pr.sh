@@ -292,6 +292,7 @@ project_ship() {
   root=$(git rev-parse --show-toplevel)
   primary=$(project_primary)
   [ "$root" != "$primary" ] || project_error "Use project start and work in the separate working copy."
+  project_worktree_lock
   project_rebase_guard
   branch=$(git symbolic-ref --short --quiet HEAD) || project_error "Use a named feature branch."
   project_require_gate
@@ -335,6 +336,7 @@ project_ship() {
       printf 'Submitting to No Mistakes with intent: %s\n' "${intent[1]}" >&2
     fi
   fi
+  project_worktree_unlock
   status=0
   output=$(mktemp)
   no-mistakes axi run ${base_args[@]+"${base_args[@]}"} ${intent[@]+"${intent[@]}"} | tee "$output" || status=$?
@@ -384,9 +386,82 @@ project_repo() {
   fi
 }
 
+project_finish_check_landed() {
+  local pr=$1 sha=$2
+  jq -e --arg sha "$sha" '.head.sha == $sha' <<<"$pr" >/dev/null ||
+    project_error "PR #$(jq -r '.number' <<<"$pr") merged, but GitHub now shows its head as $(jq -r '.head.sha' <<<"$pr"), not the reviewed $sha. A commit pushed while the merge ran is not in $base, but someone may also have merged a different head, so compare $base with $(jq -r '.head.sha' <<<"$pr") before removing the branch."
+}
+
+project_finish_confirm() {
+  local i pr merged missing=()
+  for i in "${!numbers[@]}"; do
+    pr=$(project_gh_pull "$repo" "${numbers[i]}") ||
+      project_error "Could not confirm with GitHub whether PR #${numbers[i]} merged. Run the same command again: it continues from whatever landed."
+    merged=$(jq -r '.merged' <<<"$pr")
+    if [ "$merged" = true ]; then
+      project_finish_check_landed "$pr" "${shas[i]}"
+    else
+      missing+=("#${numbers[i]}")
+    fi
+  done
+  [ "${#missing[@]}" -eq 0 ] ||
+    project_error "GitHub shows ${missing[*]} as not merged (see above). Run the same command again to retry; if a stack never merges, check that stacked pull requests are enabled in the settings of $repo."
+}
+
+project_finish_merge_stack() {
+  local top=$1 sha=$2 answer uuid status tries=0
+  answer=$(gh api --hostname github.com --method PUT "repos/$repo/pulls/$top/merge-async" \
+    -f merge_method=squash -f "sha=$sha") || return 1
+  uuid=$(jq -r '.details.uuid // empty' <<<"$answer") || return 1
+  while :; do
+    status=$(jq -r '.status // empty' <<<"$answer") || status=""
+    case "$status" in
+      merged) return 0 ;;
+      failed)
+        jq -r '"GitHub: " + (.details.message // "the merge failed")' <<<"$answer" >&2
+        return 1
+        ;;
+      enqueued) project_error "GitHub added the stack to the merge queue. Run the same command again once the queue has merged it." ;;
+    esac
+    [ -n "$uuid" ] || return 1
+    tries=$((tries + 1))
+    [ "$tries" -le 300 ] || project_error "GitHub is still merging the stack. Run the same command again to see whether it landed."
+    sleep 1
+    answer=$(gh api --hostname github.com "repos/$repo/pulls/$top/merge-async/$uuid") || answer=""
+  done
+}
+
+project_finish_land() {
+  project_protect --status
+  if [ "$part" = true ]; then
+    project_protect_head_passed "$repo" "${shas[0]}" "$(jq -cn --arg gate "$PROTECT_GATE" '[$gate]')"
+  elif [ "$PROTECT_RULESETS_WAIVED" = true ] || [ "${#numbers[@]}" -gt 1 ]; then
+    for i in "${!shas[@]}"; do
+      project_protect_head_passed "$repo" "${shas[i]}"
+    done
+  fi
+  if [ -n "${heads[-1]}" ]; then
+    top_child=$(gh api --hostname github.com "repos/$repo/pulls?state=open&base=$(jq -rn --arg v "${heads[-1]}" '$v | @uri')&per_page=100" --jq '.[0].number // empty') ||
+      project_error "Could not ask GitHub which PRs sit above ${heads[-1]}, so this command merged nothing. Run it again."
+    if [ -n "$top_child" ] || [ -n "$(project_stack_children "${heads[-1]}")" ]; then
+      project_stack_refuse_finish "${numbers[-1]}" "${heads[-1]}" "$top_child"
+    fi
+  fi
+  if [ "${#numbers[@]}" -eq 1 ]; then
+    result=$(gh api --hostname github.com --method PUT "repos/$repo/pulls/${numbers[0]}/merge" -f merge_method=squash -f "sha=${shas[0]}") || result=""
+    jq -e '.merged == true' <<<"$result" >/dev/null 2>&1 || project_finish_confirm
+  else
+    GH_REPO=$repo gh-stack link --base "$base" "${numbers[@]}" >&2 ||
+      project_error "Could not link PRs ${numbers[*]} into a stack on GitHub, so nothing was merged."
+    project_finish_merge_stack "${numbers[-1]}" "${shas[-1]}" ||
+      printf 'GitHub reported a problem merging the stack, so checking what landed.\n' >&2
+    project_finish_confirm
+  fi
+}
+
 project_finish() {
   [ "$#" -ge 2 ] && [ $(($# % 2)) -eq 0 ] || project_error "$(project_usage finish)"
-  local numbers=() shas=() heads=() repo pr base expected head head_ref primary result worktree i n top_child part=false sprint_goal="" actual_base
+  local numbers=() shas=() heads=() repo pr base expected head head_ref primary result worktree i n top_child part=false sprint_goal="" actual_base landed=0
   while [ "$#" -gt 0 ]; do
     [[ "$1" =~ ^[1-9][0-9]*$ && "$2" =~ ^[0-9a-f]{40}$ ]] || project_error "$(project_usage finish)"
     for n in ${numbers[@]+"${numbers[@]}"}; do
@@ -399,9 +474,11 @@ project_finish() {
   repo=$(project_repo)
   base=""
   for i in "${!numbers[@]}"; do
-    pr=$(project_gh_pull "$repo" "${numbers[i]}")
+    pr=$(project_gh_pull "$repo" "${numbers[i]}") ||
+      project_error "Could not read PR #${numbers[i]} from GitHub, so this command merged nothing. Run it again."
     if [ "$i" -eq 0 ]; then
-      base=$(jq -er '.base.repo.default_branch' <<<"$pr")
+      base=$(jq -er '.base.repo.default_branch' <<<"$pr") ||
+        project_error "Could not read PR #${numbers[i]} from GitHub, so this command merged nothing. Run it again."
       expected=$base
     fi
     actual_base=$(jq -r '.base.ref // empty' <<<"$pr")
@@ -423,8 +500,17 @@ project_finish() {
         expected=$base
       fi
     fi
+    if jq -e --arg base "$expected" --argjson stack "$([ "${#numbers[@]}" -gt 1 ] && echo true || echo false)" \
+      '.merged == true and ($stack or .base.ref == $base)' <<<"$pr" >/dev/null; then
+      project_finish_check_landed "$pr" "${shas[i]}"
+      landed=$((landed + 1))
+      heads+=("$head")
+      expected=$head
+      continue
+    fi
     if ! jq -e --arg base "$expected" --arg sha "${shas[i]}" \
       '.state == "open" and (.draft | not) and .base.ref == $base and .head.sha == $sha' <<<"$pr" >/dev/null; then
+      [ "$landed" -eq 0 ] || break
       if [ "${#numbers[@]}" -eq 1 ]; then
         if [ "$part" = true ]; then
           project_error "The PR must be open, ready for review, aimed at its recorded sprint branch $base, and still at the reviewed SHA."
@@ -440,35 +526,12 @@ project_finish() {
     expected=$head
   done
   primary=$(project_primary)
-  project_protect --status
-  if [ "$part" = true ]; then
-    project_protect_head_passed "$repo" "${shas[0]}" "$(jq -cn --arg gate "$PROTECT_GATE" '[$gate]')"
-  elif [ "$PROTECT_RULESETS_WAIVED" = true ] || [ "${#numbers[@]}" -gt 1 ]; then
-    for i in "${!shas[@]}"; do
-      project_protect_head_passed "$repo" "${shas[i]}"
-    done
-  fi
-  if [ -n "${heads[-1]}" ]; then
-    top_child=$(gh api --hostname github.com "repos/$repo/pulls?state=open&base=$(jq -rn --arg v "${heads[-1]}" '$v | @uri')&per_page=100" --jq '.[0].number // empty')
-    if [ -n "$top_child" ] || [ -n "$(project_stack_children "${heads[-1]}")" ]; then
-      project_stack_refuse_finish "${numbers[-1]}" "${heads[-1]}" "$top_child"
-    fi
-  fi
-  if [ "${#numbers[@]}" -eq 1 ]; then
-    result=$(gh api --hostname github.com --method PUT "repos/$repo/pulls/${numbers[0]}/merge" -f merge_method=squash -f "sha=${shas[0]}")
-    jq -e '.merged == true' <<<"$result" >/dev/null || project_error "GitHub did not merge the PR."
+  if [ "$landed" -eq "${#numbers[@]}" ]; then
+    printf 'GitHub had already merged this at the reviewed head; finishing the remaining steps.\n' >&2
+  elif [ "$landed" -gt 0 ]; then
+    project_error "GitHub already merged $landed of these ${#numbers[@]} PRs, so this command merged nothing. Restack the rest onto $base with project stack restack $base, then ship them again."
   else
-    GH_REPO=$repo gh-stack link --base "$base" "${numbers[@]}" >&2 ||
-      project_error "Could not link PRs ${numbers[*]} into a stack on GitHub, so nothing was merged."
-    GH_REPO=$repo gh-stack merge "${numbers[-1]}" --yes --squash >&2 ||
-      project_error "GitHub did not merge the stack, so nothing was merged. If stacked pull requests are not enabled for $repo, enable them in its settings and run this again."
-    for i in "${!numbers[@]}"; do
-      pr=$(project_gh_pull "$repo" "${numbers[i]}")
-      jq -e '.merged == true' <<<"$pr" >/dev/null ||
-        project_error "GitHub did not merge PR #${numbers[i]}; check the stack on GitHub."
-      jq -e --arg sha "${shas[i]}" '.head.sha == $sha' <<<"$pr" >/dev/null ||
-        project_error "PR #${numbers[i]} merged at $(jq -r '.head.sha' <<<"$pr"), not the reviewed ${shas[i]}; review what landed on $base."
-    done
+    project_finish_land
   fi
   for n in "${numbers[@]}"; do
     printf 'Merged https://github.com/%s/pull/%s\n' "$repo" "$n"
@@ -497,12 +560,14 @@ project_finish() {
 }
 
 project_gh_pull() {
-  local err status=0
+  local err status=0 pull
   err=$(mktemp)
-  gh api --hostname github.com "repos/$1/pulls/$2" 2>"$err" || status=$?
+  pull=$(gh api --hostname github.com "repos/$1/pulls/$2" 2>"$err") || status=$?
   [ "$status" -eq 0 ] || cat "$err" >&2
   rm -f "$err"
-  return "$status"
+  [ "$status" -eq 0 ] || return "$status"
+  jq -e 'type == "object"' <<<"$pull" >/dev/null || return 1
+  printf '%s\n' "$pull"
 }
 
 project_worktree_of() {
@@ -517,8 +582,17 @@ project_commits_lacking() {
 project_remove() {
   [ "$#" -eq 2 ] && [[ "$1" != -* && "$2" =~ ^[0-9a-f]{40}$ ]] || project_error "$(project_usage remove)"
   git check-ref-format "refs/heads/$1" || project_error "$(project_usage remove)"
-  local branch=$1 sha=$2 primary tip worktree repo merged lacking
+  local branch=$1 sha=$2 primary tip worktree repo merged lacking changes
   primary=$(project_primary)
+  repo=$(project_repo)
+  merged=$(gh api --hostname github.com "repos/$repo/pulls?state=closed&head=${repo%%/*}:$(jq -rn --arg v "$branch" '$v | @uri')&per_page=100") ||
+    project_error "Could not ask GitHub whether $branch merged at $sha, so nothing was removed."
+  jq -e --arg sha "$sha" 'any(.[]; .merged_at != null and .head.sha == $sha)' <<<"$merged" >/dev/null ||
+    project_error "No merged PR from $branch has the head $sha, so nothing was removed; ask the person before removing it."
+  worktree=$(project_worktree_of "$primary" "$branch")
+  [ -n "$worktree" ] || project_error "No worktree has $branch checked out."
+  [ "$worktree" != "$primary" ] || project_error "$branch is checked out in the primary checkout; switch it to the default branch first."
+  project_worktree_lock "$worktree"
   tip=$(git -C "$primary" rev-parse --verify --quiet "refs/heads/$branch^{commit}") ||
     project_error "There is no local branch $branch."
   if [ "$tip" != "$sha" ] && ! git -C "$primary" cat-file -e "$sha^{commit}" 2>/dev/null; then
@@ -528,17 +602,14 @@ project_remove() {
     project_error "Could not compare $branch at $tip with $sha, so nothing was removed; ask the person before removing it."
   [ -z "$lacking" ] ||
     project_error "$branch has commits with no identical patch in $sha, so it may hold work the PR lacks; ask the person before removing it:"$'\n'"$lacking"
-  worktree=$(project_worktree_of "$primary" "$branch")
-  [ -n "$worktree" ] || project_error "No worktree has $branch checked out."
-  [ "$worktree" != "$primary" ] || project_error "$branch is checked out in the primary checkout; switch it to the default branch first."
-  [ -z "$(git -C "$worktree" status --porcelain)" ] ||
+  changes=$(git -C "$worktree" status --porcelain) || project_error "Could not read the state of $worktree, so nothing was removed."
+  [ -z "$changes" ] ||
     project_error "$worktree has changes or untracked files the PR lacks; ask the person before removing it."
-  repo=$(project_repo)
-  merged=$(gh api --hostname github.com "repos/$repo/pulls?state=closed&head=${repo%%/*}:$(jq -rn --arg v "$branch" '$v | @uri')&per_page=100") ||
-    project_error "Could not ask GitHub whether $branch merged at $sha, so nothing was removed."
-  jq -e --arg sha "$sha" 'any(.[]; .merged_at != null and .head.sha == $sha)' <<<"$merged" >/dev/null ||
-    project_error "No merged PR from $branch has the head $sha, so nothing was removed; ask the person before removing it."
-  wt -C "$primary" remove --foreground --no-hooks --yes -D "$branch" >&2
+  wt -C "$primary" remove --foreground --no-hooks --yes --no-delete-branch "$branch" >&2 ||
+    project_error "Could not remove $worktree (see above), so $branch was kept."
+  git -C "$primary" update-ref -d "refs/heads/$branch" "$tip" ||
+    project_error "$branch gained commits while it was being removed, so the branch was kept; its worktree $worktree is gone. Look at them with git log $tip..$branch and ask the person."
+  git -C "$primary" config --local --remove-section "branch.$branch" 2>/dev/null || true
   printf 'Removed %s and its worktree %s.\n' "$branch" "$worktree"
 }
 

@@ -44,7 +44,7 @@ flowchart TB
 
 | Part | How it's set up now | Lives in |
 | --- | --- | --- |
-| Project CLI | Creates worktrees, submits an intent, prints the review link, finish command and next stack step, merges the reviewed head and removes merged worktrees. | [Project CLI](../../tools/project/) |
+| Project CLI | Creates worktrees, submits an intent, prints the review link, finish command and next stack step, merges the reviewed head, serializes worktree preparation and removes merged worktrees. | [Project CLI](../../tools/project/) |
 | Ship skill | Chooses a single pull request, sprint or stack, then drives submission, waits, reattachment and finish. | [Ship skill](../../skills/playbook-ship/) |
 | Pull request gate | PR gate runs on every pull request edit. The generated starter caller now matches this repository: Verify skips title-or-description-only edits, and a new push cancels its superseded run. Callers are pinned to a commit SHA. | [PR gate](../../.github/workflows/pr-gate.yml) · [Verify workflow](../../.github/workflows/verify.yml) · [PR caller](../../starter/github/pr-workflow.yml) |
 | Protection and updates | Protection workflow audits live rules daily; update workflow opens a lock-update pull request. | [Protection workflow](../../.github/workflows/protection.yml) · [Update workflow](../../.github/workflows/update-inputs.yml) · [Update caller](../../starter/github/update-workflow.yml) |
@@ -57,7 +57,7 @@ A person can drive a run from No Mistakes's terminal screen, while an agent uses
 - **What goes in:** committed feature branch; agent supplies intent, hand push leaves No Mistakes to infer it.
 - **What comes out:** disposable worktree runs Review, Test, Document, Lint, Push, PR and CI, then opens PR. For a stack layer, start, a passed ship or a refused finish prints the next stack step from the stack guide. `project ship` also says when pipeline commits leave the local branch behind.
 - **Who uses it:** a hand start runs `git push no-mistakes <branch>`, then bare `no-mistakes` attaches or opens the wizard; an agent runs `project ship` (calls `no-mistakes axi run`).
-- **What it relies on:** daemon, gate initialized once by `no-mistakes init`, runnable pipeline agent; without the remote, both ship commands stop early naming that command in the primary copy, and the doctor notes it.
+- **What it relies on:** daemon, gate initialized once by `no-mistakes init`, runnable pipeline agent; without the remote, both ship commands stop early naming that command in the primary copy, and the doctor notes it. Worktree preparation is locked, so two ships prepare one worktree in turn.
 - **What you can change:** route and intent text; an expired wait reattaches with `project ship`.
 
 ## Pauses, merge and cleanup
@@ -66,9 +66,9 @@ Review pauses only for a real choice; a green pull request means checks passed, 
 
 - **What comes out:** at checks-passed `project status` prints review link and `project finish` command with PR and exact head.
 - **Who uses it:** you or authorized agent runs finish; a branch behind default rebases and revalidates when the project sets `ci.rebase_behind`.
-- **What it relies on:** live protection and checks on exact head; a changed branch refuses merge until reviewed.
+- **What it relies on:** live protection and checks on exact head; a changed branch refuses merge until reviewed. A rerun after an interrupted merge finishes the remaining steps when everything landed at the reviewed head, or says how many PRs landed and how to restack the rest.
 - **What you can change:** solo or team protection and exceptions in `checks/protection.yml`.
-- After merge, `project finish` prints `project remove` for leftover worktrees; it accepts rebased commits with identical patches and names commits whose patches the merge lacks.
+- After merge, `project finish` prints `project remove` for leftover worktrees; it locks the worktree while checking, accepts rebased commits with identical patches, and names commits whose patches the merge lacks, including any added while removal waited.
 
 ## Compiled-packages caches
 
