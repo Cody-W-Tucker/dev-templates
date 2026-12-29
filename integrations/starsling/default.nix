@@ -30,8 +30,11 @@ stdenvNoCC.mkDerivation {
       find $dir/tests -type f ! -path $dir/tests/verify_report.py -delete
       find $dir/tests -type d -empty -delete
       find $dir -name '*.md' -exec sed -i -E \
+        -e 's#\[(python3 )?tests/verify_report\.py\]\(tests/verify_report\.py\)#[${python}/bin/python3 tests/verify_report.py](tests/verify_report.py)#g' \
+        -e 's#(python3 )?tests/verify_report\.py( |$)#${python}/bin/python3 tests/verify_report.py\2#g' \
         -e 's#(python3 )?<ci-secure>/scripts/([a-z_]+\.py)#${python}/bin/python3 <ci-secure>/scripts/\2#g' \
-        -e 's#python3 scripts/#${python}/bin/python3 scripts/#g' {} +
+        -e 's#(^|[^[:alnum:]_/])(python3 )?scripts/([a-z_]+\.py)( |$)#\1${python}/bin/python3 scripts/\3\4#g' \
+        -e 's#python3 -c #${python}/bin/python3 -c #g' {} +
     done
     for entry in ci-speedup:run ci-score:collect_config ci-secure:run; do
       printf '#!%s\nexec %s %s "$@"\n' ${stdenvNoCC.shell} ${python}/bin/python3 \
