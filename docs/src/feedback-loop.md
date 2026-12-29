@@ -17,6 +17,8 @@ flowchart TB
   playbook -->|"ships through a lock update"| lock["New playbook lock"]
   lock -->|"updates rules and tools in"| projects["Adopting projects"]
   rules -->|"carries metadata lesson id"| lessons
+  rules -->|"weakening without a stated reason flagged by"| review["Pipeline review<br/>compares changed rules and cases with base"]
+  review -->|"asks you about"| you
   g1["GAP: rule metadata can name a lesson with no record"]:::gap
   rules -.- g1 -.- lessons
   classDef gap stroke:#d33,stroke-width:3px,color:#d33
@@ -29,7 +31,7 @@ flowchart TB
 | Lesson records | Each lesson records when it applies, what goes wrong, what to do, origin, retire condition, signals and mechanisms. | [Lessons registry](../../checks/lessons/) |
 | Lessons CLI | Lists and validates lesson records and the mechanism paths listed in each record. | [Lessons CLI](../../tools/playbook-lessons/) |
 | Guidance lint | Ratchet typechecks rule blocks and examples, and reports conflicts, unchecked claims and stale references during `playbook-lint`. | [Ratchet](../../vendor/ratchet/) · [Lint runner](../../tools/playbook-lint/) |
-| Shared rules and tests | Each shared rule names its lesson in metadata and carries valid and invalid cases; projects run the rules through `playbook-lint`, and this repository runs their tests. | [Shared rules](../../checks/rules/) · [Rule tests](../../checks/tests/) |
+| Shared rules and tests | Each shared rule names its lesson in metadata and carries valid and invalid cases; projects run the rules through `playbook-lint`, and this repository runs their tests. Pipeline review asks when a rule or case was weakened without a stated reason. | [Shared rules](../../checks/rules/) · [Rule tests](../../checks/tests/) |
 
 ## From friction to an issue
 
@@ -47,7 +49,7 @@ A rule stays only while a recorded lesson and a passing guidance check defend it
 
 - **What goes in:** rule metadata, lesson record with status, form and mechanisms, guidance files.
 - **What comes out:** `playbook-lessons` validates records and paths; the rules check requires a lesson id and rejects playbook stamps; `playbook-fit` groups by lesson; layers ends with settled lessons; Ratchet checks examples, conflicts and stale references.
-- **Who uses it:** rule authors and reviewers; adopting projects see it through `playbook-lint` and locked skills.
+- **Who uses it:** rule authors and reviewers; adopting projects see it through `playbook-lint` and locked skills. Pipeline review guards weakened rules only where the seeded review instructions landed; existing projects merge them by hand from a dated update note.
 - **What it relies on:** `checks/lessons/`, `checks/rules/`, and `playbook-lint` in the pipeline.
 - **What you can change:** status, origin, retire condition and signals.
 

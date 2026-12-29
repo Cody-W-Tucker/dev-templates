@@ -40,7 +40,7 @@ Adoption runs in five steps so each step rests on checks and comments already ac
 Only the project's choices live in the repository; everything else runs from the locked playbook.
 
 - **What goes in:** declared languages, off rules, a newer lock and dated update notes.
-- **What comes out:** rule rows such as off-behind, off-retired, copy and missing; notes tell the update skill when callers need re-pinning.
+- **What comes out:** rule rows such as off-behind, off-retired, copy and missing; notes tell the update skill when callers need re-pinning or pipeline instructions need merging by hand.
 - **Who uses it:** `playbook-lint`, the language server, turn check and comment ledger load the same baseline.
 - **What it relies on:** the `playbook` input name and `checks/playbook.yml`; callers pin a commit SHA separately.
 - **What you can change:** switch a rule off with a reason, turn one on, add a language or migrate copies. Review questions the reason only where the pipeline carries the manual's instructions.

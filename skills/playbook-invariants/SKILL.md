@@ -16,6 +16,9 @@ For an audit of existing code, read [audit](./references/audit.md) and use the q
 1. **States.** List them, including the ones that get forgotten: failed, unknown, unreadable, interrupted, partly done. Give them one named type, because lint cannot check a loose string.
 2. **Moves.** For each move, say what must be true first and which code owns it. Refuse every other move.
 3. **Rules.** Write each as one sentence that is true or false, such as "a record only replaces one from the same owner".
+   - Cover what must eventually happen as well as what must never happen, such as "a rerun after an interruption finishes or says why it cannot". Code that does nothing keeps every "never" rule.
+   - Write what the rule assumes beside it, such as one writer at a time or a service that reports its own state truthfully.
+   - Name one input or order of events that would break it. If you cannot, the rule is too vague to protect.
 4. **Protection.** Use the first that fits:
    1. a type or structure that cannot hold the bad state
    2. a refusal where the data enters, under the same lock as the write
@@ -44,3 +47,4 @@ For anything that saves state, use a throwaway copy with its own state directori
 2. Make an input unreadable, then malformed.
 3. Kill it midway and rerun.
 4. Change its input while it runs.
+5. Make each outside call fail before it takes effect, then after, then with a cut-off reply. Rerun, and compare what the code says happened with what did.
