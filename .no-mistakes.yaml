@@ -30,6 +30,15 @@ review:
       instructions: |
         Check whether any rule switched off with `playbook-rules off` carries a reason that holds for this project.
         When a rule is wrong for every project rather than this one, suggest offering the change through `playbook-request-feature`.
+    - path: "checks/rules/**"
+      instructions: |
+        Compare each changed rule with the base branch. Raise an ask-user finding for a deleted rule, a narrowed pattern, a new exclusion
+        or a lowered severity, unless the intent or a commit message gives the reason. Name the code the rule no longer catches.
+        A rule that only got stricter needs no finding.
+    - path: "checks/tests/**"
+      instructions: |
+        Compare the cases with the base branch. Raise an ask-user finding for an invalid case that was removed, weakened or moved to valid,
+        unless the intent or a commit message gives the reason. Name the code that would now pass.
 
 test:
   instructions: |
