@@ -17,6 +17,7 @@ script {
     pkgs.gnugrep
     pkgs.jq
     pkgs.nix
+    pkgs.util-linux
     pkgs.worktrunk
     pkgs.yq-go
   ];
