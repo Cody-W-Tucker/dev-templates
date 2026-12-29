@@ -66,7 +66,7 @@
               all = call ./nix/checks/all.nix { checks = recipes; };
             };
           devShells.default = call ./nix/dev-shell.nix { };
-          formatter = pkgs.nixfmt;
+          formatter = pkgs.nixfmt-tree;
         }
       );
       output = name: lib.mapAttrs (_: outputs: outputs.${name}) perSystem;
