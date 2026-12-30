@@ -1,3 +1,4 @@
+{ needsModule }:
 let
   day = date: builtins.replaceStrings [ "-" ] [ "" ] (builtins.substring 0 10 date);
   warn = builtins.warn or (message: builtins.trace "warning: ${message}");
@@ -174,7 +175,7 @@ let
       );
     in
     {
-      imports = [ ./needs.nix ];
+      imports = [ needsModule ];
 
       options.playbook = entryOptions lib // {
         workaroundSites = lib.mkOption {
@@ -221,7 +222,7 @@ let
       evaluated =
         (lib.evalModules {
           modules = [
-            ./needs.nix
+            needsModule
             { options.playbook = entryOptions lib; }
             { playbook = { inherit today workarounds needs; }; }
           ];

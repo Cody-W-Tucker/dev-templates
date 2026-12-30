@@ -17,6 +17,13 @@
         fenix.follows = "";
       };
     };
+    kintsugi = {
+      url = "github:Cody-W-Tucker/kintsugi";
+      inputs = {
+        nixpkgs.follows = "nixpkgs";
+        playbook.follows = "";
+      };
+    };
   };
 
   outputs =
@@ -26,6 +33,7 @@
       iets,
       nib,
       nixperf,
+      kintsugi,
       ...
     }:
     let
@@ -36,7 +44,8 @@
       inherit (nixpkgs) lib;
       playbook = import ./nix/playbook.nix { inherit lib; };
       templates = import ./nix/templates.nix;
-      workarounds = import ./nix/workarounds.nix;
+      workarounds = import ./nix/workarounds.nix { inherit needsModule; };
+      needsModule = import ./nix/needs.nix { inherit kintsugi; };
       mkScript = import ./nix/script.nix;
       mkAstGrep = import ./nix/ast-grep.nix;
       mkLoad = import ./nix/import-dir.nix;
@@ -45,7 +54,12 @@
         let
           pkgs = nixpkgs.legacyPackages.${system};
           scope = {
-            inherit pkgs playbook templates;
+            inherit
+              needsModule
+              pkgs
+              playbook
+              templates
+              ;
             iets = iets.packages.${system}.default;
             nib = nib.packages.${system}.default;
             script = mkScript { inherit pkgs; };
@@ -94,11 +108,11 @@
           llmAgents = llm-agents.packages;
         };
         workarounds = workarounds.module;
-        needs = ./nix/needs.nix;
+        needs = needsModule;
       };
       nixosModules = {
         workarounds = workarounds.module;
-        needs = ./nix/needs.nix;
+        needs = needsModule;
       };
       lib = {
         inherit (workarounds) workaround workaroundChecks workaroundProbes;

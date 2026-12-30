@@ -1,11 +1,11 @@
-{ pkgs, ... }:
+{ needsModule, pkgs, ... }:
 let
   inherit (pkgs) lib;
   source = "/nix/store/00000000000000000000000000000000-source";
   host = import "${pkgs.path}/nixos/lib/eval-config.nix" {
     inherit (pkgs.stdenv.hostPlatform) system;
     modules = [
-      ../needs.nix
+      needsModule
       {
         _file = "/nix/store/11111111111111111111111111111111-source/modules/upstream.nix";
         services.timesyncd.enable = true;

@@ -1,7 +1,7 @@
-{ pkgs, ... }:
+{ needsModule, pkgs, ... }:
 let
   inherit (pkgs) lib;
-  inherit (import ../workarounds.nix)
+  inherit (import ../workarounds.nix { inherit needsModule; })
     module
     workaround
     workaroundChecks
