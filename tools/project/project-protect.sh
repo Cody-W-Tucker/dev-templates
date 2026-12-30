@@ -52,6 +52,28 @@ project_protect_head_passed() {
     project_error "The latest run of each required check must have passed on $sha first: $(jq -r 'join(", ")' <<<"$required")."
 }
 
+project_protect_passed() {
+  local gate_only=false repo required sha
+  if [ "${1-}" = --gate ]; then
+    gate_only=true
+    shift
+  fi
+  [ "$#" -gt 0 ] || project_error "$(project_usage protect)"
+  for sha in "$@"; do
+    [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || project_error "$(project_usage protect)"
+  done
+  repo=$(project_repo)
+  project_protect --status
+  required=$PROTECT_REQUIRED
+  if [ "$gate_only" = true ]; then
+    required=$(jq -cn --arg gate "$PROTECT_GATE" '[$gate]')
+  fi
+  for sha in "$@"; do
+    project_protect_head_passed "$repo" "$sha" "$required"
+    printf 'Passed on %s: %s\n' "$sha" "$(jq -r 'join(", ")' <<<"$required")"
+  done
+}
+
 project_protect_http_get() {
   local endpoint=$1 raw=''
   PROTECT_HTTP_STATUS=000
