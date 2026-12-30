@@ -15,7 +15,7 @@ The root `flake.nix` wires outputs and loads recipes from `tools/`, `harness/`, 
 | `templates.nix` | Registry of template directories and descriptions exposed as `templates`. |
 | `turn-check.nix` | Builds a project's `turn-check` package, with optional extra steps. |
 | `workarounds.nix` | Home Manager and NixOS module for dated workarounds and probes. |
-| `needs.nix` | NixOS and Home Manager module for declared needs behind roots. |
+| `needs.nix` | NixOS and Home Manager module aliasing `playbook.needs` to Kintsugi's needs. |
 | `dev-shell.nix`, `dev-shell.sh` | Playbook development shell tools and commands. |
 | `checks/` | Flake checks evaluated by `nix flake check`. See `checks/README.md`. |
 | `home-manager/` | Home Manager module that wires coding harnesses and the No Mistakes daemon. See `home-manager/README.md`. |
