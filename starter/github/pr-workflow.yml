@@ -13,11 +13,10 @@ jobs:
     if: github.event_name == 'pull_request'
     uses: Cody-W-Tucker/dev-templates/.github/workflows/pr-gate.yml@__SHA__
   verify:
-    name: ${{ github.event.action == 'edited' && !github.event.changes.base && 'Playbook CI base unchanged' || 'Playbook CI' }}
+    name: Playbook CI
     if: >-
       (github.event_name == 'push' && github.ref_name == github.event.repository.default_branch) ||
-      (github.base_ref == github.event.repository.default_branch &&
-      (github.event.action != 'edited' || github.event.changes.base))
+      github.base_ref == github.event.repository.default_branch
     concurrency:
       group: playbook-verify-${{ github.event.pull_request.number || github.ref }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
