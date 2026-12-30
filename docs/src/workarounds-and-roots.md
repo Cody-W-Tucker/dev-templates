@@ -42,7 +42,7 @@ A workaround carries its own expiry, so remaining debt announces itself.
 The dependency graph stops at its edge; a need records why the outside still reaches in.
 
 - **What goes in:** an experience, root names or locations, optional parent.
-- **What comes out:** unserved roots, including `systemd-nix` units, lost needs, a needs tree, and added or lost roots from the merge base.
+- **What comes out:** unserved roots, including `systemd-nix` units, lost needs, a needs tree, and added or lost roots from the merge base. A host whose roots and needs cannot be read is named with Nix's error and the option being read, though it may still build.
 - **Who uses it:** NixOS VPS review asks the person about added roots and lost needs; review never edits a need.
 - **What it relies on:** Git, flake evaluation for hosts, and `vulture`, `deadcode` or `knip` for code.
 - **What you can change:** declare beside the serving module, cover roots by location, delete when unused.

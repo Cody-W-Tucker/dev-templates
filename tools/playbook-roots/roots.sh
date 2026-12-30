@@ -67,16 +67,24 @@ heading() {
   printf '%s\n' "$1"
 }
 
+reason() {
+  local line option
+  line=$(grep -E '(^|[[:space:]])error: .' "$1" 2>/dev/null | tail -n 1 | sed 's/^[[:space:]]*//' | cut -c1-300 || true)
+  option=$(sed -n 's/.*while evaluating the option `\(.*\)'"'"':.*/\1/p' "$1" 2>/dev/null | tail -n 1 || true)
+  printf '%s' "${line:-nix printed no error}${option:+ (reading $option)}"
+}
+
 hosts() {
-  local list host result count
+  local list host result count err
   if ! list=$(flake_hosts "$root"); then
     heading "The flake does not evaluate, so its hosts and roots are unknown. nix eval .#nixosConfigurations shows why."
     return 0
   fi
   [ -n "$list" ] || return 0
+  err=$(mktemp)
   while IFS= read -r host; do
-    if ! result=$(host_roots "$root" "$host" 2>/dev/null); then
-      heading "$host does not evaluate, so its roots are unknown. nix eval .#nixosConfigurations.$host.config.system.build.toplevel.drvPath shows why."
+    if ! result=$(host_roots "$root" "$host" 2>"$err"); then
+      heading "The roots and needs of $host could not be read, though it may still build: $(reason "$err")"
       continue
     fi
     count=$(jq '.roots' <<<"$result")
@@ -87,6 +95,7 @@ hosts() {
       lost_needs <<<"$result" | awk -F '\t' '{ printf "  `%s` names %s\n", $1, $2 }'
     fi
   done <<<"$list"
+  rm -f "$err"
 }
 
 served() {
@@ -151,7 +160,7 @@ code() {
 }
 
 tree() {
-  local top=$1 list host out tmp
+  local top=$1 list host out tmp err
   if [ ! -f flake.nix ]; then
     echo "No NixOS hosts, so no needs to show."
     return 0
@@ -165,15 +174,16 @@ tree() {
     return 0
   fi
   tmp=$(mktemp)
+  err=$(mktemp)
   while IFS= read -r host; do
-    if ! out=$(host_roots "$root" "$host" 2>/dev/null); then
-      heading "$host does not evaluate, so its roots are unknown. nix eval .#nixosConfigurations.$host.config.system.build.toplevel.drvPath shows why."
+    if ! out=$(host_roots "$root" "$host" 2>"$err"); then
+      heading "The roots and needs of $host could not be read, though it may still build: $(reason "$err")"
       continue
     fi
     jq --arg host "$host" '[.needs[] | . + {host: $host}]' <<<"$out" >>"$tmp" || true
   done <<<"$list"
   jq -rs --arg top "$top" -f "$PLAYBOOK_NEEDS_TREE" "$tmp"
-  rm -f "$tmp"
+  rm -f "$tmp" "$err"
 }
 
 upstream_base() {
@@ -184,7 +194,7 @@ upstream_base() {
 
 added() {
   local base baseref list host key base_json state work fresh lost
-  local base_hosts_cache base_list base_ok current_failed base_failed current_cmds base_cmds notice
+  local base_hosts_cache base_list base_ok unread
   [ -f flake.nix ] || return 0
   base=$(upstream_base) || return 0
   [ -n "$(git diff "$base" --name-only -- '*.nix' flake.lock)" ] || return 0
@@ -223,10 +233,10 @@ added() {
 
   while IFS= read -r host; do
     key=$(printf '%s' "$host" | sha256sum | cut -c1-16)
-    { host_roots "$root" "$host" >"$work/$key.json" 2>/dev/null || rm -f "$work/$key.json"; } &
+    { host_roots "$root" "$host" >"$work/$key.json" 2>"$work/$key.err" || rm -f "$work/$key.json"; } &
     if grep -Fxq -- "$host" <<<"$base_list" && [ ! -s "$state/$base-$key.json" ]; then
       {
-        if host_roots "$baseref" "$host" >"$state/$base-$key.tmp" 2>/dev/null; then
+        if host_roots "$baseref" "$host" >"$state/$base-$key.tmp" 2>"$work/$key.base-err"; then
           mv "$state/$base-$key.tmp" "$state/$base-$key.json"
         else
           rm -f "$state/$base-$key.tmp"
@@ -237,22 +247,17 @@ added() {
   wait
 
   printf '{"roots":0,"unserved":[],"lost":[],"names":[]}' >"$work/empty.json"
-  current_failed=""
-  base_failed=""
-  current_cmds=""
-  base_cmds=""
+  unread=""
   while IFS= read -r host; do
     key=$(printf '%s' "$host" | sha256sum | cut -c1-16)
     if [ ! -s "$work/$key.json" ]; then
-      current_failed="${current_failed:+$current_failed, }$host"
-      current_cmds="${current_cmds:+$current_cmds; }nix eval .#nixosConfigurations.$host.config.system.build.toplevel.drvPath"
+      unread+="  $host, current version: $(reason "$work/$key.err")"$'\n'
       continue
     fi
     if grep -Fxq -- "$host" <<<"$base_list"; then
       base_json="$state/$base-$key.json"
       if [ ! -s "$base_json" ]; then
-        base_failed="${base_failed:+$base_failed, }$host"
-        base_cmds="${base_cmds:+$base_cmds; }nix eval \"$baseref#nixosConfigurations.$host.config.system.build.toplevel.drvPath\""
+        unread+="  $host, base version: $(reason "$work/$key.base-err")"$'\n'
         continue
       fi
     else
@@ -266,22 +271,13 @@ added() {
     awk -F '\t' -v host="$host" 'FILENAME == ARGV[1] { seen[$0] = 1; next } !($0 in seen) { printf "  %s: `%s` named %s\n", host, $1, $2 }' \
       <(lost_needs <"$base_json") <(lost_needs <"$work/$key.json") >>"$work/lost"
   done <<<"$list"
-  notice=""
-  if [ -n "$current_failed" ]; then
-    notice="current version does not evaluate for $current_failed ($current_cmds)"
-  fi
-  if [ -n "$base_failed" ]; then
-    if [ -n "$notice" ]; then
-      notice="$notice; "
-    fi
-    notice="${notice}base version does not evaluate for $base_failed ($base_cmds)"
-  fi
   fresh=$(cat "$work/fresh" 2>/dev/null || true)
   lost=$(cat "$work/lost" 2>/dev/null || true)
   rm -rf "$work"
 
-  if [ -n "$notice" ]; then
-    heading "Could not compare these hosts with the base, so their roots are not listed: $notice."
+  if [ -n "$unread" ]; then
+    heading "Could not compare these hosts with the base, so their roots are not listed. Reading a host's roots and needs failed, though the host may still build:"
+    printf '%s' "$unread"
   fi
   if [ -n "$fresh" ]; then
     heading "Roots this change adds that no need explains. Nothing in the project uses them, so their reason lives outside the code. Where someone relies on one and the reason is not obvious, declare the need in playbook.needs beside the code that serves it; otherwise leave it:"
