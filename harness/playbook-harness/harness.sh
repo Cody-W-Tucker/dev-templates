@@ -411,7 +411,7 @@ diagnose() {
 }
 
 edit() {
-  local format=text rules=1 arg event file report=""
+  local format=text rules=1 arg event file report="" work index
   local files=()
   for arg; do
     case $arg in
@@ -432,11 +432,31 @@ edit() {
     event=$(cat || true)
     mapfile -t files < <(jq -r '.tool_input.file_path // empty' <<<"$event" 2>/dev/null || true)
   fi
-  if [ -z "${NO_MISTAKES_GATE:-}" ]; then
-    for file in "${files[@]}"; do
-      [ "$rules" -eq 0 ] || report+=$(diagnose "$file" || true)$'\n'
-      report+=$(diagnose_nix "$file" || true)$'\n'
+  if [ -z "${NO_MISTAKES_GATE:-}" ] && [ "${#files[@]}" -gt 0 ]; then
+    work=$(mktemp -d)
+    for index in "${!files[@]}"; do
+      (
+        file=${files[$index]}
+        : >"$work/$index"
+        if [ "$rules" -eq 1 ]; then
+          diagnose "$file" >"$work/$index.rules" &
+          rules_pid=$!
+        fi
+        diagnose_nix "$file" >"$work/$index.nix" &
+        nix_pid=$!
+        if [ "$rules" -eq 1 ]; then
+          wait "$rules_pid" || true
+        fi
+        wait "$nix_pid" || true
+        [ "$rules" -eq 0 ] || cat "$work/$index.rules" >>"$work/$index"
+        cat "$work/$index.nix" >>"$work/$index"
+      ) &
     done
+    wait || true
+    for index in "${!files[@]}"; do
+      report+=$(cat "$work/$index")$'\n'
+    done
+    rm -rf "$work"
   fi
   if [[ $report == *[![:space:]]* ]]; then
     report="The edited files have problems. Fix what this edit introduced:"$'\n'"$(grep -v '^[[:space:]]*$' <<<"$report")"
