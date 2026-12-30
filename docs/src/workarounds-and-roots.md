@@ -11,6 +11,7 @@ flowchart TB
   build -->|"past date, obsolete or probe fails"| warning["Build warning or failing probe check"]
   warning -->|"prints files and removal steps"| you
   you -->|"declares why an entry point exists"| need
+  kintsugi["Kintsugi<br/>needs schema"] -->|"defines entries, aliased as playbook.needs"| need
   need -->|"covers roots at declared locations"| roots["playbook-roots<br/>NixOS hosts and code"]
   roots -->|"lists unexplained and lost roots"| you
   roots -->|"reports added roots and lost needs"| review["Pipeline review"]
@@ -23,7 +24,7 @@ flowchart TB
 | Part | How it's set up now | Lives in |
 | --- | --- | --- |
 | Workarounds | A dated entry warns on every build once its review date passes, its predicate turns true or its probe stops reproducing the breakage. | [Workarounds module](../../nix/workarounds.nix) |
-| Needs | Each entry states an experience someone outside the project relies on and the roots or locations that serve it. | [Needs module](../../nix/needs.nix) |
+| Needs | Each entry states an experience someone outside the project relies on and the roots or locations that serve it. Kintsugi owns the schema; `playbook.needs` is an alias, so existing declarations keep working. | [Needs module](../../nix/needs.nix) |
 | Roots report | Reads evaluated NixOS hosts, including `systemd-nix` units, and Python, Go and JavaScript code, then lists unexplained roots, a needs tree and newly added roots. | [Roots tool](../../tools/playbook-roots/) |
 | Workarounds skill | Guides declaring an entry, writing an obsolescence predicate and probe, and acting on warnings. | [Workarounds skill](../../skills/playbook-workarounds/) |
 
@@ -41,9 +42,9 @@ A workaround carries its own expiry, so remaining debt announces itself.
 
 The dependency graph stops at its edge; a need records why the outside still reaches in.
 
-- **What goes in:** an experience, root names or locations, optional parent.
+- **What goes in:** an experience, root names or locations, optional parent, and Kintsugi's optional objectives and alerts.
 - **What comes out:** unserved roots, including `systemd-nix` units, lost needs, a needs tree, and added or lost roots from the merge base. A host whose roots and needs cannot be read is named with Nix's error and the option being read, though it may still build.
-- **Who uses it:** NixOS VPS review asks the person about added roots and lost needs; review never edits a need.
+- **Who uses it:** NixOS VPS review asks the person about added roots and lost needs; review never edits a need. Workarounds and roots read experience, servedBy, at and partOf; nothing in the playbook acts on objectives or alerts.
 - **What it relies on:** Git, flake evaluation for hosts, and `vulture`, `deadcode` or `knip` for code.
 - **What you can change:** declare beside the serving module, cover roots by location, delete when unused.
 
