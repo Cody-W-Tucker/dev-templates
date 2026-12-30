@@ -1,7 +1,7 @@
 usage() {
   cat <<'EOF'
 Usage: playbook-harness turn [--hook=claude|antigravity|text] [DIR]
-       playbook-harness edit [--hook=antigravity|text] [FILE...]
+       playbook-harness edit [--nib] [--hook=claude|antigravity|text] [FILE...]
        playbook-harness lsp
 
 Every coding agent harness calls this; the project decides what it checks.
@@ -25,10 +25,14 @@ turn  When an agent turn ends and any tracked or untracked file differs
         --hook=text         Print the report and exit 1 when the agent must act.
 
 edit  After an agent edits files, print the project's ast-grep rules those
-      files break, for a harness that runs no language server. It reads the
-      rules lsp serves, prints nothing when the files pass, and always
-      exits 0.
+      files break, read as lsp reads them, and nib's syntax, correctness and
+      dead-code warnings for .nix files, under the project's .nib.toml. It
+      prints nothing when the files pass, and always exits 0.
 
+        --nib               Report nib only, for a harness whose language
+                            server already shows the project's rules.
+        --hook=claude       Read a Claude Code PostToolUse event on stdin and
+                            add the report to the agent's context.
         --hook=antigravity  Read an Antigravity PostToolUse event on stdin and
                             append the report to the edit's result.
         --hook=text         Print the report.
@@ -373,6 +377,19 @@ turn() {
   answer "$format" "$problem" "$report"
 }
 
+diagnose_nix() {
+  local root file=$1
+  [[ $file == *.nix && -f $file ]] || return 0
+  file=$(realpath -- "$file")
+  root=$(git -C "$(dirname -- "$file")" rev-parse --show-toplevel 2>/dev/null) || return 0
+  (
+    cd "$root" || exit 0
+    timeout 20 nib check --ignore style,deprecated --format errfmt -- "${file#"$root"/}" 2>/dev/null |
+      grep -E '^[^ ].*:[0-9]+:[0-9]+: (error|warning): ' |
+      head -n 20
+  )
+}
+
 diagnose() {
   local root config file=$1
   [ -f "$file" ] || return 0
@@ -394,11 +411,12 @@ diagnose() {
 }
 
 edit() {
-  local format=text arg event file report=""
+  local format=text rules=1 arg event file report=""
   local files=()
   for arg; do
     case $arg in
-      --hook=antigravity | --hook=text) format=${arg#--hook=} ;;
+      --nib) rules=0 ;;
+      --hook=claude | --hook=antigravity | --hook=text) format=${arg#--hook=} ;;
       --hook=*)
         echo "playbook-harness: unknown hook format ${arg#--hook=}" >&2
         return 2
@@ -410,13 +428,21 @@ edit() {
     event=$(cat || true)
     mapfile -t files < <(jq -r 'select((.error // "") == "") | .toolCall.args.Path // empty | (fromjson? // .)' <<<"$event" 2>/dev/null || true)
   fi
+  if [ "$format" = claude ]; then
+    event=$(cat || true)
+    mapfile -t files < <(jq -r '.tool_input.file_path // empty' <<<"$event" 2>/dev/null || true)
+  fi
   if [ -z "${NO_MISTAKES_GATE:-}" ]; then
     for file in "${files[@]}"; do
-      report+=$(diagnose "$file" || true)$'\n'
+      [ "$rules" -eq 0 ] || report+=$(diagnose "$file" || true)$'\n'
+      report+=$(diagnose_nix "$file" || true)$'\n'
     done
   fi
   if [[ $report == *[![:space:]]* ]]; then
-    report="This file breaks the project's rules. Fix what this edit introduced:"$'\n'"$report"
+    report="The edited files have problems. Fix what this edit introduced:"$'\n'"$(grep -v '^[[:space:]]*$' <<<"$report")"
+    if [[ $report == *"[unused-named-parameter]"* ]]; then
+      report+=$'\n'"A framework may read an argument by its name even when the body does not use it. Exempt that file in .nib.toml instead of removing the argument."
+    fi
   else
     report=""
   fi
@@ -426,6 +452,8 @@ edit() {
     else
       echo '{}'
     fi
+  elif [ -n "$report" ] && [ "$format" = claude ]; then
+    jq -n --arg report "$report" '{hookSpecificOutput: {hookEventName: "PostToolUse", additionalContext: $report}}'
   elif [ -n "$report" ]; then
     printf '%s\n' "$report"
   fi

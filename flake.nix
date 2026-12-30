@@ -10,6 +10,13 @@
     # nixperf: ignore[PERF078]
     llm-agents.url = "github:numtide/llm-agents.nix";
     iets.url = "github:numtide/iets";
+    nib = {
+      url = "github:manic-systems/nib";
+      inputs = {
+        nixpkgs.follows = "nixpkgs";
+        fenix.follows = "";
+      };
+    };
   };
 
   outputs =
@@ -17,6 +24,7 @@
       nixpkgs,
       llm-agents,
       iets,
+      nib,
       nixperf,
       ...
     }:
@@ -39,6 +47,7 @@
           scope = {
             inherit pkgs playbook templates;
             iets = iets.packages.${system}.default;
+            nib = nib.packages.${system}.default;
             script = mkScript { inherit pkgs; };
             astGrep = mkAstGrep { inherit pkgs playbook; };
           };

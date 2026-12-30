@@ -1,5 +1,6 @@
 {
   pkgs,
+  nib,
   playbook-lint,
   playbook,
   ...
@@ -37,10 +38,10 @@ pkgs.runCommandLocal "playbook-lint" { } ''
         map (path: playbook.root + "/${path}") linted
       )) playbook.prose)
       (pkgs.lib.fileset.fileFilter (file: file.name == "SKILL.md") playbook.root)
+      (playbook.root + "/.nib.toml")
     ]
   }
-  ${pkgs.lib.getExe pkgs.deadnix} --fail .
-  ${pkgs.lib.getExe pkgs.statix} check .
+  ${pkgs.lib.getExe nib} check --ignore flake-invisible-path .
   ${pkgs.lib.getExe playbook-lint} ${toString linted}
   touch $out
 ''
