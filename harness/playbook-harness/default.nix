@@ -1,6 +1,7 @@
 {
   pkgs,
   astGrep,
+  nib,
   playbook-lsp,
   playbook-turn-check,
   script,
@@ -13,6 +14,7 @@ script {
     ++ (with pkgs; [
       bash
       jq
+      nib
       playbook-lsp
       playbook-turn-check
       util-linux

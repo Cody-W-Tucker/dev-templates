@@ -105,6 +105,27 @@
         "type": "github"
       }
     },
+    "nib": {
+      "inputs": {
+        "fenix": [],
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798569778,
+        "narHash": "sha256-DGjKdBecDTS30nb7tbRZsNtIOZSAi0E75ICd7hSbJvk=",
+        "owner": "manic-systems",
+        "repo": "nib",
+        "rev": "40ff5aa02bc99da986bdfddbb3b9435e524523cf",
+        "type": "github"
+      },
+      "original": {
+        "owner": "manic-systems",
+        "repo": "nib",
+        "type": "github"
+      }
+    },
     "nixperf": {
       "inputs": {
         "nixpkgs": [
@@ -175,6 +196,7 @@
       "inputs": {
         "iets": "iets",
         "llm-agents": "llm-agents",
+        "nib": "nib",
         "nixperf": "nixperf",
         "nixpkgs": "nixpkgs_3"
       }

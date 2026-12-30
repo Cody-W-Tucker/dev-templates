@@ -9,14 +9,15 @@ flowchart LR
   hm -->|"adds language server when enabled"| grok["Grok"]
   harnesses -->|"Claude Code and Pi read"| lsp["playbook-lsp<br/>project rules"]
   grok -->|"reads project rules through"| lsp
-  harnesses -->|"OpenCode and Antigravity append after edits"| editwarn["Post-edit rule warnings<br/>project rules"]
+  harnesses -->|"OpenCode and Antigravity append rule and nib warnings after edits"| editwarn["Post-edit warnings<br/>project rules and nib findings"]
+  harnesses -->|"Claude Code and Pi append nib findings after edits"| editwarn
   harnesses -->|"Claude Code, Codex, Antigravity and OpenCode run"| ratchet["Ratchet<br/>pre-call guardrails"]
   harnesses -->|"each stops through"| turn["Turn check<br/>format and Nix evaluation"]
   harnesses -->|"Claude Code, OpenCode and Pi run commands in"| shell["Agent shell<br/>baseline runtime plus dev shell"]
   turn -->|"reports changed files and broken hosts"| project["Your project"]
   shell -->|"loads the project's dev shell"| project
   lsp -->|"reads rules from"| project
-  editwarn -->|"reads rules from"| project
+  editwarn -->|"reads rules and nib settings from"| project
   ratchet -->|"reads guidance from"| project
   hm -->|"exposes the skill bundle"| skills["Shared skills"]
   skills -->|"system configuration links into harnesses"| harnesses
@@ -27,21 +28,21 @@ flowchart LR
 | Part | How it's set up now | Lives in |
 | --- | --- | --- |
 | Home Manager module | One option configures each detected harness and exposes shared skills, the agent shell and the No Mistakes daemon. | [Home Manager module](../../nix/home-manager/) |
-| Harness bridge | One bridge answers turn checks, appends post-edit rule warnings and serves project rules as language-server diagnostics. | [Harness package](../../harness/playbook-harness/) |
+| Harness bridge | One bridge answers turn checks, appends post-edit warnings and serves project rules as language-server diagnostics. | [Harness package](../../harness/playbook-harness/) |
 | Turn check and shell | The turn check formats changed files and evaluates Nix; the shell loads the project dev shell without `.envrc`. | [Turn check](../../tools/playbook-turn-check/) · [Turn check package](../../nix/turn-check.nix) · [Agent shell](../../harness/playbook-agent-shell/) |
-| Rules and guardrails | Ratchet compiles project guidance into pre-call checks; the language server serves ast-grep rules. | [Ratchet](../../vendor/ratchet/) · [Language server](../../tools/playbook-lsp/) · [Skills linking](../../tools/playbook-skills/) |
+| Rules and guardrails | Ratchet compiles project guidance into pre-call checks; the language server serves ast-grep rules; nib checks edited Nix files. | [Ratchet](../../vendor/ratchet/) · [Language server](../../tools/playbook-lsp/) · [Skills linking](../../tools/playbook-skills/) |
 
 ## What each harness receives
 
 The module gives each harness the feedback it can take, so the five wired harnesses differ.
 
 - **Editor diagnostics:** Claude Code, Pi and opted-in Grok; not Codex, OpenCode or Antigravity.
-- **Post-edit rule warnings:** OpenCode and Antigravity append broken rules to the edit result; Codex gets neither.
+- **Post-edit warnings:** OpenCode and Antigravity append broken rules and nib findings to the edit result. Claude Code and Pi append nib findings only, because the language server already shows them the rules. Codex and Grok get neither.
 - **Pre-call guardrails:** Claude Code, Codex and Antigravity check tool calls, OpenCode checks shell commands; Pi and Grok get none.
 - **End-of-turn checks:** Claude Code, Codex, OpenCode, Pi and Antigravity; Grok's stop hook cannot answer its agent.
 - **Agent shell:** Claude Code, OpenCode and Pi only.
 - **What it relies on:** Home Manager options per harness; Grok needs one because Home Manager cannot detect it.
-- **What you can change:** agent shell, Grok, extra instructions for Pi outside No Mistakes.
+- **What you can change:** agent shell, Grok, extra instructions for Pi outside No Mistakes, nib rules and exemptions in `.nib.toml`.
 
 ## Turn check and agent shell
 

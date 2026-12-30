@@ -1,0 +1,8 @@
+[lint]
+select = [
+  "repeated-keys",
+  "eta-reduction",
+  "empty-pattern",
+  "redundant-pattern-bind",
+  "bool-comparison",
+]

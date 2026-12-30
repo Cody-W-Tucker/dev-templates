@@ -12,7 +12,7 @@
 }:
 let
   cfg = config.programs.playbook;
-  system = pkgs.stdenv.hostPlatform.system;
+  inherit (pkgs.stdenv.hostPlatform) system;
   agents = llmAgents.${system};
   harness = packages.${system}.playbook-harness;
   bin = lib.getExe harness;
@@ -164,7 +164,20 @@ in
       (lib.optionalAttrs (has "claude-code") {
         programs.claude-code = lib.mkIf (enabled "claude-code") {
           settings = {
-            hooks = hooksFor "claude" "claude";
+            hooks = hooksFor "claude" "claude" // {
+              PostToolUse = [
+                {
+                  matcher = "Edit|Write";
+                  hooks = [
+                    {
+                      type = "command";
+                      command = "${bin} edit --nib --hook=claude";
+                      timeout = 30;
+                    }
+                  ];
+                }
+              ];
+            };
             env = lib.mkIf cfg.shell { CLAUDE_CODE_SHELL = agentShell; };
           };
           plugins.playbook = claudePlugin;
