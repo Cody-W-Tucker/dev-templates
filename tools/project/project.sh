@@ -31,6 +31,7 @@ show_help() {
   echo "  update-workflow <sha> Print a caller for the pinned weekly input update"
   echo "  docs-workflow <sha>   Print a caller that builds and publishes the docs book"
   echo "  protect [--status|--apply] [--team]  Preview, check or install GitHub protection"
+  echo "  protect --passed [--gate] <sha>...  Check protection and that the required checks, or only the PR gate, passed on each head"
   echo ""
   echo "Available templates:"
   echo "  $PROJECT_TEMPLATES"

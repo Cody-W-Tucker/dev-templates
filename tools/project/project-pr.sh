@@ -22,7 +22,7 @@ project_usage() {
     audit-workflow) echo "Usage: project audit-workflow <full dev-templates commit SHA> [--team]" ;;
     update-workflow) echo "Usage: project update-workflow <full dev-templates commit SHA>" ;;
     docs-workflow) echo "Usage: project docs-workflow <full dev-templates commit SHA>" ;;
-    protect) echo "Usage: project protect [--status|--apply] [--team] [--repo owner/name (status only)]" ;;
+    protect) echo "Usage: project protect [--status|--apply] [--team] [--repo owner/name (status only)] | project protect --passed [--gate] <full head SHA>..." ;;
   esac
 }
 
@@ -861,6 +861,11 @@ project_docs_workflow() {
 }
 
 project_protect() {
+  if [ "${1-}" = --passed ]; then
+    shift
+    project_protect_passed "$@"
+    return
+  fi
   local name='Playbook PR protection'
   local mode='' mode_set=false repo='' repo_given=false team_requested=false
   while [ "$#" -gt 0 ]; do
